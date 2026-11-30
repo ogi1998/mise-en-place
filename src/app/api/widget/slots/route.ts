@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createAnonSupabaseClient } from '@/lib/supabase-anon'
+import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import {
   getWeeklySchedule,
   getSpecialDay,
@@ -26,7 +26,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Missing params' }, { status: 400 })
   }
 
-  const supabase = await createAnonSupabaseClient()
+  // Server-only client: reads bookings to compute availability, but only slot times are returned.
+  const supabase = createAdminSupabaseClient()
 
   // 1. Check future booking window
   const rules = await getBookingRules(supabase, serviceAreaId)

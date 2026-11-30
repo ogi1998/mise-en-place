@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createAnonSupabaseClient } from '@/lib/supabase-anon'
+import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { createVoucher } from '@/services/manager/vouchers/queries'
 import { sendVoucherOrderConfirmation } from '@/lib/resend'
 
@@ -45,7 +45,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
 
-  const supabase = createAnonSupabaseClient()
+  // Server-only client: guests never read or write `vouchers` directly.
+  const supabase = createAdminSupabaseClient()
+
+  // The restaurant must exist and be active before we create anything for it.
+  const { data: restaurant } = await supabase
+    .from('restaurants')
+    .select('name, currency, bank_iban, bank_account_holder, bank_bic')
+    .eq('id', restaurant_id)
+    .eq('is_active', true)
+    .maybeSingle()
+  if (!restaurant) {
+    return NextResponse.json({ error: 'Restaurant not found' }, { status: 404 })
+  }
 
   const { data: voucher, error } = await createVoucher(supabase, restaurant_id, {
     type,
@@ -64,14 +76,10 @@ export async function POST(req: NextRequest) {
   })
 
   if (error || !voucher) {
-    return NextResponse.json({ error: error ?? 'Failed to create voucher' }, { status: 500 })
+    // Log the real DB error on the server; never send it to the browser.
+    console.error('[widget/vouchers] createVoucher failed:', error)
+    return NextResponse.json({ error: 'Failed to create voucher' }, { status: 500 })
   }
-
-  const { data: restaurant } = await supabase
-    .from('restaurants')
-    .select('name, currency, bank_iban, bank_account_holder, bank_bic')
-    .eq('id', restaurant_id)
-    .single()
 
   try {
     const r = restaurant as any
