@@ -16,7 +16,6 @@ type Props = {
 
 export default function StepLookup({ booking, onChange, onNext, onBack, t }: Props) {
   const [email, setEmail] = useState(booking.email ?? '')
-  const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -106,31 +105,13 @@ export default function StepLookup({ booking, onChange, onNext, onBack, t }: Pro
     }
   }
 
-  async function handleEmailContinue() {
+  // Email path: no lookup before the guest proves they own the email (OTP comes later),
+  // so we never reveal anything about an email address that was just typed in.
+  function handleEmailContinue() {
     const trimmed = email.trim()
     if (!trimmed) return
-    setLoading(true)
     setError('')
-
-    try {
-      const res = await fetch(`/api/widget/lookup?email=${encodeURIComponent(trimmed)}`)
-      const json = await res.json()
-      if (json.guest) {
-        onChange({
-          firstName: json.guest.first_name ?? '',
-          lastName:  json.guest.last_name  ?? '',
-          email:     trimmed,
-          phone:     json.guest.phone      ?? '',
-          allergens: json.guest.allergens  ?? [],
-        })
-      } else {
-        onChange({ email: trimmed, firstName: '', lastName: '', phone: '', allergens: [] })
-      }
-    } catch {
-      onChange({ email: trimmed, firstName: '', lastName: '', phone: '', allergens: [] })
-    }
-
-    setLoading(false)
+    onChange({ email: trimmed, firstName: '', lastName: '', phone: '', allergens: [] })
     onNext()
   }
 
@@ -151,7 +132,7 @@ export default function StepLookup({ booking, onChange, onNext, onBack, t }: Pro
       <div className="space-y-4">
         <button
           onClick={handleGoogleAuth}
-          disabled={googleLoading || loading}
+          disabled={googleLoading}
           className="w-full flex items-center justify-center gap-3 py-2.5 border border-[#e8e4dc] rounded-xl text-sm font-medium text-[#1a1a18] hover:bg-[#f5f0e8] disabled:opacity-50 transition-colors"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -186,10 +167,10 @@ export default function StepLookup({ booking, onChange, onNext, onBack, t }: Pro
 
         <button
           onClick={handleEmailContinue}
-          disabled={loading || googleLoading || !email.trim()}
+          disabled={googleLoading || !email.trim()}
           className="w-full py-3 bg-[#1a1a18] text-[#f5f0e8] rounded-xl text-sm font-medium hover:bg-[#2a2a26] disabled:opacity-50 transition-colors"
         >
-          {loading ? t.lookup_looking_up : t.continue}
+          {t.continue}
         </button>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { createAnonSupabaseClient } from "@/lib/supabase-anon";
+import { createAdminSupabaseClient } from "@/lib/supabase-admin";
+import { getWidgetUser } from "@/lib/widget-auth";
 import {
   createGuest,
   createBooking,
@@ -25,43 +25,41 @@ export async function POST(req: NextRequest) {
     slot_time,
     first_name,
     last_name,
-    email,
     phone,
     notes,
     allergens,
   } = body;
 
-  if (
-    !restaurant_id ||
-    !service_area_id ||
-    !booking_date ||
-    !slot_time ||
-    !email
-  ) {
+  if (!restaurant_id || !service_area_id || !booking_date || !slot_time) {
     return NextResponse.json(
       { error: "Missing required fields" },
       { status: 400 },
     );
   }
 
-  const token = req.headers.get("Authorization")?.replace("Bearer ", "")
-  if (!token) {
-    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  }
-
-  // Verify the JWT to get the authenticated user's ID
-  const authClient = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { global: { headers: { Authorization: `Bearer ${token}` } } },
-  );
-  const { data: { user } } = await authClient.auth.getUser();
+  // Verify the guest's login. The email used below is the one Supabase verified
+  // (OTP code or Google), never an email sent in the request body.
+  const user = await getWidgetUser(req);
   if (!user) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   }
+  const email = user.email;
 
-  // Use anon client for DB operations — existing anon RLS policies cover these
-  const supabase = createAnonSupabaseClient();
+  // Service-role client bypasses RLS, so this route must do its own checks.
+  const supabase = createAdminSupabaseClient();
+
+  // The service area must belong to this restaurant and be active
+  // (same areas the widget lists in getActiveServiceAreas).
+  const { data: area } = await supabase
+    .from("service_areas")
+    .select("id")
+    .eq("id", service_area_id)
+    .eq("restaurant_id", restaurant_id)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (!area) {
+    return NextResponse.json({ error: "Area not available" }, { status: 400 });
+  }
 
   const rules = await getBookingRules(supabase, service_area_id);
   if (!rules)
