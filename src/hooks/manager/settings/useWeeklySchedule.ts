@@ -8,7 +8,7 @@ import { getScheduleForArea, updateDaySchedule } from '@/services/manager/settin
 import { dayScheduleSchema, type DayScheduleFormData } from '@/schemas/manager/settings/weekly-schedule'
 import type { WeeklySchedule } from '@/services/manager/settings/weekly-schedule/types'
 
-export function useWeeklySchedule(initialSchedules: WeeklySchedule[], areaId: string) {
+export function useWeeklySchedule(initialSchedules: WeeklySchedule[]) {
   const [schedules, setSchedules] = useState<WeeklySchedule[]>(initialSchedules)
   const [openDayId, setOpenDayId] = useState<string | null>(null)
   const [saving, setSaving] = useState<string | null>(null)

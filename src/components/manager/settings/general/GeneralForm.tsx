@@ -159,7 +159,7 @@ export default function GeneralForm({ form, saving, saveError, saveSuccess, onSa
             />
             <div>
               <p className="text-sm text-[#3a3528]">Hide closed days in widget</p>
-              <p className="text-xs text-[#a09880]">Guests won't see days the restaurant is closed</p>
+              <p className="text-xs text-[#a09880]">Guests won&apos;t see days the restaurant is closed</p>
             </div>
           </div>
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
-import { sendVoucherActivation } from '@/lib/resend'
+import { sendVoucherActivation, type VoucherActivationData } from '@/lib/resend'
 
 function formatTypeLabel(v: { type: string; amount?: number | null; courses?: number | null; hotel_addon?: boolean; wine_guests?: number | null }, currency: string): string {
   const sym = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€'
@@ -55,13 +55,13 @@ export async function POST(req: NextRequest) {
       to: voucher.buyer_email,
       buyerName: voucher.buyer_name,
       recipientName: voucher.recipient_name,
-      restaurantName: (restaurant as any)?.name ?? '',
+      restaurantName: restaurant?.name ?? '',
       code: voucher.code,
-      typeLabel: formatTypeLabel(voucher as any, (restaurant as any)?.currency ?? 'EUR'),
+      typeLabel: formatTypeLabel(voucher, restaurant?.currency ?? 'EUR'),
       expiresAt: formatDate(voucher.expires_at!),
       dedication: voucher.dedication,
-      deliveryType: (voucher as any).delivery_type ?? 'digital',
-      deliveryAddress: (voucher as any).delivery_address ?? null,
+      deliveryType: (voucher.delivery_type ?? 'digital') as VoucherActivationData['deliveryType'],
+      deliveryAddress: (voucher.delivery_address ?? null) as VoucherActivationData['deliveryAddress'],
     })
   } catch (e) {
     console.error('Voucher activation email failed:', e)

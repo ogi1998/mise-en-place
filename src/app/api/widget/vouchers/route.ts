@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const r = restaurant as any
+    const r = restaurant
     await sendVoucherOrderConfirmation({
       to: buyer_email,
       buyerName: buyer_name,

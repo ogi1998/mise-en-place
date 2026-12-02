@@ -12,7 +12,7 @@ export default async function VouchersPage() {
       .eq('id', restaurantId)
       .single(),
   ])
-  const r = restaurant as any
+  const r = restaurant
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">

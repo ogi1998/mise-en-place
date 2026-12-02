@@ -263,15 +263,18 @@ export default function FloorPlanCanvas({ tables, isEditMode, onTableClick, onSa
     Object.fromEntries(tables.filter(t => t.floor_plan_rotation != null).map(t => [t.id, t.floor_plan_rotation!]))
   )
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [draggingId, setDraggingId] = useState<string | null>(null)
   const dragging   = useRef<DragState | null>(null)
   const didDrag    = useRef(false)
   const scrollRef  = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  const [prevTables, setPrevTables] = useState(tables)
+  if (tables !== prevTables) {
+    setPrevTables(tables)
     setPositions(Object.fromEntries(tables.filter(t => t.floor_plan_x != null).map(t => [t.id, { x: t.floor_plan_x!, y: t.floor_plan_y! }])))
     setRotations(Object.fromEntries(tables.filter(t => t.floor_plan_rotation != null).map(t => [t.id, t.floor_plan_rotation!])))
     setSelectedId(null)
-  }, [tables])
+  }
 
   const placed   = tables.filter(t => positions[t.id] !== undefined)
   const unplaced = tables.filter(t => positions[t.id] === undefined)
@@ -282,6 +285,7 @@ export default function FloorPlanCanvas({ tables, isEditMode, onTableClick, onSa
     const pos = positions[id]!
     dragging.current = { tableId: id, startMX: e.clientX, startMY: e.clientY, startX: pos.x, startY: pos.y }
     didDrag.current = false
+    setDraggingId(id)
     setSelectedId(id)
   }
 
@@ -314,6 +318,7 @@ export default function FloorPlanCanvas({ tables, isEditMode, onTableClick, onSa
     }
     dragging.current = null
     didDrag.current = false
+    setDraggingId(null)
   }, [positions, rotations, tables, onSavePosition])
 
   useEffect(() => {
@@ -382,7 +387,7 @@ export default function FloorPlanCanvas({ tables, isEditMode, onTableClick, onSa
             const rot        = rotations[t.id] ?? 0
             const { w, h }  = tableSize(t)
             const isSelected = isEditMode && selectedId === t.id
-            const isDragging = dragging.current?.tableId === t.id
+            const isDragging = draggingId === t.id
 
             return (
               <div

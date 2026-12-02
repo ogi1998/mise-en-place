@@ -106,7 +106,7 @@ function TypeStep({ order, update }: { order: OrderState; update: <K extends key
     <div className="p-6 space-y-4">
       <div>
         <h2 className="font-serif text-xl font-normal text-[#1a1a18]">Choose your gift voucher</h2>
-        <p className="text-[13px] text-[#7a7060] mt-1">Select the type of experience you'd like to gift</p>
+        <p className="text-[13px] text-[#7a7060] mt-1">Select the type of experience you&apos;d like to gift</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
         {TYPE_OPTIONS.map(opt => {
@@ -333,7 +333,7 @@ function DetailsStep({ order, update }: {
     <div className="p-6 space-y-4">
       <div>
         <h2 className="font-serif text-xl font-normal text-[#1a1a18]">Your details</h2>
-        <p className="text-[13px] text-[#7a7060] mt-1">We'll send the voucher confirmation here</p>
+        <p className="text-[13px] text-[#7a7060] mt-1">We&apos;ll send the voucher confirmation here</p>
       </div>
 
       <div className="space-y-3">
@@ -433,7 +433,7 @@ function SummaryStep({ order, previewVoucher, restaurantName, currencySymbol }: 
 
       <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
         <p className="text-[12px] text-amber-800 leading-relaxed">
-          <strong>Payment:</strong> After placing your order you'll receive instructions for bank transfer. Your voucher will be activated once payment is confirmed.
+          <strong>Payment:</strong> After placing your order you&apos;ll receive instructions for bank transfer. Your voucher will be activated once payment is confirmed.
         </p>
       </div>
     </div>

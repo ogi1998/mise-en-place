@@ -3,23 +3,6 @@ import { escapeHtml } from '@/lib/escape-html'
 
 const resend = new Resend(process.env.RESEND_API_KEY!)
 
-// ─── Voucher helpers ──────────────────────────────────────────────────────────
-
-function voucherHeaderHtml(restaurantName: string, code: string, typeLabel: string, expiresAt?: string) {
-  return `
-    <div style="background:#1a1a18;padding:36px 32px;text-align:center;border-radius:12px 12px 0 0;">
-      <p style="color:#c9a96e;font-size:10px;letter-spacing:0.3em;text-transform:uppercase;margin:0 0 6px 0;">Gift Voucher</p>
-      <p style="color:#f5f0e8;font-size:20px;font-weight:normal;margin:0 0 24px 0;">${restaurantName}</p>
-      <div style="border:1px solid #c9a96e;border-radius:8px;padding:16px 32px;margin:0 auto 16px;max-width:260px;">
-        <p style="color:#a09880;font-size:9px;letter-spacing:0.2em;text-transform:uppercase;margin:0 0 6px 0;">Voucher Code</p>
-        <p style="color:#c9a96e;font-size:26px;font-family:monospace;font-weight:bold;margin:0;letter-spacing:0.05em;">${code}</p>
-      </div>
-      <p style="color:#f5f0e8;font-size:14px;margin:0 0 6px 0;">${typeLabel}</p>
-      ${expiresAt ? `<p style="color:#7a7060;font-size:12px;margin:0;">Valid until ${expiresAt}</p>` : ''}
-    </div>
-  `
-}
-
 // ─── Voucher order confirmation ───────────────────────────────────────────────
 
 export type VoucherOrderConfirmationData = {

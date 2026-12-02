@@ -13,10 +13,10 @@ export default async function GeneralPage() {
     .eq('id', restaurantId)
     .single()
 
-  const r = restaurant as any
+  const r = restaurant
   const initialSettings: GeneralSettings = {
-    time_format: r?.time_format ?? null,
-    week_start: r?.week_start ?? null,
+    time_format: (r?.time_format ?? null) as GeneralSettings['time_format'],
+    week_start: (r?.week_start ?? null) as GeneralSettings['week_start'],
     hide_closed_days: r?.hide_closed_days ?? null,
     available_languages: r?.available_languages ?? null,
     default_language: r?.default_language ?? null,

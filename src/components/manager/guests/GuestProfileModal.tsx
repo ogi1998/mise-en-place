@@ -83,7 +83,6 @@ export default function GuestProfileModal({ guestId, restaurantId, currency, onC
   const [dirty, setDirty] = useState(false)
 
   const load = useCallback(async () => {
-    setLoading(true)
     const [p, b] = await Promise.all([
       getGuestProfile(supabase, guestId),
       getGuestBookingHistory(supabase, guestId, restaurantId),
@@ -112,7 +111,11 @@ export default function GuestProfileModal({ guestId, restaurantId, currency, onC
     setLoading(false)
   }, [guestId, restaurantId])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    // load() only sets state after its first await, so this is a data fetch, not a cascading render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load()
+  }, [load])
 
   function handleChange(field: string, value: string | boolean) {
     setForm(f => ({ ...f, [field]: value }))

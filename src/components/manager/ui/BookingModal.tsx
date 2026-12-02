@@ -386,14 +386,14 @@ export default function BookingModal({
                 </div>
               )}
 
-              {"allergens" in (booking ?? {}) &&
-                (booking as any).allergens?.length > 0 && (
+              {booking && "allergens" in booking &&
+                (booking.allergens?.length ?? 0) > 0 && (
                   <div>
                     <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-black/35">
                       Allergens
                     </p>
                     <div className="flex flex-wrap gap-1.5">
-                      {((booking as any).allergens as string[]).map(
+                      {(booking.allergens ?? []).map(
                         (allergen: string) => (
                           <span
                             key={allergen}
