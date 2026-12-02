@@ -94,6 +94,7 @@ export default function GuestsShell({ initialGuests, restaurantId, currency }: P
       {/* Profile modal */}
       {selectedId && (
         <GuestProfileModal
+          key={selectedId}
           guestId={selectedId}
           restaurantId={restaurantId}
           currency={currency}

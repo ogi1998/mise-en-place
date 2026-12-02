@@ -28,7 +28,7 @@ export default function WeeklyScheduleShell({ areas, initialAreaId, initialSched
     handleOpenDay,
     handleSave,
     reloadArea,
-  } = useWeeklySchedule(initialSchedules, initialAreaId)
+  } = useWeeklySchedule(initialSchedules)
 
   async function handleAreaChange(areaId: string) {
     setActiveAreaId(areaId)

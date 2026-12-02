@@ -57,12 +57,10 @@ export default function NewBookingModal({
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const searchRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const visibleResults = isWalkIn || guestSearch.length < 2 ? [] : guestResults;
 
 	useEffect(() => {
-		if (isWalkIn || guestSearch.length < 2) {
-			setGuestResults([]);
-			return;
-		}
+		if (isWalkIn || guestSearch.length < 2) return;
 		if (searchRef.current) clearTimeout(searchRef.current);
 		searchRef.current = setTimeout(async () => {
 			const q = guestSearch;
@@ -174,7 +172,7 @@ export default function NewBookingModal({
 						<div className='flex items-center gap-3 mb-3'>
 							<button
 								type='button'
-								onClick={() => { setIsWalkIn(true); setSelectedGuest(null); setGuestSearch(''); }}
+								onClick={() => { setIsWalkIn(true); setSelectedGuest(null); setGuestSearch(''); setGuestResults([]); }}
 								className={`text-[12px] px-3 py-1.5 rounded-lg border transition-colors ${isWalkIn ? 'bg-[#1a1a18] text-white border-[#1a1a18]' : 'bg-white text-[#7a7060] border-[#e8e4dc] hover:border-[#1a1a18]'}`}>
 								Walk-in
 							</button>
@@ -211,12 +209,12 @@ export default function NewBookingModal({
 											type='text'
 											placeholder='Search by name or email...'
 											value={guestSearch}
-											onChange={(e) => setGuestSearch(e.target.value)}
+											onChange={(e) => { setGuestSearch(e.target.value); if (e.target.value.length < 2) setGuestResults([]); }}
 											className='w-full rounded-lg border border-[#e8e4dc] bg-[#faf9f6] px-3 py-2 text-[13px] text-[#1a1a18] placeholder-[#a09880] focus:outline-none focus:border-[#1a1a18]'
 										/>
-										{guestResults.length > 0 && (
+										{visibleResults.length > 0 && (
 											<div className='absolute left-0 right-0 top-full z-10 mt-1 rounded-lg border border-[#e8e4dc] bg-white shadow-lg overflow-hidden'>
-												{guestResults.map((g) => (
+												{visibleResults.map((g) => (
 													<button
 														key={g.id}
 														type='button'

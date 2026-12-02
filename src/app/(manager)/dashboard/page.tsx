@@ -60,7 +60,7 @@ export default async function DashboardPage() {
       <section>
         <div className='mb-3 flex items-center justify-between'>
           <h2 className='text-[13px] font-medium uppercase tracking-widest text-black/30'>
-            Today's bookings
+            Today&apos;s bookings
           </h2>
           <Link
             href='/timetable'

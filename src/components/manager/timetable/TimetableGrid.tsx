@@ -43,8 +43,10 @@ export default function TimetableGrid({
 	const scrollbarRef = useRef<HTMLDivElement>(null);
 	const isSyncing = useRef(false);
 	const onZoomChangeRef = useRef(onZoomChange);
-	onZoomChangeRef.current = onZoomChange;
-	const [nowLeft, setNowLeft] = useState<number | null>(null);
+	useEffect(() => {
+		onZoomChangeRef.current = onZoomChange;
+	}, [onZoomChange]);
+	const [todayNowLeft, setNowLeft] = useState<number | null>(null);
 
 	const { colWidth, labelInterval } = ZOOM_LEVELS[zoomIndex];
 	const timeLabels = generateTimeLabels(schedule, labelInterval);
@@ -53,12 +55,10 @@ export default function TimetableGrid({
 	const totalWidth = gridWidth(schedule, colWidth) + labelCellWidth;
 
 	const isToday = date === new Date().toISOString().split('T')[0];
+	const nowLeft = isToday ? todayNowLeft : null;
 
 	useEffect(() => {
-		if (!isToday) {
-			setNowLeft(null);
-			return;
-		}
+		if (!isToday) return;
 		const update = () => setNowLeft(nowLineLeft(schedule, colWidth));
 		update();
 		const interval = setInterval(update, 60_000);

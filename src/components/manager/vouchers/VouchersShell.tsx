@@ -236,7 +236,7 @@ export default function VouchersShell({ initialVouchers, restaurantId, bankIban,
           <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl">
             <AlertTriangle size={16} className="text-amber-500 shrink-0" />
             <p className="text-[13px] text-amber-800">
-              No bank details configured — buyers won't see payment instructions after ordering.
+              No bank details configured — buyers won&apos;t see payment instructions after ordering.
               Add them in{' '}
               <a href="/settings/general" className="underline font-medium hover:opacity-70">
                 General settings

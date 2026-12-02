@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "db:new": "supabase migration new",
     "db:status": "supabase migration list --remote",
     "db:diff": "supabase db diff --remote",
@@ -15,7 +16,6 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
-    "@sendgrid/mail": "^8.1.6",
     "@supabase/ssr": "^0.10.2",
     "@supabase/supabase-js": "^2.104.0",
     "date-fns": "^3.6.0",

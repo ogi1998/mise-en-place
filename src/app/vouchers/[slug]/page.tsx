@@ -16,7 +16,7 @@ export default async function VoucherOrderPage({ params }: Props) {
 
   if (!restaurant) notFound()
 
-  const r = restaurant as any
+  const r = restaurant
 
   if (!r.vouchers_enabled) {
     return (
