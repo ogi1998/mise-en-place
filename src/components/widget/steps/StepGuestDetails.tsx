@@ -7,13 +7,18 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { supabaseWidget } from '@/lib/supabase-widget'
 import type { BookingState } from '../BookingWidget'
-import type { WidgetTranslations } from '@/lib/widget-translations'
+import type { BookingTexts } from '@/lib/i18n/booking'
+import { formatDate } from '@/lib/dates'
+import { LOCALES, type Language } from '@/lib/i18n/languages'
 
+type ErrorKey = 'error_required' | 'error_email' | 'error_phone'
+
+// Messages are keys of BookingTexts, so a shown error changes with the language.
 const guestSchema = z.object({
-  firstName: z.string().min(1, 'Required'),
-  lastName:  z.string().min(1, 'Required'),
-  email:     z.string().email('Invalid email'),
-  phone:     z.string().min(6, 'Invalid phone'),
+  firstName: z.string().min(1, 'error_required' satisfies ErrorKey),
+  lastName:  z.string().min(1, 'error_required' satisfies ErrorKey),
+  email:     z.email('error_email' satisfies ErrorKey),
+  phone:     z.string().min(6, 'error_phone' satisfies ErrorKey),
   notes:     z.string().optional(),
 })
 
@@ -31,14 +36,15 @@ const EU_ALLERGENS = [
 
 type Props = {
   booking: BookingState
+  language: Language
   restaurantId: string
   onChange: (updates: Partial<BookingState>) => void
   onNext: () => void
   onBack: () => void
-  t: WidgetTranslations
+  t: BookingTexts
 }
 
-export default function StepGuestDetails({ booking, restaurantId, onChange, onNext, onBack, t }: Props) {
+export default function StepGuestDetails({ booking, language, restaurantId, onChange, onNext, onBack, t }: Props) {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
 
@@ -94,17 +100,18 @@ export default function StepGuestDetails({ booking, restaurantId, onChange, onNe
             phone:           data.phone,
             notes:           data.notes || null,
             allergens:       booking.allergens,
+            language,
           }),
         })
         const json = await res.json()
         if (!res.ok) {
-          setSubmitError(json.error ?? 'Something went wrong. Please try again.')
+          setSubmitError(res.status === 409 ? t.error_slot_taken : t.error_generic)
         } else {
           onChange({ bookingId: json.bookingId })
           onNext()
         }
       } catch {
-        setSubmitError('Network error. Please try again.')
+        setSubmitError(t.error_network)
       }
       setSubmitting(false)
       return
@@ -114,7 +121,7 @@ export default function StepGuestDetails({ booking, restaurantId, onChange, onNe
     const { error: err } = await supabaseWidget.auth.signInWithOtp({ email: data.email })
     setSubmitting(false)
     if (err) {
-      setSubmitError(err.message)
+      setSubmitError(err.status === 429 ? t.error_too_many : t.error_generic)
     } else {
       onNext()
     }
@@ -123,7 +130,7 @@ export default function StepGuestDetails({ booking, restaurantId, onChange, onNe
   return (
     <div className="p-6 space-y-5">
       <div className="flex items-center gap-3">
-        <button onClick={onBack} className="text-[#a09880] hover:text-[#1a1a18] transition-colors">
+        <button onClick={onBack} aria-label={t.back} className="text-[#a09880] hover:text-[#1a1a18] transition-colors">
           <ChevronLeft size={18} />
         </button>
         <div>
@@ -131,7 +138,7 @@ export default function StepGuestDetails({ booking, restaurantId, onChange, onNe
             {t.details_title}
           </h2>
           <p className="text-sm text-[#7a7060]">
-            {booking.partySize} {t.guests(booking.partySize)} · {booking.date} · {booking.slot}
+            {booking.partySize} {t.guests(booking.partySize)} · {formatDate(booking.date, LOCALES[language], { day: 'numeric', month: 'long' })} · {booking.slot}
           </p>
         </div>
       </div>
@@ -143,7 +150,7 @@ export default function StepGuestDetails({ booking, restaurantId, onChange, onNe
             {...register('firstName')}
             className="w-full px-3 py-2.5 text-sm border border-[#e8e4dc] rounded-xl bg-white text-[#1a1a18] focus:outline-none focus:border-[#1a1a18]"
           />
-          {errors.firstName && <p className="mt-1 text-xs text-red-500">{errors.firstName.message}</p>}
+          {errors.firstName && <p className="mt-1 text-xs text-red-500">{t[errors.firstName.message as ErrorKey]}</p>}
         </div>
         <div>
           <label className="block text-xs font-medium text-[#7a7060] mb-1">{t.details_last_name}</label>
@@ -151,7 +158,7 @@ export default function StepGuestDetails({ booking, restaurantId, onChange, onNe
             {...register('lastName')}
             className="w-full px-3 py-2.5 text-sm border border-[#e8e4dc] rounded-xl bg-white text-[#1a1a18] focus:outline-none focus:border-[#1a1a18]"
           />
-          {errors.lastName && <p className="mt-1 text-xs text-red-500">{errors.lastName.message}</p>}
+          {errors.lastName && <p className="mt-1 text-xs text-red-500">{t[errors.lastName.message as ErrorKey]}</p>}
         </div>
         {isGoogle ? (
           <input type="hidden" {...register('email')} />
@@ -163,7 +170,7 @@ export default function StepGuestDetails({ booking, restaurantId, onChange, onNe
               type="email"
               className="w-full px-3 py-2.5 text-sm border border-[#e8e4dc] rounded-xl bg-white text-[#1a1a18] focus:outline-none focus:border-[#1a1a18]"
             />
-            {errors.email && <p className="mt-1 text-xs text-red-500">{errors.email.message}</p>}
+            {errors.email && <p className="mt-1 text-xs text-red-500">{t[errors.email.message as ErrorKey]}</p>}
           </div>
         )}
         <div className="col-span-2">
@@ -174,7 +181,7 @@ export default function StepGuestDetails({ booking, restaurantId, onChange, onNe
             placeholder="+386"
             className="w-full px-3 py-2.5 text-sm border border-[#e8e4dc] rounded-xl bg-white text-[#1a1a18] focus:outline-none focus:border-[#1a1a18]"
           />
-          {errors.phone && <p className="mt-1 text-xs text-red-500">{errors.phone.message}</p>}
+          {errors.phone && <p className="mt-1 text-xs text-red-500">{t[errors.phone.message as ErrorKey]}</p>}
         </div>
         <div className="col-span-2">
           <label className="block text-xs font-medium text-[#7a7060] mb-1">

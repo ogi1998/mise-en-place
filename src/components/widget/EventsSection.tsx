@@ -2,14 +2,17 @@
 
 import type { WidgetEvent } from '@/services/widget/types'
 import { formatDate } from '@/lib/dates'
+import { BOOKING_TEXTS } from '@/lib/i18n/booking'
+import { LOCALES, type Language } from '@/lib/i18n/languages'
 
 type Props = {
   events: WidgetEvent[]
   onBookEvent: (date: string) => void
+  language: Language
 }
 
-function formatEventDate(date: string): string {
-  return formatDate(date, 'en-GB', {
+function formatEventDate(date: string, language: Language): string {
+  return formatDate(date, LOCALES[language], {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -20,13 +23,14 @@ function toHHMM(t: string): string {
   return t ? t.slice(0, 5) : ''
 }
 
-export default function EventsSection({ events, onBookEvent }: Props) {
+export default function EventsSection({ events, onBookEvent, language }: Props) {
+  const t = BOOKING_TEXTS[language]
   if (events.length === 0) return null
 
   return (
     <div className="mb-8">
       <h2 className="text-xs font-semibold uppercase tracking-widest text-[#a09880] mb-3 text-center">
-        Upcoming events
+        {t.events_title}
       </h2>
       <div className="space-y-3">
         {events.map(event => (
@@ -43,15 +47,15 @@ export default function EventsSection({ events, onBookEvent }: Props) {
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[#1a1a18] truncate">{event.name}</p>
                 <p className="text-xs text-[#7a7060] mt-0.5">
-                  {formatEventDate(event.date)} · {toHHMM(event.time_start)}–{toHHMM(event.time_end)}
-                  {event.capacity ? ` · ${event.capacity} seats` : ''}
+                  {formatEventDate(event.date, language)} · {toHHMM(event.time_start)}–{toHHMM(event.time_end)}
+                  {event.capacity ? ` · ${t.events_seats(event.capacity)}` : ''}
                 </p>
               </div>
               <button
                 onClick={() => onBookEvent(event.date)}
                 className="shrink-0 px-3 py-1.5 text-xs font-medium bg-[#1a1a18] text-[#f5f0e8] rounded-full hover:bg-[#2a2a26] transition-colors"
               >
-                Book
+                {t.events_book}
               </button>
             </div>
           </div>

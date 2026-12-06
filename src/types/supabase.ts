@@ -216,6 +216,7 @@ export type Database = {
           internal_notes: string | null
           is_delayed: boolean
           is_walkin: boolean | null
+          language: string
           marks: Json | null
           notes: string | null
           party_size: number
@@ -247,6 +248,7 @@ export type Database = {
           internal_notes?: string | null
           is_delayed?: boolean
           is_walkin?: boolean | null
+          language?: string
           marks?: Json | null
           notes?: string | null
           party_size: number
@@ -277,6 +279,7 @@ export type Database = {
           internal_notes?: string | null
           is_delayed?: boolean
           is_walkin?: boolean | null
+          language?: string
           marks?: Json | null
           notes?: string | null
           party_size?: number
@@ -939,6 +942,7 @@ export type Database = {
           hotel_addon: boolean
           id: string
           issued_at: string | null
+          language: string
           recipient_name: string | null
           redeemed_at: string | null
           redeemed_by_guest_id: string | null
@@ -965,6 +969,7 @@ export type Database = {
           hotel_addon?: boolean
           id?: string
           issued_at?: string | null
+          language?: string
           recipient_name?: string | null
           redeemed_at?: string | null
           redeemed_by_guest_id?: string | null
@@ -990,6 +995,7 @@ export type Database = {
           hotel_addon?: boolean
           id?: string
           issued_at?: string | null
+          language?: string
           recipient_name?: string | null
           redeemed_at?: string | null
           redeemed_by_guest_id?: string | null

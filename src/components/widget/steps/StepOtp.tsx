@@ -4,18 +4,21 @@ import { useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { supabaseWidget } from '@/lib/supabase-widget'
 import type { BookingState } from '../BookingWidget'
-import type { WidgetTranslations } from '@/lib/widget-translations'
+import type { BookingTexts } from '@/lib/i18n/booking'
+import { formatDate } from '@/lib/dates'
+import { LOCALES, type Language } from '@/lib/i18n/languages'
 
 type Props = {
   booking: BookingState
+  language: Language
   restaurantId: string
   onChange: (updates: Partial<BookingState>) => void
   onNext: () => void
   onBack: () => void
-  t: WidgetTranslations
+  t: BookingTexts
 }
 
-export default function StepOtp({ booking, restaurantId, onChange, onNext, onBack, t }: Props) {
+export default function StepOtp({ booking, language, restaurantId, onChange, onNext, onBack, t }: Props) {
   const [otp, setOtp] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -40,18 +43,19 @@ export default function StepOtp({ booking, restaurantId, onChange, onNext, onBac
           phone: booking.phone,
           notes: booking.notes || null,
           allergens: booking.allergens,
+          language,
         }),
       })
       const json = await res.json()
       if (!res.ok) {
-        setError(json.error ?? 'Something went wrong. Please try again.')
+        setError(res.status === 409 ? t.error_slot_taken : t.error_generic)
         setLoading(false)
       } else {
         onChange({ bookingId: json.bookingId })
         onNext()
       }
     } catch {
-      setError('Network error. Please try again.')
+      setError(t.error_network)
       setLoading(false)
     }
   }
@@ -66,7 +70,7 @@ export default function StepOtp({ booking, restaurantId, onChange, onNext, onBac
       type: 'email',
     })
     if (err) {
-      setError(err.message)
+      setError(err.status === 429 ? t.error_too_many : t.error_code)
       setLoading(false)
       return
     }
@@ -81,6 +85,7 @@ export default function StepOtp({ booking, restaurantId, onChange, onNext, onBac
       <div className="flex items-center gap-3">
         <button
           onClick={onBack}
+          aria-label={t.back}
           className="text-[#a09880] hover:text-[#1a1a18] transition-colors"
         >
           <ChevronLeft size={18} />
@@ -92,7 +97,7 @@ export default function StepOtp({ booking, restaurantId, onChange, onNext, onBac
             {t.otp_title}
           </h2>
           <p className="text-sm text-[#7a7060]">
-            {booking.partySize} {t.guests(booking.partySize)} · {booking.date} · {booking.slot}
+            {booking.partySize} {t.guests(booking.partySize)} · {formatDate(booking.date, LOCALES[language], { day: 'numeric', month: 'long' })} · {booking.slot}
           </p>
         </div>
       </div>

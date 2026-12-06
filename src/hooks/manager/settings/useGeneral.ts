@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { supabase } from '@/lib/supabase'
+import { enabledLanguages } from '@/lib/i18n/languages'
 import { formatIban } from '@/lib/payments/iban'
 import { updateGeneralSettings } from '@/services/manager/settings/general/queries'
 import { generalSchema, type GeneralFormData } from '@/schemas/manager/settings/general'
@@ -20,8 +21,7 @@ export function useGeneral(initialSettings: GeneralSettings, restaurantId: strin
       time_format: initialSettings.time_format ?? '24h',
       week_start: initialSettings.week_start ?? 'monday',
       hide_closed_days: initialSettings.hide_closed_days ?? false,
-      available_languages: initialSettings.available_languages ?? ['en'],
-      default_language: initialSettings.default_language ?? 'en',
+      available_languages: enabledLanguages(initialSettings.available_languages),
       timezone: initialSettings.timezone ?? 'Europe/Ljubljana',
       currency: initialSettings.currency ?? 'EUR',
       business_name: initialSettings.business_name ?? '',

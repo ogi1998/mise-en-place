@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { LANGUAGES } from '@/lib/i18n/languages'
 import { isValidIban, normalizeIban } from '@/lib/payments/iban'
 
 const text = (max: number) => z.string().trim().max(max)
@@ -7,8 +8,7 @@ export const generalSchema = z.object({
   time_format: z.enum(['24h', '12h']),
   week_start: z.enum(['monday', 'sunday']),
   hide_closed_days: z.boolean(),
-  available_languages: z.array(z.string()).min(1, 'Select at least one language'),
-  default_language: z.string().min(1, 'Select a default language'),
+  available_languages: z.array(z.enum(LANGUAGES)),
   timezone: z.string().min(1, 'Select a timezone'),
   currency: z.string().min(1, 'Select a currency'),
   // Business and bank: every field may be empty, but what is filled in must be right.
@@ -26,14 +26,6 @@ export const generalSchema = z.object({
   upn_purpose_code: z.string().transform((v) => v.trim().toUpperCase() || 'OTHR')
     .refine((v) => /^[A-Z]{4}$/.test(v), 'The code has 4 letters, e.g. OTHR'),
   vouchers_enabled: z.boolean(),
-}).superRefine((data, ctx) => {
-  if (!data.available_languages.includes(data.default_language)) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['default_language'],
-      message: 'Default language must be one of the selected languages',
-    })
-  }
 })
 
 export type GeneralFormData = z.infer<typeof generalSchema>

@@ -9,8 +9,9 @@ import StepGuestDetails from '@/components/widget/steps/StepGuestDetails'
 import StepConfirmation from '@/components/widget/steps/StepConfirmation'
 import GuestShell, { type GuestRestaurant } from '@/components/guest/GuestShell'
 import EventsSection from '@/components/widget/EventsSection'
-import LanguagePicker from '@/components/widget/LanguagePicker'
-import { getTranslations } from '@/lib/widget-translations'
+import { useGuestLanguage } from '@/hooks/guest/useGuestLanguage'
+import { BOOKING_TEXTS } from '@/lib/i18n/booking'
+import type { Language } from '@/lib/i18n/languages'
 import type { WidgetServiceArea, WidgetEvent } from '@/services/widget/types'
 
 type Step = 'party-size' | 'datetime' | 'lookup' | 'guest-details' | 'otp' | 'confirmation'
@@ -56,8 +57,8 @@ type Props = {
   restaurant: GuestRestaurant
   serviceAreas: WidgetServiceArea[]
   events: WidgetEvent[]
-  availableLanguages: string[]
-  defaultLanguage: string
+  languages: Language[]
+  initialLanguage: Language
 }
 
 export default function BookingWidget({
@@ -65,17 +66,17 @@ export default function BookingWidget({
   restaurant,
   serviceAreas,
   events,
-  availableLanguages,
-  defaultLanguage,
+  languages,
+  initialLanguage,
 }: Props) {
   const [step, setStep] = useState<Step>('party-size')
   const [booking, setBooking] = useState<BookingState>({
     ...INITIAL_STATE,
     serviceAreaId: serviceAreas[0]?.id ?? '',
   })
-  const [lang, setLang] = useState(defaultLanguage ?? 'en')
+  const [language, setLanguage] = useGuestLanguage(initialLanguage)
 
-  const t = getTranslations(lang)
+  const t = BOOKING_TEXTS[language]
 
   const stepLabels: Record<Step, string> = {
     'party-size': t.step_party,
@@ -114,16 +115,16 @@ export default function BookingWidget({
   return (
     <GuestShell
       restaurant={restaurant}
-      language={
-        <LanguagePicker lang={lang} availableLanguages={availableLanguages} onChange={setLang} />
-      }
+      language={language}
+      languages={languages}
+      onLanguageChange={setLanguage}
     >
       <div className="mx-auto w-full max-w-md">
         <h1 className="mb-6 text-center text-page font-semibold">{t.reserve_table}</h1>
 
         {/* Public events */}
         {step === 'party-size' && (
-          <EventsSection events={events} onBookEvent={handleBookEvent} />
+          <EventsSection events={events} onBookEvent={handleBookEvent} language={language} />
         )}
 
         {/* Step indicator */}
@@ -177,6 +178,7 @@ export default function BookingWidget({
           {step === 'datetime' && (
             <StepDateTime
               booking={booking}
+              language={language}
               restaurantId={restaurantId}
               onChange={updateBooking}
               onNext={nextStep}
@@ -187,6 +189,7 @@ export default function BookingWidget({
           {step === 'lookup' && (
             <StepLookup
               booking={booking}
+              language={language}
               onChange={updateBooking}
               onNext={nextStep}
               onBack={prevStep}
@@ -196,6 +199,7 @@ export default function BookingWidget({
           {step === 'guest-details' && (
             <StepGuestDetails
               booking={booking}
+              language={language}
               restaurantId={restaurantId}
               onChange={updateBooking}
               onNext={nextStep}
@@ -206,6 +210,7 @@ export default function BookingWidget({
           {step === 'otp' && (
             <StepOtp
               booking={booking}
+              language={language}
               restaurantId={restaurantId}
               onChange={updateBooking}
               onNext={nextStep}
@@ -216,7 +221,7 @@ export default function BookingWidget({
           {step === 'confirmation' && (
             <StepConfirmation
               booking={booking}
-              restaurantName={restaurant.name}
+              language={language}
               t={t}
             />
           )}

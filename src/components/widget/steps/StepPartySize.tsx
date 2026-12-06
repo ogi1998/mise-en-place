@@ -3,14 +3,14 @@
 import { Minus, Plus } from 'lucide-react'
 import type { BookingState } from '../BookingWidget'
 import type { WidgetServiceArea } from '@/services/widget/types'
-import type { WidgetTranslations } from '@/lib/widget-translations'
+import type { BookingTexts } from '@/lib/i18n/booking'
 
 type Props = {
   booking: BookingState
   serviceAreas: WidgetServiceArea[]
   onChange: (updates: Partial<BookingState>) => void
   onNext: () => void
-  t: WidgetTranslations
+  t: BookingTexts
 }
 
 export default function StepPartySize({ booking, serviceAreas, onChange, onNext, t }: Props) {

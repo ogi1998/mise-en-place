@@ -3,7 +3,6 @@ export type GeneralSettings = {
   week_start: 'monday' | 'sunday' | null
   hide_closed_days: boolean | null
   available_languages: string[] | null
-  default_language: string | null
   timezone: string | null
   currency: string | null
   business_name: string | null

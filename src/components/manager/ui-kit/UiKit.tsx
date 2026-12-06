@@ -94,6 +94,7 @@ export default function UiKit() {
             amountCents={100}
             purpose="PRIMER - ne plačaj"
             reference="SI00000-2026"
+            language="en"
           />
         </div>
       </Section>

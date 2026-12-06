@@ -8,7 +8,8 @@ import {
   getTablesForArea,
   getExistingBookings,
 } from "@/services/widget/queries";
-import { sendBookingConfirmation } from "@/lib/resend";
+import { enabledLanguages, pickLanguage } from "@/lib/i18n/languages";
+import { sendBookingReceived } from "@/lib/resend";
 import {
   getBookingWindows,
   isTableFree,
@@ -29,6 +30,7 @@ export async function POST(req: NextRequest) {
     phone,
     notes,
     allergens,
+    language: requestedLanguage,
   } = body;
 
   if (!restaurant_id || !service_area_id || !booking_date || !slot_time) {
@@ -77,7 +79,7 @@ export async function POST(req: NextRequest) {
   if (tables.length === 0) {
     return NextResponse.json(
       { error: "No tables available for this party size" },
-      { status: 400 },
+      { status: 409 },
     );
   }
 
@@ -123,6 +125,16 @@ export async function POST(req: NextRequest) {
       { status: 500 },
     );
 
+  const { data: restaurant } = await supabase
+    .from("restaurants")
+    .select("name, available_languages")
+    .eq("id", restaurant_id)
+    .single();
+  const language = pickLanguage(
+    enabledLanguages(restaurant?.available_languages),
+    requestedLanguage,
+  );
+
   const booking = await createBooking(supabase, {
     restaurant_id,
     service_area_id,
@@ -135,6 +147,7 @@ export async function POST(req: NextRequest) {
     allergens: allergens || [],
     status: "pending",
     source: "online",
+    language,
   });
 
   if (!booking)
@@ -149,22 +162,17 @@ export async function POST(req: NextRequest) {
     restaurant_id,
   });
 
-  // Send confirmation email — fire and forget, don't fail the booking if email errors
-  const { data: restaurant } = await supabase
-    .from("restaurants")
-    .select("name")
-    .eq("id", restaurant_id)
-    .single();
-
-  sendBookingConfirmation({
+  // Fire and forget: the booking is saved, an email error must not fail it.
+  sendBookingReceived({
+    language,
     to: email,
     firstName: first_name,
-    restaurantName: restaurant?.name ?? 'the restaurant',
+    restaurantName: restaurant?.name ?? "",
     date: booking_date,
     slot: slot_time,
     partySize: party_size,
     bookingNumber: booking.booking_number,
-  }).catch(err => console.error('[sendBookingConfirmation]', err));
+  }).catch(err => console.error('[sendBookingReceived]', err));
 
   return NextResponse.json({ success: true, bookingId: booking.id });
 }

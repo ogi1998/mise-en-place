@@ -78,7 +78,7 @@ export default function VoucherPreviewModal({ voucher, restaurantName, logoUrl, 
         {/* UPN payment slip — pending vouchers only, when the business and bank details are complete */}
         {voucher.status === 'pending' && payee && (
           <div className="w-[593px]">
-            <BankTransferBlock payee={payee} payerName={voucher.buyer_name} {...voucherPayment(voucher, currency)} />
+            <BankTransferBlock payee={payee} payerName={voucher.buyer_name} language={voucher.language} {...voucherPayment(voucher, currency)} />
           </div>
         )}
 

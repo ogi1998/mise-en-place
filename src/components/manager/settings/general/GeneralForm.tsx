@@ -2,19 +2,17 @@
 
 import type { UseFormReturn } from 'react-hook-form'
 import type { GeneralFormData } from '@/schemas/manager/settings/general'
+import { FilterChip } from '@/components/ui/Chip'
 import Toggle from '@/components/ui/Toggle'
+import { enabledLanguages, type Language } from '@/lib/i18n/languages'
 import BusinessSection from './BusinessSection'
 
-const LANGUAGES = [
-  { code: 'sl', label: 'Slovenian' },
+// Slovenian is always on.
+const OPTIONAL_LANGUAGES = [
   { code: 'en', label: 'English' },
-  { code: 'de', label: 'German' },
   { code: 'it', label: 'Italian' },
-  { code: 'hr', label: 'Croatian' },
-  { code: 'fr', label: 'French' },
-  { code: 'es', label: 'Spanish' },
-  { code: 'sr', label: 'Serbian' },
-]
+  { code: 'de', label: 'German' },
+] as const
 
 const TIMEZONES = [
   'Europe/Ljubljana',
@@ -76,21 +74,11 @@ export default function GeneralForm({ form, saving, saveError, saveSuccess, onSa
   const timezone = watch('timezone')
   const currency = watch('currency')
   const availableLanguages = watch('available_languages')
-  const defaultLanguage = watch('default_language')
   const hideClosed = watch('hide_closed_days')
 
-  function toggleLanguage(code: string) {
-    const current = availableLanguages ?? []
-    if (current.includes(code)) {
-      if (current.length === 1) return
-      const next = current.filter(c => c !== code)
-      setValue('available_languages', next)
-      if (defaultLanguage === code) {
-        setValue('default_language', next[0])
-      }
-    } else {
-      setValue('available_languages', [...current, code])
-    }
+  function toggleLanguage(code: Language) {
+    const on = availableLanguages.includes(code)
+    setValue('available_languages', enabledLanguages(on ? availableLanguages.filter((c) => c !== code) : [...availableLanguages, code]))
   }
 
   return (
@@ -165,46 +153,14 @@ export default function GeneralForm({ form, saving, saveError, saveSuccess, onSa
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#7a7060] mb-2">Available guest languages</label>
+            <p className="text-xs font-medium text-[#7a7060] mb-2">Languages of guest pages and emails</p>
             <div className="flex flex-wrap gap-2">
-              {LANGUAGES.map(lang => {
-                const selected = (availableLanguages ?? []).includes(lang.code)
-                return (
-                  <button
-                    key={lang.code}
-                    type="button"
-                    onClick={() => toggleLanguage(lang.code)}
-                    className={`px-3 py-1.5 text-xs rounded-full border transition-colors ${
-                      selected
-                        ? 'bg-[#1a1a18] text-[#f5f0e8] border-[#1a1a18]'
-                        : 'bg-white text-[#5a5545] border-[#d8d3ca] hover:border-[#1a1a18]'
-                    }`}
-                  >
-                    {lang.label}
-                  </button>
-                )
-              })}
+              <FilterChip pressed disabled>Slovenian (always on)</FilterChip>
+              {OPTIONAL_LANGUAGES.map(({ code, label }) => (
+                <FilterChip key={code} pressed={availableLanguages.includes(code)} onClick={() => toggleLanguage(code)}>{label}</FilterChip>
+              ))}
             </div>
-            {errors.available_languages && (
-              <p className="mt-1 text-xs text-red-500">{errors.available_languages.message}</p>
-            )}
-          </div>
-
-          <div className="w-48">
-            <SelectField label="Default language" error={errors.default_language?.message}>
-              <select
-                value={defaultLanguage}
-                onChange={(e) => setValue('default_language', e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-[#d8d3ca] rounded-md bg-white text-[#1a1a18] focus:outline-none focus:border-[#1a1a18]"
-              >
-                {(availableLanguages ?? []).map(code => {
-                  const lang = LANGUAGES.find(l => l.code === code)
-                  return (
-                    <option key={code} value={code}>{lang?.label ?? code}</option>
-                  )
-                })}
-              </select>
-            </SelectField>
+            <p className="mt-2 text-xs text-[#a09880]">Guests switch with a flag. Everything starts in Slovenian unless the link or their last choice says otherwise.</p>
           </div>
         </div>
       </div>

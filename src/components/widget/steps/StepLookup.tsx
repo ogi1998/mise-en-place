@@ -4,24 +4,27 @@ import { useEffect, useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { supabaseWidget } from '@/lib/supabase-widget'
 import type { BookingState } from '../BookingWidget'
-import type { WidgetTranslations } from '@/lib/widget-translations'
+import type { BookingTexts } from '@/lib/i18n/booking'
+import { formatDate } from '@/lib/dates'
+import { LOCALES, type Language } from '@/lib/i18n/languages'
 
 type Props = {
   booking: BookingState
+  language: Language
   onChange: (updates: Partial<BookingState>) => void
   onNext: () => void
   onBack: () => void
-  t: WidgetTranslations
+  t: BookingTexts
 }
 
-export default function StepLookup({ booking, onChange, onNext, onBack, t }: Props) {
+export default function StepLookup({ booking, language, onChange, onNext, onBack, t }: Props) {
   const [email, setEmail] = useState(booking.email ?? '')
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState('')
 
   const summaryLine = [
     `${booking.partySize} ${t.guests(booking.partySize)}`,
-    booking.date,
+    booking.date && formatDate(booking.date, LOCALES[language], { day: 'numeric', month: 'long' }),
     booking.slot,
   ].filter(Boolean).join(' · ')
 
@@ -90,7 +93,7 @@ export default function StepLookup({ booking, onChange, onNext, onBack, t }: Pro
     })
 
     if (err || !data.url) {
-      setError(err?.message ?? 'Could not start Google sign in')
+      setError(t.error_google)
       setGoogleLoading(false)
       return
     }
@@ -100,7 +103,7 @@ export default function StepLookup({ booking, onChange, onNext, onBack, t }: Pro
     const top  = Math.round(window.screenY + (window.outerHeight - h) / 2)
     const popup = window.open(data.url, 'GoogleAuth', `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`)
     if (!popup) {
-      setError('Popups are blocked. Please allow popups for this site.')
+      setError(t.error_popup)
       setGoogleLoading(false)
     }
   }
@@ -118,7 +121,7 @@ export default function StepLookup({ booking, onChange, onNext, onBack, t }: Pro
   return (
     <div className="p-6 space-y-5">
       <div className="flex items-center gap-3">
-        <button onClick={onBack} className="text-[#a09880] hover:text-[#1a1a18] transition-colors">
+        <button onClick={onBack} aria-label={t.back} className="text-[#a09880] hover:text-[#1a1a18] transition-colors">
           <ChevronLeft size={18} />
         </button>
         <div>
