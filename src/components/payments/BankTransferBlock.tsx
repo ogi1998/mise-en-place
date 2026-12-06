@@ -33,7 +33,7 @@ export default function BankTransferBlock({ payee, amountCents, purpose, referen
   const t = VOUCHER_TEXTS[language]
   const amount = amountCents === null
     ? t.bank_no_amount
-    : formatMoney(amountCents / 100, 'EUR', language)
+    : formatMoney(amountCents / 100, language)
 
   return (
     <div className="rounded-card border border-line-strong bg-raised p-4 text-left text-ink">

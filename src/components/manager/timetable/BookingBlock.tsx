@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { TimetableBooking } from '@/services/manager/timetable/types';
 import { bufferTailWidth } from '@/services/manager/timetable/utils';
-import { formatTime } from '@/lib/dates';
+import { useDisplay } from '@/components/manager/layout/Preferences';
 import { ROW_HEIGHT } from '@/services/manager/timetable/utils';
 
 type BookingBlockProps = {
@@ -31,6 +31,7 @@ function blockColors(status: string) {
 }
 
 export default function BookingBlock({ booking, left, width, colWidth, onClick, onContextMenu }: BookingBlockProps) {
+	const display = useDisplay();
 	const [showTooltip, setShowTooltip] = useState(false);
 	const colors = blockColors(booking.status);
 	const tailWidth = bufferTailWidth(colWidth);
@@ -78,7 +79,7 @@ export default function BookingBlock({ booking, left, width, colWidth, onClick, 
 					{guestName}
 				</p>
 				<p className='truncate text-[10px] leading-tight opacity-60' style={{ color: colors.text }}>
-					{booking.party_size}p · {formatTime(booking.start_time)}
+					{booking.party_size}p · {display.time(booking.start_time)}
 				</p>
 			</div>
 
@@ -107,7 +108,7 @@ export default function BookingBlock({ booking, left, width, colWidth, onClick, 
 					style={{ pointerEvents: 'none' }}>
 					<p className='text-[12px] font-medium text-[#1a1a18]'>{guestName}</p>
 					<p className='mt-0.5 text-[11px] text-black/50'>
-						{formatTime(booking.start_time)} – {formatTime(booking.end_time)}
+						{display.time(booking.start_time)} – {display.time(booking.end_time)}
 					</p>
 					<p className='text-[11px] text-black/50'>{booking.party_size} guests</p>
 					{booking.is_delayed && <p className='mt-1 text-[11px] font-medium text-red-500'>Delayed</p>}

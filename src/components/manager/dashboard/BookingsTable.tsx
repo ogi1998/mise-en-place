@@ -1,4 +1,6 @@
-import { formatTime } from '@/lib/dates';
+'use client';
+
+import { useDisplay } from '@/components/manager/layout/Preferences';
 import type { BookingWithJoins } from '@/services/manager/dashboard/types';
 import {
 	formatBookingNumber,
@@ -25,6 +27,7 @@ function Td({ children }: { children: React.ReactNode }) {
 }
 
 export default function BookingsTable({ bookings }: BookingsTableProps) {
+	const display = useDisplay();
 	if (bookings.length === 0) {
 		return <EmptyState message='No bookings today.' />;
 	}
@@ -59,7 +62,7 @@ export default function BookingsTable({ bookings }: BookingsTableProps) {
 							</Td>
 							<Td>
 								<span className='tabular-nums text-black/60'>
-									{formatTime(b.start_time)} – {formatTime(b.end_time)}
+									{display.time(b.start_time)} – {display.time(b.end_time)}
 								</span>
 							</Td>
 							<Td>

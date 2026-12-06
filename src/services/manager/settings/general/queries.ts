@@ -1,33 +1,21 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { GeneralSettings } from './types'
+import type { Database } from '@/types/supabase'
+import { SETTINGS_COLUMNS, type RestaurantSettings } from './types'
 
-export async function getGeneralSettings(
-  supabase: SupabaseClient,
-  restaurantId: string
-): Promise<{ data: GeneralSettings | null; error: string | null }> {
-  const { data, error } = await supabase
-    .from('restaurants')
-    .select('time_format, week_start, hide_closed_days, available_languages, timezone, currency, vouchers_enabled, business_name, address, postal_code, city, email, phone, vat_id, bank_name, bank_iban, upn_purpose_code')
-    .eq('id', restaurantId)
-    .single()
-
-  if (error) return { data: null, error: error.message }
-  return { data: data as unknown as GeneralSettings, error: null }
+export async function getSettings(supabase: SupabaseClient<Database>, restaurantId: string): Promise<RestaurantSettings | null> {
+  const { data, error } = await supabase.from('restaurants').select(SETTINGS_COLUMNS).eq('id', restaurantId).single()
+  if (error) console.error('[getSettings]', error)
+  return data
 }
 
-export async function updateGeneralSettings(
-  supabase: SupabaseClient,
+export async function updateSettings(
+  supabase: SupabaseClient<Database>,
   restaurantId: string,
-  payload: Partial<GeneralSettings>
+  changes: Partial<RestaurantSettings>,
 ): Promise<{ error: string | null }> {
-  const { error } = await supabase
-    .from('restaurants')
-    .update(payload)
-    .eq('id', restaurantId)
-
-  if (error) {
-    console.error('[updateGeneralSettings]', error)
-    return { error: 'Settings could not be saved. Please try again.' }
-  }
-  return { error: null }
+  // .single() makes it an error when no row was changed, e.g. after the login ran out.
+  const { error } = await supabase.from('restaurants').update(changes).eq('id', restaurantId).select('id').single()
+  if (!error) return { error: null }
+  console.error('[updateSettings]', error)
+  return { error: 'Not saved. Please try again.' }
 }

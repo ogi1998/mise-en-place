@@ -1,9 +1,9 @@
-// src/components/manager/settings/weekly-schedule/WeeklyScheduleShell.tsx
 'use client'
 
 import { useState } from 'react'
-import AreaTabs from '@/components/manager/ui/AreaTabs'
+import Segmented from '@/components/ui/Segmented'
 import DayAccordion from '@/components/manager/settings/weekly-schedule/DayAccordion'
+import { SettingsPanel } from '@/components/manager/settings/SettingsParts'
 import { useWeeklySchedule } from '@/hooks/manager/settings/useWeeklySchedule'
 import type { WeeklySchedule } from '@/services/manager/settings/weekly-schedule/types'
 
@@ -36,17 +36,15 @@ export default function WeeklyScheduleShell({ areas, initialAreaId, initialSched
   }
 
   return (
-    <div className="p-6 max-w-2xl">
-      <div className="mb-6">
-        <h1 className="text-xl font-semibold text-[#1a1a18]">
-          Weekly Schedule
-        </h1>
-        <p className="text-sm text-[#7a7060] mt-1">Configure opening hours per service area.</p>
-      </div>
+    <SettingsPanel title="Weekly schedule" description="Opening hours for each area. Open a day to change it.">
+      <Segmented
+        label="Area"
+        value={activeAreaId}
+        options={areas.map((area) => ({ value: area.id, label: area.name }))}
+        onChange={handleAreaChange}
+      />
 
-      <AreaTabs areas={areas} activeAreaId={activeAreaId} onChange={handleAreaChange} />
-
-      <div className="mt-5 space-y-2">
+      <div className="space-y-2">
         {schedules.map(schedule => (
           <DayAccordion
             key={schedule.id}
@@ -61,6 +59,6 @@ export default function WeeklyScheduleShell({ areas, initialAreaId, initialSched
           />
         ))}
       </div>
-    </div>
+    </SettingsPanel>
   )
 }

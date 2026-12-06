@@ -1,17 +1,10 @@
 import { z } from 'zod'
-import { LANGUAGES } from '@/lib/i18n/languages'
 import { isValidIban, normalizeIban } from '@/lib/payments/iban'
 
 const text = (max: number) => z.string().trim().max(max)
 
-export const generalSchema = z.object({
-  time_format: z.enum(['24h', '12h']),
-  week_start: z.enum(['monday', 'sunday']),
-  hide_closed_days: z.boolean(),
-  available_languages: z.array(z.enum(LANGUAGES)),
-  timezone: z.string().min(1, 'Select a timezone'),
-  currency: z.string().min(1, 'Select a currency'),
-  // Business and bank: every field may be empty, but what is filled in must be right.
+/** Every field may be empty, but what is filled in must be right. */
+export const businessSchema = z.object({
   business_name: text(120),
   address: text(120),
   postal_code: text(10),
@@ -25,7 +18,6 @@ export const generalSchema = z.object({
     .refine((v) => !v || isValidIban(v), 'This IBAN is not right. A Slovenian one has 19 characters, e.g. SI56 …'),
   upn_purpose_code: z.string().transform((v) => v.trim().toUpperCase() || 'OTHR')
     .refine((v) => /^[A-Z]{4}$/.test(v), 'The code has 4 letters, e.g. OTHR'),
-  vouchers_enabled: z.boolean(),
 })
 
-export type GeneralFormData = z.infer<typeof generalSchema>
+export type BusinessFormData = z.infer<typeof businessSchema>

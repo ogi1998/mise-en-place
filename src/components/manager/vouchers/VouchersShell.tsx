@@ -9,13 +9,12 @@ import type { Payee } from '@/lib/payments/bank-transfer'
 import VoucherPreviewModal from '@/components/manager/vouchers/VoucherPreviewModal'
 import { useAuthStore } from '@/store/authStore'
 import type { Voucher, VoucherStatus } from '@/services/manager/vouchers/types'
-import { formatDate } from '@/lib/dates'
+import { useDisplay } from '@/components/manager/layout/Preferences'
 
 type Props = {
   initialVouchers: Voucher[]
   restaurantId: string
   payee: Payee | null
-  currency?: string
   vouchersEnabled?: boolean
 }
 
@@ -63,11 +62,6 @@ function formatDeliveryLabel(type: Voucher['delivery_type']): string {
   }
 }
 
-function formatVoucherDate(iso: string | null): string {
-  if (!iso) return '—'
-  return formatDate(iso, 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
 const STATUS_STYLES: Record<DisplayStatus, string> = {
   pending: 'bg-amber-50 text-amber-700',
   active: 'bg-green-50 text-green-700',
@@ -90,7 +84,8 @@ const TABS: { id: FilterTab; label: string }[] = [
   { id: 'expired', label: 'Expired' },
 ]
 
-export default function VouchersShell({ initialVouchers, restaurantId, payee, currency, vouchersEnabled = false }: Props) {
+export default function VouchersShell({ initialVouchers, restaurantId, payee, vouchersEnabled = false }: Props) {
+  const display = useDisplay()
   const { restaurant } = useAuthStore()
   const restaurantName = restaurant?.name ?? ''
   const logoUrl = restaurant?.logo_url ?? null
@@ -225,8 +220,8 @@ export default function VouchersShell({ initialVouchers, restaurantId, payee, cu
             <p className="text-[13px] text-[#7a7060]">
               Online voucher ordering is <strong className="text-[#1a1a18]">disabled</strong>.
               Enable it in{' '}
-              <a href="/settings/general" className="underline text-[#1a1a18] hover:text-[#7a7060]">
-                General settings
+              <a href="/settings/vouchers" className="underline text-[#1a1a18] hover:text-[#7a7060]">
+                Voucher settings
               </a>.
             </p>
           </div>
@@ -362,7 +357,7 @@ export default function VouchersShell({ initialVouchers, restaurantId, payee, cu
                   <div className="min-w-0">
                     {voucher.expires_at ? (
                       <p className={`text-xs ${displayStatus === 'expired' ? 'text-red-500' : 'text-[#7a7060]'}`}>
-                        {formatVoucherDate(voucher.expires_at)}
+                        {display.date(voucher.expires_at)}
                       </p>
                     ) : (
                       <p className="text-xs text-[#a09880]">Not issued</p>
@@ -451,7 +446,6 @@ export default function VouchersShell({ initialVouchers, restaurantId, payee, cu
           restaurantName={restaurantName}
           logoUrl={logoUrl}
           payee={payee}
-          currency={currency}
           onClose={() => setPreviewing(undefined)}
         />
       )}

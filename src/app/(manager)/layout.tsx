@@ -2,7 +2,7 @@ import { cookies } from 'next/headers'
 import AppShell from '@/components/manager/layout/AppShell'
 import { getNavigation } from '@/config/navigation'
 import { requireRestaurant } from '@/lib/require-restaurant'
-import { MENU_COOKIE, parseTheme, THEME_COOKIE } from '@/lib/ui-preferences'
+import { readPreferences } from '@/lib/ui-preferences'
 import AuthProvider from '@/providers/AuthProvider'
 
 export default async function ManagerLayout({
@@ -17,8 +17,7 @@ export default async function ManagerLayout({
     <AuthProvider>
       <AppShell
         navigation={getNavigation({ id: restaurantId })}
-        initialTheme={parseTheme(cookieStore.get(THEME_COOKIE)?.value)}
-        initialExpanded={cookieStore.get(MENU_COOKIE)?.value === 'open'}
+        preferences={readPreferences((name) => cookieStore.get(name)?.value)}
       >
         {children}
       </AppShell>

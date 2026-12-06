@@ -13,11 +13,10 @@ type Props = {
   restaurantName: string
   logoUrl?: string | null
   payee: Payee | null
-  currency?: string
   onClose: () => void
 }
 
-export default function VoucherPreviewModal({ voucher, restaurantName, logoUrl, payee, currency = 'EUR', onClose }: Props) {
+export default function VoucherPreviewModal({ voucher, restaurantName, logoUrl, payee, onClose }: Props) {
   // Inject print styles that isolate the voucher template
   useEffect(() => {
     const style = document.createElement('style')
@@ -78,7 +77,7 @@ export default function VoucherPreviewModal({ voucher, restaurantName, logoUrl, 
         {/* UPN payment slip — pending vouchers only, when the business and bank details are complete */}
         {voucher.status === 'pending' && payee && (
           <div className="w-[593px]">
-            <BankTransferBlock payee={payee} payerName={voucher.buyer_name} language={voucher.language} {...voucherPayment(voucher, currency)} />
+            <BankTransferBlock payee={payee} payerName={voucher.buyer_name} language={voucher.language} {...voucherPayment(voucher)} />
           </div>
         )}
 

@@ -59,13 +59,13 @@ describe('wording', () => {
 
   it('writes money the local way', () => {
     const spaces = (text: string) => text.replace(/\s/g, ' ')
-    expect(spaces(formatMoney(12.5, 'EUR', 'sl'))).toBe('12,50 €')
-    expect(spaces(formatMoney(12.5, 'EUR', 'en'))).toBe('€12.50')
+    expect(spaces(formatMoney(12.5, 'sl'))).toBe('12,50 €')
+    expect(spaces(formatMoney(12.5, 'en'))).toBe('€12.50')
   })
 
   it('describes a voucher in the guest’s language', () => {
     const menu = { type: 'experience_menu', amount: null, courses: 7, hotel_addon: true, wine_guests: null } as const
-    expect(voucherItem(menu, 'EUR', 'sl')).toBe('7-hodni degustacijski meni s prenočitvijo')
-    expect(voucherItem(menu, 'EUR', 'de')).toBe('Degustationsmenü mit 7 Gängen und Übernachtung')
+    expect(voucherItem(menu, 'sl')).toBe('7-hodni degustacijski meni s prenočitvijo')
+    expect(voucherItem(menu, 'de')).toBe('Degustationsmenü mit 7 Gängen und Übernachtung')
   })
 })

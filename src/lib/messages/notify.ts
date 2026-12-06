@@ -14,12 +14,12 @@ import { sendMessage } from './send'
  *   after(() => notifyNewBooking(booking.id))
  */
 
-const RESTAURANT = `id, name, email, currency, ${BUSINESS_COLUMNS}` as const
+const RESTAURANT = `id, name, email, notify_voucher_order, notify_voucher_paid, ${BUSINESS_COLUMNS}` as const
 
 export async function notifyNewBooking(bookingId: string) {
   const { data, error } = await createAdminSupabaseClient()
     .from('bookings')
-    .select('id, booking_number, booking_date, start_time, party_size, notes, allergens, language, guests(first_name, last_name, email, phone), service_areas(name), restaurants(id, name, email)')
+    .select('id, booking_number, booking_date, start_time, party_size, notes, allergens, language, guests(first_name, last_name, email, phone), service_areas(name), restaurants(id, name, email, notify_new_booking)')
     .eq('id', bookingId)
     .single()
   if (error || !data?.restaurants) return console.error('[messages] booking not found', bookingId, error)
@@ -44,7 +44,7 @@ export async function notifyNewBooking(bookingId: string) {
     restaurant, bookingId, audience: 'guest', type: 'booking_received', to: booking.email, language: booking.language,
     content: bookingReceived(booking, restaurant.name),
   })
-  if (restaurant.email) await sendMessage({
+  if (restaurant.email && restaurant.notify_new_booking) await sendMessage({
     restaurant, bookingId, audience: 'owner', type: 'owner_new_booking', to: restaurant.email, language: 'sl', replyTo: booking.email,
     content: ownerNewBooking(booking, result === 'sent'),
   })
@@ -58,35 +58,35 @@ async function loadVoucher(voucherId: string) {
   }
   const { restaurants: restaurant, ...row } = data
   const voucher = { ...row, language: toLanguage(row.language) } as Voucher
-  return { voucher, restaurant, currency: restaurant.currency ?? 'EUR', payee: getPayee(restaurant) }
+  return { voucher, restaurant, payee: getPayee(restaurant) }
 }
 
 export async function notifyVoucherOrdered(voucherId: string) {
   const loaded = await loadVoucher(voucherId)
   if (!loaded) return
-  const { voucher, restaurant, currency, payee } = loaded
+  const { voucher, restaurant, payee } = loaded
 
   const result = await sendMessage({
     restaurant, voucherId, audience: 'guest', type: 'voucher_ordered', to: voucher.buyer_email, language: voucher.language,
-    content: voucherOrdered(voucher, payee, currency, restaurant.name),
+    content: voucherOrdered(voucher, payee, restaurant.name),
   })
-  if (restaurant.email) await sendMessage({
+  if (restaurant.email && restaurant.notify_voucher_order) await sendMessage({
     restaurant, voucherId, audience: 'owner', type: 'owner_voucher_ordered', to: restaurant.email, language: 'sl', replyTo: voucher.buyer_email,
-    content: ownerVoucherOrdered(voucher, payee, currency, result === 'sent'),
+    content: ownerVoucherOrdered(voucher, payee, result === 'sent'),
   })
 }
 
 export async function notifyVoucherPaid(voucherId: string) {
   const loaded = await loadVoucher(voucherId)
   if (!loaded) return
-  const { voucher, restaurant, currency } = loaded
+  const { voucher, restaurant } = loaded
 
   const result = await sendMessage({
     restaurant, voucherId, audience: 'guest', type: 'voucher_ready', to: voucher.buyer_email, language: voucher.language,
-    content: voucherReady(voucher, currency, restaurant.name),
+    content: voucherReady(voucher, restaurant.name),
   })
-  if (restaurant.email) await sendMessage({
+  if (restaurant.email && restaurant.notify_voucher_paid) await sendMessage({
     restaurant, voucherId, audience: 'owner', type: 'owner_voucher_paid', to: restaurant.email, language: 'sl', replyTo: voucher.buyer_email,
-    content: ownerVoucherPaid(voucher, currency, result === 'sent'),
+    content: ownerVoucherPaid(voucher, result === 'sent'),
   })
 }

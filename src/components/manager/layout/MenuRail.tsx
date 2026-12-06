@@ -13,7 +13,10 @@ type Props = {
   onToggleExpanded: () => void
 }
 
-/** Main menu: a vertical rail on desktop, a row of icons at the top on phones. Search (#49) goes first in it. */
+/**
+ * Main menu: a vertical rail on desktop, a row of icons at the top on phones. The space above Home on desktop is the
+ * place of the Search button in the design: 40px high, 6px from the top, 18px above Home (#49).
+ */
 export default function MenuRail({ navigation, activeKey, expanded, onToggleExpanded }: Props) {
   const labelClass = cn('hidden truncate', expanded && 'md:inline')
   const toggleLabel = expanded ? 'Collapse menu' : 'Expand menu'
@@ -22,7 +25,7 @@ export default function MenuRail({ navigation, activeKey, expanded, onToggleExpa
     <nav
       aria-label="Main menu"
       className={cn(
-        'flex shrink-0 items-center gap-1 overflow-x-auto px-3 pt-2 md:flex-col md:overflow-visible md:pt-1.5 md:pb-3.5',
+        'flex shrink-0 items-center gap-1 overflow-x-auto px-3 pt-2 md:flex-col md:overflow-visible md:pt-16 md:pb-3.5',
         expanded ? 'md:w-rail-open md:items-stretch md:px-2.5' : 'md:w-rail md:px-0',
       )}
     >

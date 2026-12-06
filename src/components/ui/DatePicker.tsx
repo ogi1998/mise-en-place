@@ -6,6 +6,7 @@ import { DayPicker } from 'react-day-picker'
 import { format, parseISO, isValid } from 'date-fns'
 import { de, enGB, it, sl } from 'date-fns/locale'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useDisplay, usePreferences } from '@/components/manager/layout/Preferences'
 import { today } from '@/lib/dates'
 import type { Language } from '@/lib/i18n/languages'
 
@@ -56,6 +57,8 @@ export default function DatePicker({
   hasError,
   language = 'en',
 }: Props) {
+  const { preferences } = usePreferences()
+  const display = useDisplay()
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState({ top: 0, left: 0, width: 0 })
   const triggerRef = useRef<HTMLDivElement>(null)
@@ -112,7 +115,7 @@ export default function DatePicker({
         }}
         disabled={disabledDays}
         today={parseISO(today())}
-        weekStartsOn={1}
+        weekStartsOn={preferences.weekStart === 'sunday' ? 0 : 1}
         locale={CALENDAR_LOCALES[language]}
         classNames={getClassNames(theme)}
         components={{
@@ -129,7 +132,7 @@ export default function DatePicker({
       <button type="button" onClick={handleOpen} className={triggerClass}>
         <CalendarDays size={14} className="shrink-0 text-[#a09880]" />
         <span className="flex-1 text-left">
-          {selected ? format(selected, 'dd.MM.yyyy') : placeholder}
+          {!selected ? placeholder : isWidget ? format(selected, 'dd.MM.yyyy') : display.date(value)}
         </span>
       </button>
       {popup}

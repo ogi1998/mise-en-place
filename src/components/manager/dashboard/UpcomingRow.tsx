@@ -1,23 +1,21 @@
+'use client';
+
 import type { BookingWithJoins } from '@/services/manager/dashboard/types';
 import { formatBookingNumber, statusLabel, statusClasses } from '@/services/manager/dashboard/utils';
-import { formatDate, formatTime } from '@/lib/dates';
+import { useDisplay } from '@/components/manager/layout/Preferences';
 
 type UpcomingRowProps = {
 	booking: BookingWithJoins;
 };
 
 export default function UpcomingRow({ booking: b }: UpcomingRowProps) {
-	const date = formatDate(b.start_time, 'sl-SI', {
-		weekday: 'short',
-		day: 'numeric',
-		month: 'short'
-	});
+	const display = useDisplay();
 
 	return (
 		<div className='flex items-center gap-4 rounded-xl border border-black/6 bg-white px-4 py-3 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-colors hover:bg-black/1.5'>
 			<div className='w-24 shrink-0'>
-				<p className='text-[12px] capitalize text-black/50'>{date}</p>
-				<p className='tabular-nums text-[12px] text-black/40'>{formatTime(b.start_time)}</p>
+				<p className='text-[12px] text-black/50'>{display.date(b.start_time, { weekday: 'short', year: false })}</p>
+				<p className='tabular-nums text-[12px] text-black/40'>{display.time(b.start_time)}</p>
 			</div>
 			<div className='min-w-0 flex-1'>
 				<p className='truncate text-[13px] font-medium text-[#1a1a18]'>

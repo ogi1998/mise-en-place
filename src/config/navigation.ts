@@ -2,7 +2,7 @@ import { isModuleEnabled, type ModuleKey, type ModuleRestaurant } from '@/lib/mo
 
 export type NavIconName =
   | 'home' | 'restaurant' | 'guests' | 'events' | 'studio' | 'settings'
-  | 'timetable' | 'calendar' | 'bookings' | 'map' | 'ticket' | 'clock' | 'tables' | 'rules' | 'general'
+  | 'timetable' | 'calendar' | 'bookings' | 'map' | 'ticket' | 'clock' | 'tables' | 'rules' | 'general' | 'bell' | 'globe'
 
 export type NavLink = {
   href: string
@@ -18,6 +18,8 @@ export type NavSection = {
   icon: NavIconName
   /** The rail opens the first page; with more than one, they are the tabs in the page header. */
   pages: NavLink[]
+  /** Last tab: a shortcut to the module's page in the settings menu. */
+  settings?: NavLink
 }
 
 /** The menu. Hotel, Finance and Agent from the design are not in the build spec. */
@@ -34,6 +36,7 @@ const SECTIONS: NavSection[] = [
       { href: '/bookings', label: 'Bookings', icon: 'bookings', module: 'bookings' },
       { href: '/floor-plan', label: 'Floor plan', icon: 'map', module: 'floor_plan' },
     ],
+    settings: { href: '/settings/schedule', label: 'Settings', icon: 'settings' },
   },
   {
     key: 'guests', label: 'Guests', icon: 'guests',
@@ -46,6 +49,7 @@ const SECTIONS: NavSection[] = [
   {
     key: 'studio', label: 'Studio', icon: 'studio',
     pages: [{ href: '/vouchers', label: 'Vouchers', icon: 'ticket', module: 'vouchers' }],
+    settings: { href: '/settings/vouchers', label: 'Settings', icon: 'settings' },
   },
   {
     key: 'settings', label: 'Settings', icon: 'settings',
@@ -53,13 +57,32 @@ const SECTIONS: NavSection[] = [
   },
 ]
 
-const SETTINGS_PAGES: NavLink[] = [
-  { href: '/settings/general', label: 'General', icon: 'general' },
-  { href: '/settings/schedule', label: 'Weekly schedule', icon: 'clock', module: 'schedule' },
-  { href: '/settings/service-areas', label: 'Service areas', icon: 'map', module: 'service_areas' },
-  { href: '/settings/tables', label: 'Tables', icon: 'tables', module: 'tables' },
-  { href: '/settings/special-days', label: 'Special days', icon: 'calendar', module: 'special_days' },
-  { href: '/settings/rules', label: 'Rules', icon: 'rules', module: 'rules' },
+export type SettingsGroup = { label: string; pages: NavLink[] }
+
+/** The one settings menu. Guest limit, Opening hours and Inside & Terrace (#63–#65) go under Restaurant. */
+const SETTINGS_GROUPS: SettingsGroup[] = [
+  {
+    label: 'General',
+    pages: [
+      { href: '/settings/general', label: 'General', icon: 'general' },
+      { href: '/settings/notifications', label: 'Notifications', icon: 'bell' },
+    ],
+  },
+  {
+    label: 'Restaurant',
+    pages: [
+      { href: '/settings/schedule', label: 'Weekly schedule', icon: 'clock', module: 'schedule' },
+      { href: '/settings/service-areas', label: 'Service areas', icon: 'map', module: 'service_areas' },
+      { href: '/settings/tables', label: 'Tables', icon: 'tables', module: 'tables' },
+      { href: '/settings/special-days', label: 'Special days', icon: 'calendar', module: 'special_days' },
+      { href: '/settings/rules', label: 'Rules', icon: 'rules', module: 'rules' },
+      { href: '/settings/guest-pages', label: 'Guest pages', icon: 'globe' },
+    ],
+  },
+  {
+    label: 'Vouchers',
+    pages: [{ href: '/settings/vouchers', label: 'Gift vouchers', icon: 'ticket', module: 'vouchers' }],
+  },
 ]
 
 function enabledPages(restaurant: ModuleRestaurant, pages: NavLink[]): NavLink[] {
@@ -72,8 +95,10 @@ export function getNavigation(restaurant: ModuleRestaurant): NavSection[] {
     .filter((section) => section.pages.length > 0)
 }
 
-export function getSettingsNavigation(restaurant: ModuleRestaurant): NavLink[] {
-  return enabledPages(restaurant, SETTINGS_PAGES)
+export function getSettingsNavigation(restaurant: ModuleRestaurant): SettingsGroup[] {
+  return SETTINGS_GROUPS
+    .map((group) => ({ ...group, pages: enabledPages(restaurant, group.pages) }))
+    .filter((group) => group.pages.length > 0)
 }
 
 export function isActivePath(pathname: string, href: string): boolean {
@@ -85,7 +110,9 @@ export function isActivePath(pathname: string, href: string): boolean {
  * dark mode. When an issue rebuilds a screen with the design tokens, remove its path here.
  */
 const LIGHT_ONLY_PATHS = [
-  '/dashboard', '/timetable', '/calendar', '/bookings', '/floor-plan', '/guests', '/events', '/vouchers', '/settings',
+  '/dashboard', '/timetable', '/calendar', '/bookings', '/floor-plan', '/guests', '/events', '/vouchers',
+  '/settings/service-areas', '/settings/tables',
+  '/settings/special-days', '/settings/rules',
 ]
 
 export function isLightOnlyPath(pathname: string): boolean {

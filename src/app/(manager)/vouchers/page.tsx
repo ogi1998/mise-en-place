@@ -9,7 +9,7 @@ export default async function VouchersPage() {
     getVouchers(supabase, restaurantId),
     supabase
       .from('restaurants')
-      .select(`${BUSINESS_COLUMNS}, currency, vouchers_enabled` as const)
+      .select(`${BUSINESS_COLUMNS}, vouchers_enabled` as const)
       .eq('id', restaurantId)
       .single(),
   ])
@@ -21,7 +21,6 @@ export default async function VouchersPage() {
         initialVouchers={vouchers}
         restaurantId={restaurantId}
         payee={getPayee(r)}
-        currency={r?.currency ?? 'EUR'}
         vouchersEnabled={r?.vouchers_enabled ?? false}
       />
     </div>

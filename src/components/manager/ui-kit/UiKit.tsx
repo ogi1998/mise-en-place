@@ -11,6 +11,7 @@ import { Field, Input, Select, Textarea } from '@/components/ui/Field'
 import IconButton from '@/components/ui/IconButton'
 import SidePanel from '@/components/ui/SidePanel'
 import { useToast } from '@/components/ui/Toast'
+import Segmented from '@/components/ui/Segmented'
 import Toggle from '@/components/ui/Toggle'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -63,6 +64,7 @@ export default function UiKit() {
           <FilterChip key={name} pressed={filter === name} onClick={() => setFilter(name)}>{name}</FilterChip>
         ))}
         <Toggle label="Example switch" checked={on} onChange={setOn} />
+        <Segmented label="Example choice" value={filter} options={['All', 'Today', 'Returning'].map((value) => ({ value, label: value }))} onChange={setFilter} />
       </Section>
 
       <Section title="Fields">

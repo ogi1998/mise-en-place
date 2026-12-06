@@ -18,6 +18,7 @@ import type { Event } from "@/services/manager/events/types";
 
 import { FALLBACK_SCHEDULE } from "@/services/manager/timetable/types";
 import { ZOOM_LEVELS, DEFAULT_ZOOM_INDEX } from "@/services/manager/timetable/utils";
+import { useDisplay } from '@/components/manager/layout/Preferences'
 import TimetableHeader from "@/components/manager/timetable/TimetableHeader";
 import AreaTabs from "@/components/manager/ui/AreaTabs";
 import TimetableGrid from "@/components/manager/timetable/TimetableGrid";
@@ -48,6 +49,7 @@ export default function TimetableShell({
   initialBookings,
   initialEvents,
 }: TimetableShellProps) {
+  const display = useDisplay()
   const [date, setDate] = useState(initialDate);
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
   const [activeAreaIds, setActiveAreaIds] = useState<string[]>(
@@ -213,7 +215,7 @@ export default function TimetableShell({
             .map((id) => initialAreas.find((a) => a.id === id)?.name)
             .filter(Boolean)
             .join(', ')
-          return `${e.name} · ${e.time_start.slice(0, 5)}–${e.time_end.slice(0, 5)}${lockedNames ? ` · Locks: ${lockedNames}` : ''}`
+          return `${e.name} · ${display.time(e.time_start)}–${display.time(e.time_end)}${lockedNames ? ` · Locks: ${lockedNames}` : ''}`
         })}
       />
       <AreaTabs

@@ -31,6 +31,7 @@ export function toLanguage(value: unknown): Language {
   return pickLanguage([...LANGUAGES], value)
 }
 
-export function formatMoney(amount: number, currency: string, language: Language): string {
-  return amount.toLocaleString(LOCALES[language], { style: 'currency', currency })
+/** Always euro (#81). */
+export function formatMoney(amount: number, language: Language): string {
+  return amount.toLocaleString(LOCALES[language], { style: 'currency', currency: 'EUR' })
 }

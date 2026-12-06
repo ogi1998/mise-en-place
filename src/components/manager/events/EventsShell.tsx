@@ -7,16 +7,13 @@ import { deleteEvent } from '@/services/manager/events/queries'
 import EventModal from '@/components/manager/events/EventModal'
 import type { Event } from '@/services/manager/events/types'
 import type { ServiceArea } from '@/services/manager/settings/service-areas/types'
-import { formatDate, today } from '@/lib/dates'
+import { useDisplay } from '@/components/manager/layout/Preferences'
+import { today } from '@/lib/dates'
 
 type Props = {
   initialEvents: Event[]
   restaurantId: string
   areas: ServiceArea[]
-}
-
-function toHHMM(t: string): string {
-  return t ? t.slice(0, 5) : ''
 }
 
 export default function EventsShell({ initialEvents, restaurantId, areas }: Props) {
@@ -128,6 +125,8 @@ type EventListProps = {
 }
 
 function EventList({ title, events, areas, onEdit, onDelete, deletingId, muted }: EventListProps) {
+  const display = useDisplay()
+
   return (
     <div>
       <p className="text-xs font-semibold uppercase tracking-widest text-[#a09880] mb-3">{title}</p>
@@ -146,7 +145,7 @@ function EventList({ title, events, areas, onEdit, onDelete, deletingId, muted }
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-[#1a1a18]">{event.name}</p>
               <p className="mt-0.5 text-xs text-[#7a7060]">
-                {formatDate(event.date, 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · {toHHMM(event.time_start)}–{toHHMM(event.time_end)}
+                {display.date(event.date)} · {display.time(event.time_start)}–{display.time(event.time_end)}
                 {event.capacity ? ` · ${event.capacity} max` : ''}
                 {lockedAreaNames.length > 0 ? ` · Locks: ${lockedAreaNames.join(', ')}` : ''}
               </p>

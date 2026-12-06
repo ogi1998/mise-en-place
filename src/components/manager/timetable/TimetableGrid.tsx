@@ -12,6 +12,7 @@ import {
 } from '@/services/manager/timetable/utils';
 import TableRow from '@/components/manager/timetable/TableRow';
 import ClipboardRow from '@/components/manager/timetable/ClipboardRow';
+import { useDisplay } from '@/components/manager/layout/Preferences';
 import NowLine from '@/components/manager/timetable/NowLine';
 import { today } from '@/lib/dates';
 
@@ -49,6 +50,7 @@ export default function TimetableGrid({
 	}, [onZoomChange]);
 	const [todayNowLeft, setNowLeft] = useState<number | null>(null);
 
+	const display = useDisplay();
 	const { colWidth, labelInterval } = ZOOM_LEVELS[zoomIndex];
 	const timeLabels = generateTimeLabels(schedule, labelInterval);
 	const labelCellWidth = Math.round(labelInterval / 15 * colWidth);
@@ -158,7 +160,7 @@ export default function TimetableGrid({
 									key={label}
 									style={{ width: labelCellWidth, minWidth: labelCellWidth }}
 									className='flex items-center border-r border-black/4 px-1.5 last:border-0'>
-									<span className='text-[10px] tabular-nums text-black/35'>{label}</span>
+									<span className='text-[10px] tabular-nums whitespace-nowrap text-black/35'>{display.time(label).replace(/ ([AP])M/, (_, half) => half.toLowerCase())}</span>
 								</div>
 							))}
 						</div>
