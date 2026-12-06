@@ -8,7 +8,9 @@ import {
 import GuestShell, { type GuestRestaurant } from '@/components/guest/GuestShell'
 import { useGuestLanguage } from '@/hooks/guest/useGuestLanguage'
 import { formatMoney, type Language } from '@/lib/i18n/languages'
+import { FORM_TEXTS, type FormError } from '@/lib/i18n/forms'
 import { VOUCHER_TEXTS, voucherItem, type VoucherTexts } from '@/lib/i18n/vouchers'
+import { voucherBuyerSchema } from '@/schemas/guest/voucher-order'
 import VoucherTemplate from '@/components/manager/vouchers/VoucherTemplate'
 import BankTransferBlock from '@/components/payments/BankTransferBlock'
 import type { Payee } from '@/lib/payments/bank-transfer'
@@ -139,7 +141,8 @@ function ConfigureStep({ order, update, t, currencySymbol, minAmount }: StepProp
             <input
               type="number"
               min={1}
-              step={1}
+              max={10000}
+              step={0.01}
               placeholder="50"
               value={order.amount ?? ''}
               onChange={e => update('amount', e.target.value ? Number(e.target.value) : null)}
@@ -299,7 +302,13 @@ function DeliveryStep({ order, update, t }: StepProps) {
 
 // ─── Step: Details ────────────────────────────────────────────────────────────
 
-function DetailsStep({ order, update, t }: StepProps) {
+type DetailErrors = Partial<Record<'buyer_name' | 'buyer_email' | 'buyer_phone' | 'recipient_name', string>>
+
+function FieldError({ message }: { message?: string }) {
+  return message ? <p role="alert" className="mt-1 text-xs text-red-500">{message}</p> : null
+}
+
+function DetailsStep({ order, update, t, errors }: StepProps & { errors: DetailErrors }) {
   return (
     <div className="p-6 space-y-4">
       <div>
@@ -317,6 +326,7 @@ function DetailsStep({ order, update, t }: StepProps) {
             onChange={e => update('buyer_name', e.target.value)}
             className={inputClass}
           />
+          <FieldError message={errors.buyer_name} />
         </div>
         <div>
           <label className="block text-xs font-medium text-[#7a7060] mb-1.5">{t.email} <span className="text-red-400">*</span></label>
@@ -328,6 +338,7 @@ function DetailsStep({ order, update, t }: StepProps) {
             onChange={e => update('buyer_email', e.target.value)}
             className={inputClass}
           />
+          <FieldError message={errors.buyer_email} />
         </div>
         <div>
           <label className="block text-xs font-medium text-[#7a7060] mb-1.5">{t.phone} <span className="text-[#a09880] font-normal">({t.optional})</span></label>
@@ -339,6 +350,7 @@ function DetailsStep({ order, update, t }: StepProps) {
             onChange={e => update('buyer_phone', e.target.value)}
             className={inputClass}
           />
+          <FieldError message={errors.buyer_phone} />
         </div>
       </div>
 
@@ -353,6 +365,7 @@ function DetailsStep({ order, update, t }: StepProps) {
             onChange={e => update('recipient_name', e.target.value)}
             className={inputClass}
           />
+          <FieldError message={errors.recipient_name} />
         </div>
         <div>
           <label className="block text-xs font-medium text-[#7a7060] mb-1.5">{t.message}</label>
@@ -361,6 +374,7 @@ function DetailsStep({ order, update, t }: StepProps) {
             placeholder={t.message_hint}
             value={order.dedication}
             onChange={e => update('dedication', e.target.value)}
+            maxLength={500}
             rows={3}
             className={`${inputClass} resize-none`}
           />
@@ -494,6 +508,7 @@ export default function VoucherOrderShell({ restaurantId, restaurant, enabled, c
   const [createdVoucher, setCreatedVoucher] = useState<Voucher | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [showErrors, setShowErrors] = useState(false)
 
   const currencySymbol = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€'
   const steps = getStepFlow(order.type)
@@ -505,7 +520,20 @@ export default function VoucherOrderShell({ restaurantId, restaurant, enabled, c
     setOrder(prev => ({ ...prev, [key]: value }))
   }
 
+  // Errors show once the guest tries to continue, then follow the typing.
+  const details = voucherBuyerSchema.safeParse(order)
+  const detailErrors: DetailErrors = {}
+  if (showErrors && !details.success) {
+    for (const { path, message } of details.error.issues) {
+      detailErrors[path[0] as keyof DetailErrors] ??= FORM_TEXTS[language][message as FormError]
+    }
+  }
+
   function next() {
+    if (step === 'details' && !details.success) {
+      setShowErrors(true)
+      return
+    }
     const idx = steps.indexOf(step)
     if (idx < steps.length - 1) setStep(steps[idx + 1])
   }
@@ -519,7 +547,7 @@ export default function VoucherOrderShell({ restaurantId, restaurant, enabled, c
     switch (step) {
       case 'type': return true
       case 'configure':
-        if (order.type === 'value') return (order.amount ?? 0) > 0
+        if (order.type === 'value') return (order.amount ?? 0) >= 1 && (order.amount ?? 0) <= 10_000
         if (order.type === 'experience_menu') return !!order.courses
         return true
       case 'delivery':
@@ -528,7 +556,6 @@ export default function VoucherOrderShell({ restaurantId, restaurant, enabled, c
         }
         return true
       case 'details':
-        return !!(order.buyer_name.trim() && order.buyer_email.trim() && order.buyer_email.includes('@'))
       case 'summary':
       case 'done':
       default: return true
@@ -653,7 +680,7 @@ export default function VoucherOrderShell({ restaurantId, restaurant, enabled, c
           {step === 'type' && <TypeStep order={order} update={update} t={t} />}
           {step === 'configure' && <ConfigureStep order={order} update={update} t={t} currencySymbol={currencySymbol} minAmount={formatMoney(1, currency, language)} />}
           {step === 'delivery' && <DeliveryStep order={order} update={update} t={t} />}
-          {step === 'details' && <DetailsStep order={order} update={update} t={t} />}
+          {step === 'details' && <DetailsStep order={order} update={update} t={t} errors={detailErrors} />}
           {step === 'summary' && (
             <SummaryStep
               order={order}

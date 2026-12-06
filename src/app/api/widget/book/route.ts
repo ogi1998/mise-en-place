@@ -8,6 +8,8 @@ import {
   getTablesForArea,
   getExistingBookings,
 } from "@/services/widget/queries";
+import { bookingRequestSchema } from "@/schemas/guest/booking";
+import { getAvailableSlots } from "@/services/widget/availability";
 import { enabledLanguages, pickLanguage } from "@/lib/i18n/languages";
 import { sendBookingReceived } from "@/lib/resend";
 import {
@@ -18,7 +20,10 @@ import {
 import { instantAtMinutes } from "@/lib/dates";
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  const parsed = bookingRequestSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid booking data" }, { status: 400 });
+  }
   const {
     restaurant_id,
     service_area_id,
@@ -31,14 +36,7 @@ export async function POST(req: NextRequest) {
     notes,
     allergens,
     language: requestedLanguage,
-  } = body;
-
-  if (!restaurant_id || !service_area_id || !booking_date || !slot_time) {
-    return NextResponse.json(
-      { error: "Missing required fields" },
-      { status: 400 },
-    );
-  }
+  } = parsed.data;
 
   // Verify the guest's login. The email used below is the one Supabase verified
   // (OTP code or Google), never an email sent in the request body.
@@ -51,17 +49,29 @@ export async function POST(req: NextRequest) {
   // Service-role client bypasses RLS, so this route must do its own checks.
   const supabase = createAdminSupabaseClient();
 
-  // The service area must belong to this restaurant and be active
+  // The restaurant must be active, and the service area must belong to it and be active
   // (same areas the widget lists in getActiveServiceAreas).
   const { data: area } = await supabase
     .from("service_areas")
-    .select("id")
+    .select("id, restaurants!inner(is_active)")
     .eq("id", service_area_id)
     .eq("restaurant_id", restaurant_id)
     .eq("is_active", true)
+    .eq("restaurants.is_active", true)
     .maybeSingle();
   if (!area) {
     return NextResponse.json({ error: "Area not available" }, { status: 400 });
+  }
+
+  // Only a time the page offers: not in the past, not outside opening hours, not on a closed day.
+  const { slots } = await getAvailableSlots(supabase, {
+    restaurantId: restaurant_id,
+    serviceAreaId: service_area_id,
+    date: booking_date,
+    partySize: party_size,
+  });
+  if (!slots.includes(slot_time)) {
+    return NextResponse.json({ error: "Slot not available" }, { status: 409 });
   }
 
   const rules = await getBookingRules(supabase, service_area_id);
@@ -116,7 +126,7 @@ export async function POST(req: NextRequest) {
     last_name,
     email,
     phone,
-    allergens: allergens || [],
+    allergens,
     auth_user_id: user.id,
   });
   if (!guest)
@@ -143,8 +153,8 @@ export async function POST(req: NextRequest) {
     booking_date,
     start_time: startISO,
     end_time: endISO,
-    notes: notes || null,
-    allergens: allergens || [],
+    notes,
+    allergens,
     status: "pending",
     source: "online",
     language,

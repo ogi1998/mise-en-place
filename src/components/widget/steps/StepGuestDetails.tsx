@@ -7,32 +7,22 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { supabaseWidget } from '@/lib/supabase-widget'
 import type { BookingState } from '../BookingWidget'
+import { DIETARY_OPTIONS, EU_ALLERGENS } from '@/lib/allergens'
 import type { BookingTexts } from '@/lib/i18n/booking'
+import { FORM_TEXTS, type FormError } from '@/lib/i18n/forms'
+import { emailField, nameField, phoneField } from '@/schemas/guest/fields'
 import { formatDate } from '@/lib/dates'
 import { LOCALES, type Language } from '@/lib/i18n/languages'
 
-type ErrorKey = 'error_required' | 'error_email' | 'error_phone'
-
-// Messages are keys of BookingTexts, so a shown error changes with the language.
 const guestSchema = z.object({
-  firstName: z.string().min(1, 'error_required' satisfies ErrorKey),
-  lastName:  z.string().min(1, 'error_required' satisfies ErrorKey),
-  email:     z.email('error_email' satisfies ErrorKey),
-  phone:     z.string().min(6, 'error_phone' satisfies ErrorKey),
-  notes:     z.string().optional(),
+  firstName: nameField,
+  lastName:  nameField,
+  email:     emailField,
+  phone:     phoneField,
+  notes:     z.string().max(1000).optional(),
 })
 
 type GuestFormData = z.infer<typeof guestSchema>
-
-const DIETARY_OPTIONS = [
-  'Vegetarian', 'Vegan', 'Pescatarian', 'Halal', 'Kosher',
-]
-
-const EU_ALLERGENS = [
-  'Gluten', 'Crustaceans', 'Eggs', 'Fish', 'Peanuts',
-  'Soybeans', 'Milk/Lactose', 'Tree nuts', 'Celery',
-  'Mustard', 'Sesame', 'Sulphites', 'Lupin', 'Molluscs',
-]
 
 type Props = {
   booking: BookingState
@@ -49,6 +39,7 @@ export default function StepGuestDetails({ booking, language, restaurantId, onCh
   const [submitError, setSubmitError] = useState('')
 
   const isGoogle = booking.authMethod === 'google'
+  const formText = (key?: string) => FORM_TEXTS[language][key as FormError]
 
   const { register, handleSubmit, formState: { errors } } = useForm<GuestFormData>({
     resolver: zodResolver(guestSchema),
@@ -96,7 +87,6 @@ export default function StepGuestDetails({ booking, language, restaurantId, onCh
             slot_time:       booking.slot,
             first_name:      data.firstName,
             last_name:       data.lastName,
-            email:           data.email,
             phone:           data.phone,
             notes:           data.notes || null,
             allergens:       booking.allergens,
@@ -150,7 +140,7 @@ export default function StepGuestDetails({ booking, language, restaurantId, onCh
             {...register('firstName')}
             className="w-full px-3 py-2.5 text-sm border border-[#e8e4dc] rounded-xl bg-white text-[#1a1a18] focus:outline-none focus:border-[#1a1a18]"
           />
-          {errors.firstName && <p className="mt-1 text-xs text-red-500">{t[errors.firstName.message as ErrorKey]}</p>}
+          {errors.firstName && <p className="mt-1 text-xs text-red-500">{formText(errors.firstName.message)}</p>}
         </div>
         <div>
           <label className="block text-xs font-medium text-[#7a7060] mb-1">{t.details_last_name}</label>
@@ -158,7 +148,7 @@ export default function StepGuestDetails({ booking, language, restaurantId, onCh
             {...register('lastName')}
             className="w-full px-3 py-2.5 text-sm border border-[#e8e4dc] rounded-xl bg-white text-[#1a1a18] focus:outline-none focus:border-[#1a1a18]"
           />
-          {errors.lastName && <p className="mt-1 text-xs text-red-500">{t[errors.lastName.message as ErrorKey]}</p>}
+          {errors.lastName && <p className="mt-1 text-xs text-red-500">{formText(errors.lastName.message)}</p>}
         </div>
         {isGoogle ? (
           <input type="hidden" {...register('email')} />
@@ -170,7 +160,7 @@ export default function StepGuestDetails({ booking, language, restaurantId, onCh
               type="email"
               className="w-full px-3 py-2.5 text-sm border border-[#e8e4dc] rounded-xl bg-white text-[#1a1a18] focus:outline-none focus:border-[#1a1a18]"
             />
-            {errors.email && <p className="mt-1 text-xs text-red-500">{t[errors.email.message as ErrorKey]}</p>}
+            {errors.email && <p className="mt-1 text-xs text-red-500">{formText(errors.email.message)}</p>}
           </div>
         )}
         <div className="col-span-2">
@@ -181,7 +171,7 @@ export default function StepGuestDetails({ booking, language, restaurantId, onCh
             placeholder="+386"
             className="w-full px-3 py-2.5 text-sm border border-[#e8e4dc] rounded-xl bg-white text-[#1a1a18] focus:outline-none focus:border-[#1a1a18]"
           />
-          {errors.phone && <p className="mt-1 text-xs text-red-500">{t[errors.phone.message as ErrorKey]}</p>}
+          {errors.phone && <p className="mt-1 text-xs text-red-500">{formText(errors.phone.message)}</p>}
         </div>
         <div className="col-span-2">
           <label className="block text-xs font-medium text-[#7a7060] mb-1">
@@ -190,6 +180,7 @@ export default function StepGuestDetails({ booking, language, restaurantId, onCh
           <textarea
             {...register('notes')}
             rows={2}
+            maxLength={1000}
             className="w-full px-3 py-2.5 text-sm border border-[#e8e4dc] rounded-xl bg-white text-[#1a1a18] focus:outline-none focus:border-[#1a1a18] resize-none"
           />
         </div>

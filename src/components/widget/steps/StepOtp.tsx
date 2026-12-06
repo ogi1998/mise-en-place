@@ -39,7 +39,6 @@ export default function StepOtp({ booking, language, restaurantId, onChange, onN
           slot_time: booking.slot,
           first_name: booking.firstName,
           last_name: booking.lastName,
-          email: booking.email,
           phone: booking.phone,
           notes: booking.notes || null,
           allergens: booking.allergens,
