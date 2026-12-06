@@ -1,10 +1,10 @@
-import { requireRestaurant } from '@/lib/require-restaurant'
+import { requireModule } from '@/lib/require-module'
 import { getEvents } from '@/services/manager/events/queries'
 import { getServiceAreas } from '@/services/manager/settings/service-areas/queries'
 import EventsShell from '@/components/manager/events/EventsShell'
 
 export default async function EventsPage() {
-  const { supabase, restaurantId } = await requireRestaurant()
+  const { supabase, restaurantId } = await requireModule('events')
   const [events, areas] = await Promise.all([
     getEvents(supabase, restaurantId),
     getServiceAreas(supabase, restaurantId),

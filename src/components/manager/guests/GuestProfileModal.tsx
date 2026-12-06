@@ -189,7 +189,7 @@ export default function GuestProfileModal({ guestId, restaurantId, currency, onC
               <div className="h-5 w-40 animate-pulse rounded bg-[#e8e4dc]" />
             ) : (
               <div>
-                <h2 className="text-base font-semibold text-[#1a1a18]" style={{ fontFamily: 'Playfair Display, serif' }}>
+                <h2 className="text-base font-semibold text-[#1a1a18]">
                   {profile?.first_name} {profile?.last_name}
                 </h2>
                 <p className="text-xs text-[#a09880]">{profile?.email ?? '—'}</p>

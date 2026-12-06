@@ -25,7 +25,7 @@ export default function StepPartySize({ booking, serviceAreas, onChange, onNext,
   return (
     <div className="p-6 space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-[#1a1a18]" style={{ fontFamily: 'Playfair Display, serif' }}>
+        <h2 className="text-lg font-semibold text-[#1a1a18]">
           {t.party_title}
         </h2>
         <p className="text-sm text-[#7a7060] mt-1">{t.party_subtitle}</p>

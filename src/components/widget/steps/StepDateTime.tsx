@@ -61,7 +61,7 @@ export default function StepDateTime({ booking, restaurantId, onChange, onNext, 
           <ChevronLeft size={18} />
         </button>
         <div>
-          <h2 className="text-lg font-semibold text-[#1a1a18]" style={{ fontFamily: 'Playfair Display, serif' }}>
+          <h2 className="text-lg font-semibold text-[#1a1a18]">
             {t.date_title}
           </h2>
           <p className="text-sm text-[#7a7060]">{t.date_for} {booking.partySize} {t.guests(booking.partySize)}</p>

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createSupabaseServerClient } from '@/lib/supabase-server'
+import { getApiManager } from '@/lib/manager-api'
 import { sendVoucherActivation, type VoucherActivationData } from '@/lib/resend'
 
 function formatTypeLabel(v: { type: string; amount?: number | null; courses?: number | null; hotel_addon?: boolean; wine_guests?: number | null }, currency: string): string {
@@ -18,12 +18,12 @@ function formatDate(iso: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  const manager = await getApiManager('vouchers')
+  if (manager.response) return manager.response
+  const { supabase, restaurantId } = manager
+
   const { id } = await req.json()
   if (!id) return NextResponse.json({ error: 'Missing voucher id' }, { status: 400 })
-
-  const supabase = await createSupabaseServerClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const issuedAt = new Date()
   const expiresAt = new Date(issuedAt)
@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
       expires_at: expiresAt.toISOString(),
     })
     .eq('id', id)
+    .eq('restaurant_id', restaurantId)
     .select('id, restaurant_id, type, amount, courses, hotel_addon, wine_guests, code, buyer_name, buyer_email, recipient_name, dedication, delivery_type, delivery_address, status, issued_at, expires_at')
     .single()
 

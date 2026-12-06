@@ -7,6 +7,7 @@ import StepOtp from '@/components/widget/steps/StepOtp'
 import StepLookup from '@/components/widget/steps/StepLookup'
 import StepGuestDetails from '@/components/widget/steps/StepGuestDetails'
 import StepConfirmation from '@/components/widget/steps/StepConfirmation'
+import GuestShell, { type GuestRestaurant } from '@/components/guest/GuestShell'
 import EventsSection from '@/components/widget/EventsSection'
 import LanguagePicker from '@/components/widget/LanguagePicker'
 import { getTranslations } from '@/lib/widget-translations'
@@ -52,7 +53,7 @@ const STEPS: Step[] = ['party-size', 'datetime', 'lookup', 'guest-details', 'otp
 
 type Props = {
   restaurantId: string
-  restaurantName: string
+  restaurant: GuestRestaurant
   serviceAreas: WidgetServiceArea[]
   events: WidgetEvent[]
   availableLanguages: string[]
@@ -61,7 +62,7 @@ type Props = {
 
 export default function BookingWidget({
   restaurantId,
-  restaurantName,
+  restaurant,
   serviceAreas,
   events,
   availableLanguages,
@@ -111,28 +112,14 @@ export default function BookingWidget({
   const displayedSteps = STEPS.filter((s) => s !== 'confirmation')
 
   return (
-    <div className="min-h-screen bg-[#f7f5f2] flex items-start justify-center py-10 px-4">
-      <div className="w-full max-w-md">
-
-        {/* Restaurant name + language picker */}
-        <div className="relative text-center mb-8">
-          <h1
-            className="text-2xl font-semibold text-[#1a1a18]"
-            style={{ fontFamily: 'Playfair Display, serif' }}
-          >
-            {restaurantName}
-          </h1>
-          <p className="text-sm text-[#7a7060] mt-1">{t.reserve_table}</p>
-          {availableLanguages.length > 1 && (
-            <div className="absolute top-0 right-0">
-              <LanguagePicker
-                lang={lang}
-                availableLanguages={availableLanguages}
-                onChange={setLang}
-              />
-            </div>
-          )}
-        </div>
+    <GuestShell
+      restaurant={restaurant}
+      language={
+        <LanguagePicker lang={lang} availableLanguages={availableLanguages} onChange={setLang} />
+      }
+    >
+      <div className="mx-auto w-full max-w-md">
+        <h1 className="mb-6 text-center text-page font-semibold">{t.reserve_table}</h1>
 
         {/* Public events */}
         {step === 'party-size' && (
@@ -151,24 +138,24 @@ export default function BookingWidget({
                     <div
                       className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium transition-colors ${
                         isDone
-                          ? 'bg-[#1a1a18] text-[#f5f0e8]'
+                          ? 'bg-ok-bg text-ok'
                           : isActive
-                            ? 'bg-[#1a1a18] text-[#f5f0e8]'
-                            : 'bg-[#e8e4dc] text-[#a09880]'
+                            ? 'bg-primary text-on-primary'
+                            : 'bg-control text-muted'
                       }`}
                     >
                       {isDone ? '✓' : i + 1}
                     </div>
                     <span
                       className={`text-xs hidden sm:block ${
-                        isActive ? 'text-[#1a1a18] font-medium' : 'text-[#a09880]'
+                        isActive ? 'text-ink font-medium' : 'text-quiet'
                       }`}
                     >
                       {stepLabels[s]}
                     </span>
                   </div>
                   {i < displayedSteps.length - 1 && (
-                    <div className="w-6 h-px bg-[#e8e4dc]" />
+                    <div className="w-6 h-px bg-line-strong" />
                   )}
                 </div>
               )
@@ -229,13 +216,13 @@ export default function BookingWidget({
           {step === 'confirmation' && (
             <StepConfirmation
               booking={booking}
-              restaurantName={restaurantName}
+              restaurantName={restaurant.name}
               t={t}
             />
           )}
         </div>
 
       </div>
-    </div>
+    </GuestShell>
   )
 }

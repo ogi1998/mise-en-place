@@ -2,7 +2,7 @@ import { Check } from 'lucide-react'
 import type { UseFormReturn } from 'react-hook-form'
 import type { ServiceAreaFormData } from '@/schemas/manager/settings/service-areas'
 import type { ServiceArea } from '@/services/manager/settings/service-areas/types'
-import Toggle from '@/components/manager/ui/Toggle'
+import Toggle from '@/components/ui/Toggle'
 
 type Props = {
   area?: ServiceArea

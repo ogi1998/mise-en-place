@@ -26,7 +26,7 @@ export default function RulesShell({ areas, initialAreaId, initialRules }: Props
   return (
     <div className="p-6 max-w-2xl">
       <div className="mb-6">
-        <h1 className="text-xl font-semibold text-[#1a1a18]" style={{ fontFamily: 'Playfair Display, serif' }}>
+        <h1 className="text-xl font-semibold text-[#1a1a18]">
           Rules Engine
         </h1>
         <p className="text-sm text-[#7a7060] mt-1">Configure booking rules per service area.</p>

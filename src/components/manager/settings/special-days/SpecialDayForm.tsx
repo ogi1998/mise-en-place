@@ -6,7 +6,7 @@ import type { SpecialDayFormData } from '@/schemas/manager/settings/special-days
 import { SLOT_INTERVAL_OPTIONS } from '@/services/manager/settings/weekly-schedule/utils'
 import DatePicker from '@/components/ui/DatePicker'
 import TimePicker from '@/components/ui/TimePicker'
-import Toggle from '@/components/manager/ui/Toggle'
+import Toggle from '@/components/ui/Toggle'
 
 type Props = {
   form: UseFormReturn<SpecialDayFormData>

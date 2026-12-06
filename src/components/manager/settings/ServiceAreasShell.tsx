@@ -52,7 +52,6 @@ export default function ServiceAreasShell({ initialAreas, restaurantId }: Props)
         <div>
           <h1
             className="text-2xl font-semibold text-[#1a1a18]"
-            style={{ fontFamily: 'Playfair Display, serif' }}
           >
             Service Areas
           </h1>

@@ -42,7 +42,6 @@ export default function TablesShell({ initialAreas, initialTables, restaurantId 
       <div className="p-8">
         <h1
           className="text-2xl font-semibold text-[#1a1a18] mb-2"
-          style={{ fontFamily: 'Playfair Display, serif' }}
         >
           Tables
         </h1>
@@ -62,7 +61,6 @@ export default function TablesShell({ initialAreas, initialTables, restaurantId 
         <div>
           <h1
             className="text-2xl font-semibold text-[#1a1a18]"
-            style={{ fontFamily: 'Playfair Display, serif' }}
           >
             Tables
           </h1>

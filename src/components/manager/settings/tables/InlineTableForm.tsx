@@ -2,7 +2,7 @@ import { Check } from 'lucide-react'
 import type { UseFormReturn } from 'react-hook-form'
 import type { TableFormData } from '@/schemas/manager/settings/tables'
 import type { Table } from '@/services/manager/settings/tables/types'
-import Toggle from '@/components/manager/ui/Toggle'
+import Toggle from '@/components/ui/Toggle'
 
 const TABLE_SHAPES = [
   { value: 'rectangle', label: 'Rectangle' },

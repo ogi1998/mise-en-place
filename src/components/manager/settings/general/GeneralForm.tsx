@@ -2,7 +2,7 @@
 
 import type { UseFormReturn } from 'react-hook-form'
 import type { GeneralFormData } from '@/schemas/manager/settings/general'
-import Toggle from '@/components/manager/ui/Toggle'
+import Toggle from '@/components/ui/Toggle'
 
 const LANGUAGES = [
   { code: 'sl', label: 'Slovenian' },

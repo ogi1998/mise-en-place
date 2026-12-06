@@ -1,4 +1,4 @@
-import { createSupabaseServerClient } from '@/lib/supabase-server'
+import { getApiManager } from '@/lib/manager-api'
 import { guestUpdateSchema } from '@/schemas/manager/guests'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -7,21 +7,11 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params
-  const supabase = await createSupabaseServerClient()
 
-  // 1. Must be a logged-in manager with a restaurant.
-  //    (Not requireRestaurant(): its redirect('/login') would answer this API call
-  //    with the login page, which the browser would treat as a successful save.)
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('restaurant_id')
-    .eq('id', user.id)
-    .single()
-  const restaurantId = profile?.restaurant_id
-  if (!restaurantId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // 1. Must be a logged-in manager whose restaurant has the guests module.
+  const manager = await getApiManager('guests')
+  if (manager.response) return manager.response
+  const { supabase, restaurantId } = manager
 
   // 2. Only whitelisted fields; anything else (auth_user_id, lifetime_spend, ...) is rejected.
   const parsed = guestUpdateSchema.safeParse(await request.json().catch(() => null))

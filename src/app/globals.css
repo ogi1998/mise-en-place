@@ -1,1 +1,194 @@
 @import "tailwindcss";
+
+/*
+ * Design tokens from the client's canvas ("Mise en Place — App Screens": ws.css, guest.css, guest2.css).
+ *
+ * The raw values are plain CSS variables that a theme class swaps; `@theme inline` below turns them into
+ * Tailwind utilities (bg-panel, text-muted, border-line, ...). Use the utilities, never hex values, in new code.
+ *
+ *   .theme-light / .theme-dark   staff app (Geist)
+ *   .guest + a theme class       guest pages (Barlow, the restaurant's brand font)
+ */
+:root,
+.theme-light {
+  --app-bg: #f1f1f0;
+  --frame-panel: #ffffff;
+  --panel: #ffffff;
+  --surface: #f6f6f5;
+  --raised: #ffffff;
+  --control: #ececeb;
+  --selected: #e4e4e2;
+  --hover: rgba(0, 0, 0, 0.04);
+  --chip: #f0f0ee;
+  --line: rgba(0, 0, 0, 0.08);
+  --line-strong: rgba(0, 0, 0, 0.14);
+  --ink: #1c1c1b;
+  --muted: #62615d;
+  --quiet: #8a8984;
+  --primary: #1c1c1b;
+  --on-primary: #ffffff;
+  --now: #e5484d;
+  --accent: #ff5a57;
+  --today: #2f6fec;
+  --gold: #c9a96e;
+  --tip-bg: #111110;
+  --tip-ink: #ffffff;
+
+  --ok: #22603a;
+  --ok-bg: #e2f1e6;
+  --ok-edge: #3d8b5c;
+  --wait: #7a5410;
+  --wait-bg: #f8edd6;
+  --wait-edge: #c2913a;
+  --seat: #45449b;
+  --seat-bg: #e8e8f8;
+  --seat-edge: #6f6ed0;
+  --info: #26507f;
+  --info-bg: #e3ecf7;
+  --info-edge: #4f80b8;
+  --risk: #8d2a28;
+  --risk-bg: #f9e2e1;
+
+  --elevation: 0 0 0 1px rgba(0, 0, 0, 0.055), 0 1px 2px -1px rgba(0, 0, 0, 0.06), 0 5px 16px rgba(0, 0, 0, 0.035);
+  color-scheme: light;
+}
+
+.theme-dark {
+  --app-bg:
+    radial-gradient(ellipse at 10% -15%, rgba(115, 98, 88, 0.47) 0, transparent 58%),
+    radial-gradient(ellipse at 96% -16%, rgba(118, 116, 129, 0.5) 0, transparent 62%),
+    linear-gradient(178deg, #303033 0, #272222 42%, #111112 94%);
+  --frame-panel: rgba(0, 0, 0, 0.16);
+  --panel: #181817;
+  --surface: rgba(255, 255, 255, 0.04);
+  --raised: rgba(255, 255, 255, 0.065);
+  --control: rgba(255, 255, 255, 0.07);
+  --selected: rgba(255, 255, 255, 0.1);
+  --hover: rgba(255, 255, 255, 0.045);
+  --chip: rgba(255, 255, 255, 0.055);
+  --line: rgba(255, 255, 255, 0.075);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --ink: #f1f0ed;
+  --muted: #b0aea8;
+  --quiet: #8b8983;
+  --primary: #ebebe9;
+  --on-primary: #171716;
+  --now: #f2f1ee;
+  --accent: #ff6b67;
+  --today: #5d95ff;
+  --tip-bg: #f1f0ed;
+  --tip-ink: #111110;
+
+  --ok: #a3dbb6;
+  --ok-bg: #21392a;
+  --ok-edge: #8fd1a5;
+  --wait: #ecca86;
+  --wait-bg: #3b301b;
+  --wait-edge: #e3b56b;
+  --seat: #c0bff3;
+  --seat-bg: #2d2d48;
+  --seat-edge: #a3a2ec;
+  --info: #b3cbf0;
+  --info-bg: #23324a;
+  --info-edge: #9bbbe8;
+  --risk: #f2b3b1;
+  --risk-bg: #432322;
+
+  --elevation: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 6px 18px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+
+/* Fonts: the staff app is always Geist; guest pages use the brand font. */
+:root {
+  --family-text: var(--font-geist);
+  --family-display: var(--font-geist);
+}
+
+.guest {
+  --app-bg: #ffffff;
+  --family-text: var(--font-barlow-semi);
+  --family-display: var(--font-barlow);
+}
+
+.guest.theme-dark {
+  --app-bg:
+    radial-gradient(ellipse at 12% -10%, rgba(115, 98, 88, 0.32), transparent 55%),
+    radial-gradient(ellipse at 100% 0%, rgba(70, 76, 92, 0.22), transparent 50%), #121211;
+  --line-strong: rgba(255, 255, 255, 0.16);
+}
+
+@theme inline {
+  --font-sans: var(--family-text), system-ui, sans-serif;
+  --font-display: var(--family-display), system-ui, sans-serif;
+  /* Old screens still say font-serif; it now means the display font. Don't use it in new code. */
+  --font-serif: var(--family-display), system-ui, sans-serif;
+
+  --color-panel: var(--panel);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-control: var(--control);
+  --color-selected: var(--selected);
+  --color-hover: var(--hover);
+  --color-chip: var(--chip);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-quiet: var(--quiet);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-now: var(--now);
+  --color-accent: var(--accent);
+  --color-today: var(--today);
+  --color-gold: var(--gold);
+  --color-tip: var(--tip-bg);
+  --color-on-tip: var(--tip-ink);
+
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-edge: var(--ok-edge);
+  --color-wait: var(--wait);
+  --color-wait-bg: var(--wait-bg);
+  --color-wait-edge: var(--wait-edge);
+  --color-seat: var(--seat);
+  --color-seat-bg: var(--seat-bg);
+  --color-seat-edge: var(--seat-edge);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-info-edge: var(--info-edge);
+  --color-risk: var(--risk);
+  --color-risk-bg: var(--risk-bg);
+
+  --shadow-raised: var(--elevation);
+
+  /* Type scale */
+  --text-label: 12px;
+  --text-label--line-height: 1.4;
+  --text-ui: 13px;
+  --text-ui--line-height: 1.45;
+  --text-title: 15px;
+  --text-title--line-height: 1.4;
+  --text-heading: 18px;
+  --text-heading--line-height: 1.3;
+  --text-page: 24px;
+  --text-page--line-height: 1.2;
+  --text-display: 40px;
+  --text-display--line-height: 1.1;
+
+  /* Radii */
+  --radius-chip: 6px;
+  --radius-field: 10px;
+  --radius-control: 12px;
+  --radius-card: 16px;
+
+  /* App frame (everything else uses Tailwind's 4px grid) */
+  --spacing-rail: 64px;
+  --spacing-rail-open: 220px;
+  --spacing-header: 52px;
+}
+
+@layer base {
+  .guest :where(h1, h2, h3) {
+    font-family: var(--family-display), system-ui, sans-serif;
+  }
+}

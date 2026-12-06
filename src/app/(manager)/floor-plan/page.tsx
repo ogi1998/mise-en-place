@@ -1,10 +1,10 @@
-import { requireRestaurant } from '@/lib/require-restaurant';
+import { requireModule } from '@/lib/require-module';
 import { getFloorPlanTables, getFloorPlanBookings } from '@/services/manager/floor-plan/queries';
 import { getTimetableAreas } from '@/services/manager/timetable/queries';
 import FloorPlanShell from '@/components/manager/floor-plan/FloorPlanShell';
 
 export default async function FloorPlanPage() {
-  const { supabase, restaurantId } = await requireRestaurant();
+  const { supabase, restaurantId } = await requireModule('floor_plan');
 
   const todayDate = new Date().toISOString().split('T')[0];
 

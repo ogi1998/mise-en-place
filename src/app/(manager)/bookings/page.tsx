@@ -1,9 +1,9 @@
-import { requireRestaurant } from '@/lib/require-restaurant'
+import { requireModule } from '@/lib/require-module'
 import { getBookingsForDate } from '@/services/manager/bookings/queries'
 import BookingsShell from '@/components/manager/bookings/BookingsShell'
 
 export default async function BookingsPage() {
-  const { supabase, restaurantId } = await requireRestaurant()
+  const { supabase, restaurantId } = await requireModule('bookings')
   const todayDate = new Date().toISOString().split('T')[0]
 
   const bookings = await getBookingsForDate(supabase, restaurantId, todayDate)

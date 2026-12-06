@@ -1,11 +1,11 @@
-import { requireRestaurant } from '@/lib/require-restaurant'
+import { requireModule } from '@/lib/require-module'
 import { getMonthBookingCounts, getMonthEventDates } from '@/services/manager/calendar/queries'
 import CalendarGrid from '@/components/manager/calendar/CalendarGrid'
 
 type Props = { searchParams: Promise<{ year?: string; month?: string }> }
 
 export default async function CalendarPage({ searchParams }: Props) {
-  const { supabase, restaurantId } = await requireRestaurant()
+  const { supabase, restaurantId } = await requireModule('calendar')
   const { year: yearStr, month: monthStr } = await searchParams
 
   const now = new Date()
