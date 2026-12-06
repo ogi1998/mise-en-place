@@ -3,23 +3,21 @@
 import { useEffect } from 'react'
 import { X, Printer } from 'lucide-react'
 import VoucherTemplate from '@/components/manager/vouchers/VoucherTemplate'
-import UPNSlip from '@/components/manager/vouchers/UPNSlip'
+import BankTransferBlock from '@/components/payments/BankTransferBlock'
+import type { Payee } from '@/lib/payments/bank-transfer'
+import { voucherPayment } from '@/services/manager/vouchers/payment'
 import type { Voucher } from '@/services/manager/vouchers/types'
 
 type Props = {
   voucher: Voucher
   restaurantName: string
   logoUrl?: string | null
-  bankIban?: string | null
-  bankAccountHolder?: string | null
-  bankName?: string | null
-  bankBic?: string | null
+  payee: Payee | null
   currency?: string
   onClose: () => void
 }
 
-export default function VoucherPreviewModal({ voucher, restaurantName, logoUrl, bankIban, bankAccountHolder, bankName, bankBic, currency, onClose }: Props) {
-  const showSlip = voucher.status === 'pending' && !!bankIban && !!bankAccountHolder
+export default function VoucherPreviewModal({ voucher, restaurantName, logoUrl, payee, currency = 'EUR', onClose }: Props) {
   // Inject print styles that isolate the voucher template
   useEffect(() => {
     const style = document.createElement('style')
@@ -43,11 +41,11 @@ export default function VoucherPreviewModal({ voucher, restaurantName, logoUrl, 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70"
+      className="fixed inset-0 z-50 flex justify-center overflow-y-auto bg-black/70 p-6"
       onClick={onClose}
     >
       <div
-        className="flex flex-col items-center gap-5"
+        className="m-auto flex flex-col items-center gap-5"
         onClick={e => e.stopPropagation()}
       >
         {/* Actions bar */}
@@ -77,17 +75,10 @@ export default function VoucherPreviewModal({ voucher, restaurantName, logoUrl, 
           />
         </div>
 
-        {/* UPN payment slip — pending vouchers only, when bank details are configured */}
-        {showSlip && (
+        {/* UPN payment slip — pending vouchers only, when the business and bank details are complete */}
+        {voucher.status === 'pending' && payee && (
           <div className="w-[593px]">
-            <UPNSlip
-              voucher={voucher}
-              bankIban={bankIban!}
-              bankAccountHolder={bankAccountHolder!}
-              bankName={bankName}
-              bankBic={bankBic}
-              currency={currency}
-            />
+            <BankTransferBlock payee={payee} payerName={voucher.buyer_name} {...voucherPayment(voucher, currency)} />
           </div>
         )}
 

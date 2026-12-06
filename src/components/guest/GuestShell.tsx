@@ -3,7 +3,7 @@ import { cn } from '@/components/ui/cn'
 import type { Restaurant } from '@/types/database'
 import type { Theme } from '@/lib/ui-preferences'
 
-export type GuestRestaurant = Pick<Restaurant, 'name' | 'phone' | 'email' | 'address' | 'city'>
+export type GuestRestaurant = Pick<Restaurant, 'name' | 'phone' | 'email' | 'address' | 'postal_code' | 'city'>
 
 type Props = {
   restaurant: GuestRestaurant
@@ -16,7 +16,8 @@ type Props = {
 
 /** Frame of every guest page: restaurant name, language switch, content, restaurant contact. */
 export default function GuestShell({ restaurant, language, theme = 'light', children }: Props) {
-  const place = [restaurant.address, restaurant.city].filter(Boolean).join(', ')
+  const town = [restaurant.postal_code, restaurant.city].filter(Boolean).join(' ')
+  const place = [restaurant.address, town].filter(Boolean).join(', ')
 
   return (
     <div className={cn('guest flex min-h-dvh flex-col font-sans text-base text-ink [background:var(--app-bg)]', `theme-${theme}`)}>

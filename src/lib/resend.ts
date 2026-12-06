@@ -1,5 +1,7 @@
 import { Resend } from 'resend'
 import { escapeHtml } from '@/lib/escape-html'
+import type { Payee } from '@/lib/payments/bank-transfer'
+import { formatIban } from '@/lib/payments/iban'
 
 const resend = new Resend(process.env.RESEND_API_KEY!)
 
@@ -12,17 +14,16 @@ export type VoucherOrderConfirmationData = {
   code: string
   typeLabel: string
   deliveryLabel: string
-  bankIban?: string | null
-  bankAccountHolder?: string | null
-  bankBic?: string | null
+  /** null = bank transfer is not set up, so the email promises instructions instead. */
+  payee: Payee | null
+  reference: string
   currency?: string
   amount?: number | null
 }
 
 export async function sendVoucherOrderConfirmation(data: VoucherOrderConfirmationData) {
-  const { to, buyerName, restaurantName, code, typeLabel, deliveryLabel, bankIban, bankAccountHolder, bankBic, currency = 'EUR', amount } = data
+  const { to, buyerName, restaurantName, code, typeLabel, deliveryLabel, payee, reference, currency = 'EUR', amount } = data
   const sym = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€'
-  const hasBankDetails = !!bankIban && !!bankAccountHolder
 
   // HTML-safe copies of every value that goes into the HTML body.
   const h = {
@@ -32,21 +33,20 @@ export async function sendVoucherOrderConfirmation(data: VoucherOrderConfirmatio
     code: escapeHtml(code),
     typeLabel: escapeHtml(typeLabel),
     deliveryLabel: escapeHtml(deliveryLabel),
-    bankIban: escapeHtml(bankIban),
-    bankAccountHolder: escapeHtml(bankAccountHolder),
-    bankBic: escapeHtml(bankBic),
+    payee: payee ? escapeHtml(`${payee.name}, ${payee.street}, ${payee.postalCity}`) : '',
+    iban: payee ? escapeHtml(formatIban(payee.iban)) : '',
+    reference: escapeHtml(reference),
     amount: amount ? escapeHtml(`${sym}${amount.toFixed(2)}`) : '',
   }
 
-  const bankSection = hasBankDetails ? `
+  const bankSection = payee ? `
     <div style="background:#faf9f6;border:1px solid #e8e4dc;border-radius:8px;padding:20px;margin:24px 0;">
       <p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:#7a7060;margin:0 0 12px 0;">Bank Transfer Details</p>
       <table style="width:100%;border-collapse:collapse;">
         ${h.amount ? `<tr><td style="padding:4px 0;color:#7a7060;font-size:13px;width:130px;">Amount</td><td style="padding:4px 0;font-size:13px;font-weight:600;">${h.amount}</td></tr>` : ''}
-        <tr><td style="padding:4px 0;color:#7a7060;font-size:13px;">Payee</td><td style="padding:4px 0;font-size:13px;font-weight:500;">${h.bankAccountHolder}</td></tr>
-        <tr><td style="padding:4px 0;color:#7a7060;font-size:13px;">IBAN</td><td style="padding:4px 0;font-size:13px;font-family:monospace;">${h.bankIban}</td></tr>
-        ${h.bankBic ? `<tr><td style="padding:4px 0;color:#7a7060;font-size:13px;">BIC/SWIFT</td><td style="padding:4px 0;font-size:13px;font-family:monospace;">${h.bankBic}</td></tr>` : ''}
-        <tr><td style="padding:4px 0;color:#7a7060;font-size:13px;">Reference</td><td style="padding:4px 0;font-size:13px;font-family:monospace;font-weight:600;">${h.code}</td></tr>
+        <tr><td style="padding:4px 0;color:#7a7060;font-size:13px;">Payee</td><td style="padding:4px 0;font-size:13px;font-weight:500;">${h.payee}</td></tr>
+        <tr><td style="padding:4px 0;color:#7a7060;font-size:13px;">IBAN</td><td style="padding:4px 0;font-size:13px;font-family:monospace;">${h.iban}</td></tr>
+        <tr><td style="padding:4px 0;color:#7a7060;font-size:13px;">Reference</td><td style="padding:4px 0;font-size:13px;font-family:monospace;font-weight:600;">${h.reference}</td></tr>
       </table>
       <p style="color:#a09880;font-size:11px;margin:12px 0 0 0;">Your voucher will be activated once payment is confirmed.</p>
     </div>

@@ -6,9 +6,15 @@ export type GeneralSettings = {
   default_language: string | null
   timezone: string | null
   currency: string | null
-  bank_iban: string | null
+  business_name: string | null
+  address: string | null
+  postal_code: string | null
+  city: string | null
+  email: string | null
+  phone: string | null
+  vat_id: string | null
   bank_name: string | null
-  bank_bic: string | null
-  bank_account_holder: string | null
+  bank_iban: string | null
+  upn_purpose_code: string
   vouchers_enabled: boolean | null
 }

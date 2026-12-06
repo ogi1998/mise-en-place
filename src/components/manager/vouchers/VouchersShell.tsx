@@ -5,6 +5,7 @@ import { Plus, Pencil, Trash2, Gift, Eye, BadgeCheck, AlertTriangle, ToggleLeft 
 import { supabase } from '@/lib/supabase'
 import { redeemVoucher, deleteVoucher } from '@/services/manager/vouchers/queries'
 import VoucherModal from '@/components/manager/vouchers/VoucherModal'
+import type { Payee } from '@/lib/payments/bank-transfer'
 import VoucherPreviewModal from '@/components/manager/vouchers/VoucherPreviewModal'
 import { useAuthStore } from '@/store/authStore'
 import type { Voucher, VoucherStatus } from '@/services/manager/vouchers/types'
@@ -13,10 +14,7 @@ import { formatDate } from '@/lib/dates'
 type Props = {
   initialVouchers: Voucher[]
   restaurantId: string
-  bankIban?: string | null
-  bankAccountHolder?: string | null
-  bankName?: string | null
-  bankBic?: string | null
+  payee: Payee | null
   currency?: string
   vouchersEnabled?: boolean
 }
@@ -92,7 +90,7 @@ const TABS: { id: FilterTab; label: string }[] = [
   { id: 'expired', label: 'Expired' },
 ]
 
-export default function VouchersShell({ initialVouchers, restaurantId, bankIban, bankAccountHolder, bankName, bankBic, currency, vouchersEnabled = false }: Props) {
+export default function VouchersShell({ initialVouchers, restaurantId, payee, currency, vouchersEnabled = false }: Props) {
   const { restaurant } = useAuthStore()
   const restaurantName = restaurant?.name ?? ''
   const logoUrl = restaurant?.logo_url ?? null
@@ -233,11 +231,11 @@ export default function VouchersShell({ initialVouchers, restaurantId, bankIban,
             </p>
           </div>
         )}
-        {vouchersEnabled && !bankIban && (
+        {vouchersEnabled && !payee && (
           <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl">
             <AlertTriangle size={16} className="text-amber-500 shrink-0" />
             <p className="text-[13px] text-amber-800">
-              No bank details configured — buyers won&apos;t see payment instructions after ordering.
+              Business or bank details are incomplete — buyers won&apos;t see payment instructions after ordering.
               Add them in{' '}
               <a href="/settings/general" className="underline font-medium hover:opacity-70">
                 General settings
@@ -452,10 +450,7 @@ export default function VouchersShell({ initialVouchers, restaurantId, bankIban,
           voucher={previewing}
           restaurantName={restaurantName}
           logoUrl={logoUrl}
-          bankIban={bankIban}
-          bankAccountHolder={bankAccountHolder}
-          bankName={bankName}
-          bankBic={bankBic}
+          payee={payee}
           currency={currency}
           onClose={() => setPreviewing(undefined)}
         />

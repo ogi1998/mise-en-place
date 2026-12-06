@@ -542,6 +542,7 @@ export type Database = {
           bank_bic: string | null
           bank_iban: string | null
           bank_name: string | null
+          business_name: string | null
           city: string | null
           country: string
           cover_url: string | null
@@ -556,10 +557,13 @@ export type Database = {
           logo_url: string | null
           name: string
           phone: string | null
+          postal_code: string | null
           slug: string
           time_format: string | null
           timezone: string
           updated_at: string
+          upn_purpose_code: string
+          vat_id: string | null
           vouchers_enabled: boolean
           week_start: string | null
         }
@@ -571,6 +575,7 @@ export type Database = {
           bank_bic?: string | null
           bank_iban?: string | null
           bank_name?: string | null
+          business_name?: string | null
           city?: string | null
           country?: string
           cover_url?: string | null
@@ -585,10 +590,13 @@ export type Database = {
           logo_url?: string | null
           name: string
           phone?: string | null
+          postal_code?: string | null
           slug: string
           time_format?: string | null
           timezone?: string
           updated_at?: string
+          upn_purpose_code?: string
+          vat_id?: string | null
           vouchers_enabled?: boolean
           week_start?: string | null
         }
@@ -599,6 +607,7 @@ export type Database = {
           bank_bic?: string | null
           bank_iban?: string | null
           bank_name?: string | null
+          business_name?: string | null
           city?: string | null
           country?: string
           cover_url?: string | null
@@ -613,10 +622,13 @@ export type Database = {
           logo_url?: string | null
           name?: string
           phone?: string | null
+          postal_code?: string | null
           slug?: string
           time_format?: string | null
           timezone?: string
           updated_at?: string
+          upn_purpose_code?: string
+          vat_id?: string | null
           vouchers_enabled?: boolean
           week_start?: string | null
         }

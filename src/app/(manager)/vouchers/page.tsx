@@ -1,4 +1,5 @@
 import { requireModule } from '@/lib/require-module'
+import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import { getVouchers } from '@/services/manager/vouchers/queries'
 import VouchersShell from '@/components/manager/vouchers/VouchersShell'
 
@@ -8,7 +9,7 @@ export default async function VouchersPage() {
     getVouchers(supabase, restaurantId),
     supabase
       .from('restaurants')
-      .select('bank_iban, bank_name, bank_bic, bank_account_holder, currency, vouchers_enabled')
+      .select(`${BUSINESS_COLUMNS}, currency, vouchers_enabled` as const)
       .eq('id', restaurantId)
       .single(),
   ])
@@ -19,10 +20,7 @@ export default async function VouchersPage() {
       <VouchersShell
         initialVouchers={vouchers}
         restaurantId={restaurantId}
-        bankIban={r?.bank_iban ?? null}
-        bankAccountHolder={r?.bank_account_holder ?? null}
-        bankName={r?.bank_name ?? null}
-        bankBic={r?.bank_bic ?? null}
+        payee={getPayee(r)}
         currency={r?.currency ?? 'EUR'}
         vouchersEnabled={r?.vouchers_enabled ?? false}
       />

@@ -6,7 +6,9 @@ import {
   Wine, Building2, Mail, Package, Printer, CheckCircle2,
 } from 'lucide-react'
 import VoucherTemplate from '@/components/manager/vouchers/VoucherTemplate'
-import UPNSlip from '@/components/manager/vouchers/UPNSlip'
+import BankTransferBlock from '@/components/payments/BankTransferBlock'
+import type { Payee } from '@/lib/payments/bank-transfer'
+import { voucherPayment } from '@/services/manager/vouchers/payment'
 import type { VoucherType, DeliveryType, Voucher } from '@/services/manager/vouchers/types'
 import { today } from '@/lib/dates'
 
@@ -14,10 +16,7 @@ type Props = {
   restaurantId: string
   restaurantName: string
   currency: string
-  bankIban?: string | null
-  bankAccountHolder?: string | null
-  bankName?: string | null
-  bankBic?: string | null
+  payee: Payee | null
 }
 
 type OrderState = {
@@ -446,22 +445,14 @@ function SummaryStep({ order, previewVoucher, restaurantName, currencySymbol }: 
 function ConfirmationStep({
   voucher,
   restaurantName,
-  bankIban,
-  bankAccountHolder,
-  bankName,
-  bankBic,
-  currency,
+  payee,
+  currency = 'EUR',
 }: {
   voucher: Voucher
   restaurantName: string
-  bankIban?: string | null
-  bankAccountHolder?: string | null
-  bankName?: string | null
-  bankBic?: string | null
+  payee: Payee | null
   currency?: string
 }) {
-  const hasBankDetails = !!bankIban && !!bankAccountHolder
-
   return (
     <div className="flex flex-col items-center">
       <div className="w-full max-w-md space-y-6">
@@ -482,23 +473,15 @@ function ConfirmationStep({
             <p className="font-mono text-2xl font-semibold text-[#c9a96e] tracking-wider">{voucher.code}</p>
           </div>
 
-          {hasBankDetails ? (
+          {payee ? (
             <div className="text-left space-y-3">
               <p className="text-[12px] font-semibold text-[#1a1a18] uppercase tracking-wide">
                 Complete your payment
               </p>
               <p className="text-[12px] text-[#7a7060]">
-                Please transfer the amount using the payment slip below. Reference your voucher code{' '}
-                <span className="font-mono font-semibold text-[#1a1a18]">{voucher.code}</span>.
+                Scan the code or copy the details below into your bank. Keep the reference, so we can match your payment.
               </p>
-              <UPNSlip
-                voucher={voucher}
-                bankIban={bankIban!}
-                bankAccountHolder={bankAccountHolder!}
-                bankName={bankName}
-                bankBic={bankBic}
-                currency={currency}
-              />
+              <BankTransferBlock payee={payee} payerName={voucher.buyer_name} {...voucherPayment(voucher, currency)} />
               <p className="text-[11px] text-[#a09880]">
                 Your voucher will be activated once payment is confirmed by the restaurant.
               </p>
@@ -534,7 +517,7 @@ function ConfirmationStep({
 
 // ─── Main shell ───────────────────────────────────────────────────────────────
 
-export default function VoucherOrderShell({ restaurantId, restaurantName, currency, bankIban, bankAccountHolder, bankName, bankBic }: Props) {
+export default function VoucherOrderShell({ restaurantId, restaurantName, currency, payee }: Props) {
   const [step, setStep] = useState<Step>('type')
   const [order, setOrder] = useState<OrderState>({ ...DEFAULT_ORDER })
   const [createdVoucher, setCreatedVoucher] = useState<Voucher | null>(null)
@@ -648,10 +631,7 @@ export default function VoucherOrderShell({ restaurantId, restaurantName, curren
       <ConfirmationStep
         voucher={createdVoucher}
         restaurantName={restaurantName}
-        bankIban={bankIban}
-        bankAccountHolder={bankAccountHolder}
-        bankName={bankName}
-        bankBic={bankBic}
+        payee={payee}
         currency={currency}
       />
     )
