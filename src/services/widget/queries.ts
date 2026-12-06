@@ -8,7 +8,7 @@ export async function getRestaurantBySlug(
 ): Promise<WidgetRestaurant | null> {
   const { data } = await supabase
     .from("restaurants")
-    .select("id, name, slug, available_languages, default_language, phone, email, address, city")
+    .select("id, name, slug, available_languages, default_language, phone, email, address, postal_code, city")
     .eq("slug", slug)
     .single();
   return data as WidgetRestaurant | null;

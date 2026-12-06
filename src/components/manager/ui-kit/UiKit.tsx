@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { Settings } from 'lucide-react'
+import BankTransferBlock from '@/components/payments/BankTransferBlock'
 import HeaderActions from '@/components/manager/layout/HeaderActions'
 import Button from '@/components/ui/Button'
 import { Chip, FilterChip } from '@/components/ui/Chip'
@@ -81,6 +82,20 @@ export default function UiKit() {
         <Button onClick={() => setPanelOpen(true)}>Open side panel</Button>
         <Button variant="danger" disabled={cancelled} onClick={() => setConfirmOpen(true)}>Cancel booking</Button>
         <Chip tone={cancelled ? 'risk' : 'ok'}>{cancelled ? 'Cancelled' : 'Confirmed'}</Chip>
+      </Section>
+
+      <Section title="Bank transfer (example account from the UPN standard, do not pay)">
+        <div className="w-full max-w-sm">
+          <BankTransferBlock
+            payee={{
+              name: 'Novo podjetje d.o.o.', street: 'Lepa cesta 15', postalCity: '3698 Loški Potok',
+              iban: 'SI56051008010486080', bankName: null, purposeCode: 'OTHR',
+            }}
+            amountCents={100}
+            purpose="PRIMER - ne plačaj"
+            reference="SI00000-2026"
+          />
+        </div>
       </Section>
 
       <SidePanel

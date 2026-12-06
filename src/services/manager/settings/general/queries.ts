@@ -7,7 +7,7 @@ export async function getGeneralSettings(
 ): Promise<{ data: GeneralSettings | null; error: string | null }> {
   const { data, error } = await supabase
     .from('restaurants')
-    .select('time_format, week_start, hide_closed_days, available_languages, default_language, timezone, currency, bank_iban, bank_name, bank_bic, bank_account_holder, vouchers_enabled')
+    .select('time_format, week_start, hide_closed_days, available_languages, default_language, timezone, currency, vouchers_enabled, business_name, address, postal_code, city, email, phone, vat_id, bank_name, bank_iban, upn_purpose_code')
     .eq('id', restaurantId)
     .single()
 
@@ -25,6 +25,9 @@ export async function updateGeneralSettings(
     .update(payload)
     .eq('id', restaurantId)
 
-  if (error) return { error: error.message }
+  if (error) {
+    console.error('[updateGeneralSettings]', error)
+    return { error: 'Settings could not be saved. Please try again.' }
+  }
   return { error: null }
 }

@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from '@/lib/supabase-server'
 import { notFound } from 'next/navigation'
 import GuestShell from '@/components/guest/GuestShell'
+import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import VoucherOrderShell from '@/components/vouchers/VoucherOrderShell'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -11,7 +12,7 @@ export default async function VoucherOrderPage({ params }: Props) {
 
   const { data: restaurant } = await supabase
     .from('restaurants')
-    .select('id, name, currency, bank_iban, bank_name, bank_bic, bank_account_holder, vouchers_enabled, phone, email, address, city')
+    .select(`id, name, currency, vouchers_enabled, phone, email, ${BUSINESS_COLUMNS}` as const)
     .eq('slug', slug)
     .single()
 
@@ -37,10 +38,7 @@ export default async function VoucherOrderPage({ params }: Props) {
         restaurantId={r.id}
         restaurantName={r.name}
         currency={r.currency ?? 'EUR'}
-        bankIban={r.bank_iban ?? null}
-        bankAccountHolder={r.bank_account_holder ?? null}
-        bankName={r.bank_name ?? null}
-        bankBic={r.bank_bic ?? null}
+        payee={getPayee(r)}
       />
     </GuestShell>
   )

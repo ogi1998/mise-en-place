@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
+import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
+import { formatReference } from '@/lib/payments/upn-qr'
+import { voucherPayment } from '@/services/manager/vouchers/payment'
 import { createVoucher } from '@/services/manager/vouchers/queries'
 import { sendVoucherOrderConfirmation } from '@/lib/resend'
 
@@ -51,7 +54,7 @@ export async function POST(req: NextRequest) {
   // The restaurant must exist and be active before we create anything for it.
   const { data: restaurant } = await supabase
     .from('restaurants')
-    .select('name, currency, bank_iban, bank_account_holder, bank_bic')
+    .select(`name, currency, ${BUSINESS_COLUMNS}` as const)
     .eq('id', restaurant_id)
     .eq('is_active', true)
     .maybeSingle()
@@ -90,9 +93,8 @@ export async function POST(req: NextRequest) {
       code: voucher.code,
       typeLabel: formatTypeLabel(type, amount ?? null, courses ?? null, hotel_addon ?? false, wine_guests ?? null, r?.currency ?? 'EUR'),
       deliveryLabel: formatDeliveryLabel(delivery_type),
-      bankIban: r?.bank_iban ?? null,
-      bankAccountHolder: r?.bank_account_holder ?? null,
-      bankBic: r?.bank_bic ?? null,
+      payee: getPayee(r),
+      reference: formatReference(voucherPayment(voucher, r.currency ?? 'EUR').reference),
       currency: r?.currency ?? 'EUR',
       amount: type === 'value' ? amount ?? null : null,
     })

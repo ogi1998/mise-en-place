@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { supabase } from '@/lib/supabase'
+import { formatIban } from '@/lib/payments/iban'
 import { updateGeneralSettings } from '@/services/manager/settings/general/queries'
 import { generalSchema, type GeneralFormData } from '@/schemas/manager/settings/general'
 import type { GeneralSettings } from '@/services/manager/settings/general/types'
@@ -23,10 +24,16 @@ export function useGeneral(initialSettings: GeneralSettings, restaurantId: strin
       default_language: initialSettings.default_language ?? 'en',
       timezone: initialSettings.timezone ?? 'Europe/Ljubljana',
       currency: initialSettings.currency ?? 'EUR',
-      bank_iban: initialSettings.bank_iban ?? '',
+      business_name: initialSettings.business_name ?? '',
+      address: initialSettings.address ?? '',
+      postal_code: initialSettings.postal_code ?? '',
+      city: initialSettings.city ?? '',
+      email: initialSettings.email ?? '',
+      phone: initialSettings.phone ?? '',
+      vat_id: initialSettings.vat_id ?? '',
       bank_name: initialSettings.bank_name ?? '',
-      bank_bic: initialSettings.bank_bic ?? '',
-      bank_account_holder: initialSettings.bank_account_holder ?? '',
+      bank_iban: formatIban(initialSettings.bank_iban ?? ''),
+      upn_purpose_code: initialSettings.upn_purpose_code,
       vouchers_enabled: initialSettings.vouchers_enabled ?? false,
     },
   })
@@ -38,10 +45,15 @@ export function useGeneral(initialSettings: GeneralSettings, restaurantId: strin
 
     const { error } = await updateGeneralSettings(supabase, restaurantId, {
       ...data,
-      bank_iban: data.bank_iban || null,
+      business_name: data.business_name || null,
+      address: data.address || null,
+      postal_code: data.postal_code || null,
+      city: data.city || null,
+      email: data.email || null,
+      phone: data.phone || null,
+      vat_id: data.vat_id || null,
       bank_name: data.bank_name || null,
-      bank_bic: data.bank_bic || null,
-      bank_account_holder: data.bank_account_holder || null,
+      bank_iban: data.bank_iban || null,
     })
 
     if (error) {
