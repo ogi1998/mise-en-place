@@ -3,13 +3,14 @@
 import { useState } from 'react'
 import { Check, Plus } from 'lucide-react'
 import type { SpecialDay } from '@/services/manager/settings/special-days/types'
+import { addDays, today } from '@/lib/dates'
 
 type Props = {
   days: SpecialDay[]
   onAdd: (name: string, date: string) => Promise<{ error: string | null }>
 }
 
-function computeEaster(year: number): Date {
+function computeEaster(year: number): string {
   const a = year % 19
   const b = Math.floor(year / 100)
   const c = year % 100
@@ -24,17 +25,7 @@ function computeEaster(year: number): Date {
   const m = Math.floor((a + 11 * h + 22 * l) / 451)
   const month = Math.floor((h + l - 7 * m + 114) / 31)
   const day = ((h + l - 7 * m + 114) % 31) + 1
-  return new Date(year, month - 1, day)
-}
-
-function toISO(date: Date): string {
-  return date.toISOString().split('T')[0]
-}
-
-function addDays(date: Date, n: number): Date {
-  const d = new Date(date)
-  d.setDate(d.getDate() + n)
-  return d
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
 function formatDDMM(iso: string): string {
@@ -48,8 +39,8 @@ function getHolidays(year: number) {
     { name: "New Year's Day",         date: `${year}-01-01` },
     { name: "New Year's Day (2nd)",    date: `${year}-01-02` },
     { name: 'Prešeren Day',            date: `${year}-02-08` },
-    { name: 'Easter Sunday',           date: toISO(easter) },
-    { name: 'Easter Monday',           date: toISO(addDays(easter, 1)) },
+    { name: 'Easter Sunday',           date: easter },
+    { name: 'Easter Monday',           date: addDays(easter, 1) },
     { name: 'Uprising Day',            date: `${year}-04-27` },
     { name: 'Labour Day',              date: `${year}-05-01` },
     { name: 'Labour Day (2nd)',         date: `${year}-05-02` },
@@ -66,7 +57,7 @@ function getHolidays(year: number) {
 }
 
 export default function HolidaysTab({ days, onAdd }: Props) {
-  const currentYear = new Date().getFullYear()
+  const currentYear = Number(today().slice(0, 4))
   const [year, setYear] = useState(currentYear)
   const [adding, setAdding] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})

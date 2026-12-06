@@ -26,6 +26,7 @@ export type Database = {
           start_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_date: string
@@ -88,6 +89,7 @@ export type Database = {
           waitlist_confirmation_window: number
           waitlist_enabled: boolean
         }
+        ComputedFields: never
         Insert: {
           booking_before_closing?: number
           booking_duration?: number
@@ -157,6 +159,7 @@ export type Database = {
           restaurant_id: string
           table_id: string
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           created_at?: string
@@ -226,6 +229,7 @@ export type Database = {
           updated_at: string
           voucher_id: string | null
         }
+        ComputedFields: never
         Insert: {
           allergens?: string[] | null
           booking_date: string
@@ -326,6 +330,7 @@ export type Database = {
           time_start: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           capacity?: number | null
           cover_image?: string | null
@@ -394,6 +399,7 @@ export type Database = {
           total_visits: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           allergens?: string[] | null
           anniversary?: string | null
@@ -450,6 +456,36 @@ export type Database = {
         }
         Relationships: []
       }
+      number_series: {
+        Row: {
+          last_number: number
+          restaurant_id: string
+          series: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          last_number: number
+          restaurant_id: string
+          series: string
+          year: number
+        }
+        Update: {
+          last_number?: number
+          restaurant_id?: string
+          series?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "number_series_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -463,6 +499,7 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -526,6 +563,7 @@ export type Database = {
           vouchers_enabled: boolean
           week_start: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           available_languages?: string[] | null
@@ -600,6 +638,7 @@ export type Database = {
           substitute_area_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           capacity?: number | null
           created_at?: string
@@ -666,6 +705,7 @@ export type Database = {
           updated_at: string
           weather_status: string | null
         }
+        ComputedFields: never
         Insert: {
           close_time?: string | null
           created_at?: string
@@ -724,6 +764,7 @@ export type Database = {
           combination_id: string
           table_id: string
         }
+        ComputedFields: never
         Insert: {
           combination_id: string
           table_id: string
@@ -760,6 +801,7 @@ export type Database = {
           restaurant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -811,6 +853,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           allow_multi?: boolean
           created_at?: string
@@ -894,6 +937,7 @@ export type Database = {
           wine_guests: number | null
           wines: number | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           buyer_email: string
@@ -976,6 +1020,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           confirmation_deadline?: string | null
           created_at?: string
@@ -1043,6 +1088,7 @@ export type Database = {
           slot_interval: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           close_time?: string | null
           created_at?: string
@@ -1093,7 +1139,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      take_number: {
+        Args: { p_at?: string; p_restaurant_id: string; p_series: string }
+        Returns: string
+      }
     }
     Enums: {
       user_role: "manager"

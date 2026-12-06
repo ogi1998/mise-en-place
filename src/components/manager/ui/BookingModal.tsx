@@ -8,7 +8,7 @@ import type {
   FloorPlanBooking,
   FloorPlanTable,
 } from "@/services/manager/floor-plan/types";
-import { isoToHHMM } from "@/services/manager/timetable/utils";
+import { formatTime } from "@/lib/dates";
 import { hasCapacityMismatch } from "@/services/manager/floor-plan/utils";
 import type { BookingStatus } from "@/types/database";
 import CapacityWarning from "@/components/manager/floor-plan/CapacityWarning";
@@ -180,7 +180,7 @@ export default function BookingModal({
         </div>
         {booking && (
           <p className="mt-0.5 text-[12px] text-black/40">
-            {isoToHHMM(booking.start_time)} – {isoToHHMM(booking.end_time)} ·{" "}
+            {formatTime(booking.start_time)} – {formatTime(booking.end_time)} ·{" "}
             {booking.party_size} guests
           </p>
         )}
@@ -207,13 +207,7 @@ export default function BookingModal({
                   const name = b.guests
                     ? `${b.guests.first_name} ${b.guests.last_name}`
                     : "Walk-in";
-                  const time = new Date(b.start_time).toLocaleTimeString(
-                    "sl-SI",
-                    {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    },
-                  );
+                  const time = formatTime(b.start_time);
                   return (
                     <button
                       key={b.id}

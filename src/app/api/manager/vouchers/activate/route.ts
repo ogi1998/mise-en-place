@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getApiManager } from '@/lib/manager-api'
 import { sendVoucherActivation, type VoucherActivationData } from '@/lib/resend'
+import { addMonths, dateOf, dayEnd, formatDate } from '@/lib/dates'
 
 function formatTypeLabel(v: { type: string; amount?: number | null; courses?: number | null; hotel_addon?: boolean; wine_guests?: number | null }, currency: string): string {
   const sym = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€'
@@ -13,10 +14,6 @@ function formatTypeLabel(v: { type: string; amount?: number | null; courses?: nu
   }
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-}
-
 export async function POST(req: NextRequest) {
   const manager = await getApiManager('vouchers')
   if (manager.response) return manager.response
@@ -26,8 +23,8 @@ export async function POST(req: NextRequest) {
   if (!id) return NextResponse.json({ error: 'Missing voucher id' }, { status: 400 })
 
   const issuedAt = new Date()
-  const expiresAt = new Date(issuedAt)
-  expiresAt.setMonth(expiresAt.getMonth() + 6)
+  // Valid through the whole last day.
+  const expiresAt = dayEnd(addMonths(dateOf(issuedAt), 6))
 
   const { data: voucher, error } = await supabase
     .from('vouchers')
@@ -59,7 +56,7 @@ export async function POST(req: NextRequest) {
       restaurantName: restaurant?.name ?? '',
       code: voucher.code,
       typeLabel: formatTypeLabel(voucher, restaurant?.currency ?? 'EUR'),
-      expiresAt: formatDate(voucher.expires_at!),
+      expiresAt: formatDate(voucher.expires_at!, 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
       dedication: voucher.dedication,
       deliveryType: (voucher.delivery_type ?? 'digital') as VoucherActivationData['deliveryType'],
       deliveryAddress: (voucher.delivery_address ?? null) as VoucherActivationData['deliveryAddress'],

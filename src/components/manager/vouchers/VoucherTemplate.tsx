@@ -1,4 +1,5 @@
 import type { Voucher } from '@/services/manager/vouchers/types'
+import { formatDate } from '@/lib/dates'
 
 type Props = {
   voucher: Voucher
@@ -26,9 +27,9 @@ function formatVoucherSubdetails(voucher: Voucher): string[] {
   return lines
 }
 
-function formatDate(iso: string | null): string {
+function formatVoucherDate(iso: string | null): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('sl-SI', {
+  return formatDate(iso, 'sl-SI', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -196,7 +197,7 @@ export default function VoucherTemplate({ voucher, restaurantName }: Props) {
               Veljavno do / Valid until
             </p>
             <p style={{ fontSize: '13px', color: '#f5f0e8', margin: 0 }}>
-              {voucher.expires_at ? formatDate(voucher.expires_at) : (
+              {voucher.expires_at ? formatVoucherDate(voucher.expires_at) : (
                 <span style={{ color: 'rgba(245,240,232,0.3)', fontStyle: 'italic', fontSize: '12px' }}>Upon activation</span>
               )}
             </p>

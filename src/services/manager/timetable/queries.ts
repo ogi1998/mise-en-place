@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { TimetableArea, TimetableTable, TimetableBooking, DaySchedule } from './types';
 import { FALLBACK_SCHEDULE, CLOSED_SCHEDULE } from './types';
+import { dayOfWeek } from '@/lib/dates';
 
 export async function getTimetableAreas(supabase: SupabaseClient, restaurantId: string): Promise<TimetableArea[]> {
 	const { data } = await supabase
@@ -102,15 +103,12 @@ export async function getDaySchedule(
 		// type === 'open' — fall through to weekly schedule
 	}
 
-	const jsDay = new Date(date).getDay();
-	const dbDay = jsDay === 0 ? 7 : jsDay;
-
 	const { data } = await supabase
 		.from('weekly_schedules')
 		.select('open_time, close_time, pause_from, pause_to')
 		.eq('restaurant_id', restaurantId)
 		.eq('service_area_id', areaId)
-		.eq('day_of_week', dbDay)
+		.eq('day_of_week', dayOfWeek(date))
 		.eq('is_open', true)
 		.maybeSingle();
 

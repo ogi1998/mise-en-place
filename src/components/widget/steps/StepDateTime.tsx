@@ -5,6 +5,7 @@ import { ChevronLeft } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import type { BookingState } from '../BookingWidget'
 import type { WidgetTranslations } from '@/lib/widget-translations'
+import { today } from '@/lib/dates'
 
 type Props = {
   booking: BookingState
@@ -20,8 +21,6 @@ export default function StepDateTime({ booking, restaurantId, onChange, onNext, 
   const [loading, setLoading] = useState(false)
   const [closed, setClosed] = useState(false)
   const [error, setError] = useState('')
-
-  const today = new Date().toISOString().split('T')[0]
 
   async function fetchSlots(date: string) {
     setLoading(true)
@@ -73,7 +72,7 @@ export default function StepDateTime({ booking, restaurantId, onChange, onNext, 
         <DatePicker
           value={booking.date}
           onChange={(date) => onChange({ date })}
-          min={today}
+          min={today()}
           placeholder={t.date_select_placeholder}
           theme="widget"
         />

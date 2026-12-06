@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { WidgetRestaurant, WidgetServiceArea, WidgetEvent } from "./types";
+import { today } from "@/lib/dates";
 
 export async function getRestaurantBySlug(
   supabase: SupabaseClient,
@@ -30,13 +31,12 @@ export async function getUpcomingPublicEvents(
   supabase: SupabaseClient,
   restaurantId: string,
 ): Promise<WidgetEvent[]> {
-  const today = new Date().toISOString().split('T')[0]
   const { data } = await supabase
     .from('events')
     .select('id, name, date, time_start, time_end, capacity, cover_image')
     .eq('restaurant_id', restaurantId)
     .eq('is_public', true)
-    .gte('date', today)
+    .gte('date', today())
     .order('date', { ascending: true })
     .order('time_start', { ascending: true })
   return (data ?? []) as WidgetEvent[]

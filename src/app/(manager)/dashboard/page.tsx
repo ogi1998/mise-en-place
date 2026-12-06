@@ -6,6 +6,7 @@ import UpcomingList from '@/components/manager/dashboard/UpcomingList';
 import { getTodayBookings, getUpcomingBookings, getCancellationCount } from '@/services/manager/dashboard/queries';
 import { getGreeting } from '@/services/manager/dashboard/utils';
 import { requireRestaurant } from '@/lib/require-restaurant';
+import { addDays, formatDate, today } from '@/lib/dates';
 
 export default async function DashboardPage() {
   const { supabase, restaurantId } = await requireRestaurant();
@@ -16,15 +17,9 @@ export default async function DashboardPage() {
     .eq('restaurant_id', restaurantId)
     .single();
 
-  const todayDate = new Date().toISOString().split('T')[0];
-
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowDate = tomorrow.toISOString().split('T')[0];
-
-  const futureEnd = new Date();
-  futureEnd.setDate(futureEnd.getDate() + 5);
-  const futureEndDate = futureEnd.toISOString().split('T')[0];
+  const todayDate = today();
+  const tomorrowDate = addDays(todayDate, 1);
+  const futureEndDate = addDays(todayDate, 5);
 
   const [todayBookings, upcomingBookings, cancellationsToday] = await Promise.all([
     getTodayBookings(supabase, restaurantId, todayDate),
@@ -35,7 +30,7 @@ export default async function DashboardPage() {
   const totalCoversToday = todayBookings.reduce((sum, b) => sum + b.party_size, 0);
   const pendingCount = todayBookings.filter((b) => b.status === 'pending').length;
 
-  const todayLabel = new Date().toLocaleDateString('sl-SI', {
+  const todayLabel = formatDate(todayDate, 'sl-SI', {
     weekday: 'long',
     day: 'numeric',
     month: 'long'

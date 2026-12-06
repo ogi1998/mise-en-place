@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import type { TimetableBooking } from '@/services/manager/timetable/types';
-import { bufferTailWidth, isoToHHMM } from '@/services/manager/timetable/utils';
+import { bufferTailWidth } from '@/services/manager/timetable/utils';
+import { formatTime } from '@/lib/dates';
 import { ROW_HEIGHT } from '@/services/manager/timetable/utils';
 
 type BookingBlockProps = {
@@ -77,7 +78,7 @@ export default function BookingBlock({ booking, left, width, colWidth, onClick, 
 					{guestName}
 				</p>
 				<p className='truncate text-[10px] leading-tight opacity-60' style={{ color: colors.text }}>
-					{booking.party_size}p · {isoToHHMM(booking.start_time)}
+					{booking.party_size}p · {formatTime(booking.start_time)}
 				</p>
 			</div>
 
@@ -106,7 +107,7 @@ export default function BookingBlock({ booking, left, width, colWidth, onClick, 
 					style={{ pointerEvents: 'none' }}>
 					<p className='text-[12px] font-medium text-[#1a1a18]'>{guestName}</p>
 					<p className='mt-0.5 text-[11px] text-black/50'>
-						{isoToHHMM(booking.start_time)} – {isoToHHMM(booking.end_time)}
+						{formatTime(booking.start_time)} – {formatTime(booking.end_time)}
 					</p>
 					<p className='text-[11px] text-black/50'>{booking.party_size} guests</p>
 					{booking.is_delayed && <p className='mt-1 text-[11px] font-medium text-red-500'>Delayed</p>}

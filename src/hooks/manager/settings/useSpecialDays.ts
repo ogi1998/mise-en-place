@@ -14,8 +14,8 @@ import {
   EMPTY_FORM,
   type SpecialDayFormData,
 } from '@/schemas/manager/settings/special-days'
-import { todayISO } from '@/services/manager/settings/special-days/utils'
 import type { SpecialDay } from '@/services/manager/settings/special-days/types'
+import { today } from '@/lib/dates'
 
 export function useSpecialDays(
   initialDays: SpecialDay[],
@@ -140,8 +140,8 @@ export function useSpecialDays(
   async function handleKillSwitch() {
     setKillSwitchLoading(true)
     setKillSwitchError('')
-    const today = todayISO()
-    const alreadyExists = days.some(d => d.date === today && d.type === 'closed')
+    const todayDate = today()
+    const alreadyExists = days.some(d => d.date === todayDate && d.type === 'closed')
     if (alreadyExists) {
       setKillSwitchError('Today is already marked as closed.')
       setKillSwitchLoading(false)
@@ -149,7 +149,7 @@ export function useSpecialDays(
     }
     const { data: created, error } = await createSpecialDay(supabase, {
       name: 'Closed today',
-      date: today,
+      date: todayDate,
       date_end: null,
       type: 'closed',
       restaurant_id: restaurantId,

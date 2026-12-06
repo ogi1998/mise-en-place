@@ -13,6 +13,7 @@ import {
 import TableRow from '@/components/manager/timetable/TableRow';
 import ClipboardRow from '@/components/manager/timetable/ClipboardRow';
 import NowLine from '@/components/manager/timetable/NowLine';
+import { today } from '@/lib/dates';
 
 type TimetableGridProps = {
 	tables: TimetableTable[];
@@ -54,7 +55,7 @@ export default function TimetableGrid({
 	// grid must be as wide as the label row (labels include the closing-time tick = one extra cell)
 	const totalWidth = gridWidth(schedule, colWidth) + labelCellWidth;
 
-	const isToday = date === new Date().toISOString().split('T')[0];
+	const isToday = date === today();
 	const nowLeft = isToday ? todayNowLeft : null;
 
 	useEffect(() => {

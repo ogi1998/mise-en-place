@@ -1,4 +1,5 @@
 import type { DaySchedule } from './types'
+import { minutesOfDay } from '@/lib/dates'
 
 export const COL_WIDTH = 20   // px per 15min slot (default, kept for backward compat)
 export const ROW_HEIGHT = 52  // px per table row
@@ -17,14 +18,6 @@ export const DEFAULT_ZOOM_INDEX = 2
 export function timeToMinutes(time: string): number {
   const [h, m] = time.split(':').map(Number)
   return h * 60 + m
-}
-
-// Convert ISO timestamp to "HH:MM"
-export function isoToHHMM(iso: string): string {
-  return new Date(iso).toLocaleTimeString('sl-SI', {
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 }
 
 // Generate time labels for the grid header
@@ -50,8 +43,8 @@ export function bookingToStyle(
   colWidth = 20
 ) {
   const originMinutes = timeToMinutes(schedule.open_time)
-  const startMinutes = new Date(startIso).getHours() * 60 + new Date(startIso).getMinutes()
-  const endMinutes = new Date(endIso).getHours() * 60 + new Date(endIso).getMinutes()
+  const startMinutes = minutesOfDay(startIso)
+  const endMinutes = startMinutes + (Date.parse(endIso) - Date.parse(startIso)) / 60_000
 
   const left = ((startMinutes - originMinutes) / 15) * colWidth
   const width = ((endMinutes - startMinutes) / 15) * colWidth
@@ -73,8 +66,7 @@ export function gridWidth(schedule: DaySchedule, colWidth = 20): number {
 
 // NOW line position in px, returns null if outside schedule
 export function nowLineLeft(schedule: DaySchedule, colWidth = 20): number | null {
-  const now = new Date()
-  const nowMinutes = now.getHours() * 60 + now.getMinutes()
+  const nowMinutes = minutesOfDay()
   const start = timeToMinutes(schedule.open_time)
   const end = timeToMinutes(schedule.close_time)
 

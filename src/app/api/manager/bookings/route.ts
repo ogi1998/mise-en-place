@@ -1,4 +1,5 @@
 import { getApiManager } from '@/lib/manager-api'
+import { bookingCreateSchema } from '@/schemas/manager/bookings'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function POST(request: NextRequest) {
@@ -6,21 +7,19 @@ export async function POST(request: NextRequest) {
   if (manager.response) return manager.response
   const { supabase, restaurantId } = manager
 
-  const body = await request.json()
-  const { date, start_time, end_time, party_size, table_id, area_id, guest_id, notes } = body
-
-  const { count } = await supabase
-    .from('bookings').select('*', { count: 'exact', head: true })
-    .eq('restaurant_id', restaurantId)
-  const booking_number = (count ?? 0) + 1
+  const parsed = bookingCreateSchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Invalid booking data' }, { status: 400 })
+  }
+  const { date, start_time, end_time, party_size, table_id, area_id, guest_id, notes } = parsed.data
 
   const { data: booking, error } = await supabase
     .from('bookings')
+    // booking_number comes from the database, the same counter online bookings use (R-… references: #62).
     .insert({
       restaurant_id: restaurantId,
       service_area_id: area_id,
-      guest_id: guest_id ?? null,
-      booking_number,
+      guest_id,
       status: 'confirmed',
       source: 'manual',
       party_size,
@@ -33,7 +32,10 @@ export async function POST(request: NextRequest) {
     .select('id')
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    console.error('[manager/bookings POST] insert failed:', error)
+    return NextResponse.json({ error: 'Failed to create booking' }, { status: 500 })
+  }
 
   if (table_id) {
     await supabase.from('booking_tables').insert({

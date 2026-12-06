@@ -1,14 +1,15 @@
 'use client'
 
 import type { WidgetEvent } from '@/services/widget/types'
+import { formatDate } from '@/lib/dates'
 
 type Props = {
   events: WidgetEvent[]
   onBookEvent: (date: string) => void
 }
 
-function formatDate(dateStr: string): string {
-  return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-GB', {
+function formatEventDate(date: string): string {
+  return formatDate(date, 'en-GB', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -42,7 +43,7 @@ export default function EventsSection({ events, onBookEvent }: Props) {
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[#1a1a18] truncate">{event.name}</p>
                 <p className="text-xs text-[#7a7060] mt-0.5">
-                  {formatDate(event.date)} · {toHHMM(event.time_start)}–{toHHMM(event.time_end)}
+                  {formatEventDate(event.date)} · {toHHMM(event.time_start)}–{toHHMM(event.time_end)}
                   {event.capacity ? ` · ${event.capacity} seats` : ''}
                 </p>
               </div>

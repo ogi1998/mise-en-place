@@ -11,7 +11,7 @@ type Props = {
 }
 
 export default function StepConfirmation({ booking, restaurantName, t }: Props) {
-  const [d, m, y] = booking.date.split('-')
+  const [y, m, d] = booking.date.split('-')
   const formattedDate = `${d}.${m}.${y}`
 
   return (

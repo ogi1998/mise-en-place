@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { DayPicker } from 'react-day-picker'
 import { format, parseISO, isValid } from 'date-fns'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { today } from '@/lib/dates'
 
 type Props = {
   value: string
@@ -103,6 +104,7 @@ export default function DatePicker({
           }
         }}
         disabled={disabledDays}
+        today={parseISO(today())}
         weekStartsOn={1}
         classNames={getClassNames(theme)}
         components={{

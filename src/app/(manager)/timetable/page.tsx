@@ -8,13 +8,14 @@ import {
 import { getEventsForDate } from '@/services/manager/events/queries';
 import TimetableShell from '@/components/manager/timetable/TimetableShell';
 import { FALLBACK_SCHEDULE } from '@/services/manager/timetable/types';
+import { today } from '@/lib/dates';
 
 type Props = { searchParams: Promise<{ date?: string }> }
 
 export default async function TimetablePage({ searchParams }: Props) {
   const { supabase, restaurantId } = await requireModule('timetable');
   const { date: dateParam } = await searchParams
-  const todayDate = new Date().toISOString().split('T')[0]
+  const todayDate = today()
   const initialDate = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : todayDate
 
   const areas = await getTimetableAreas(supabase, restaurantId);
