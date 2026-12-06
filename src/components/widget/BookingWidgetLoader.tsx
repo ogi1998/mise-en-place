@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import type { GuestRestaurant } from '@/components/guest/GuestShell'
+import type { Language } from '@/lib/i18n/languages'
 import type { WidgetServiceArea, WidgetEvent } from '@/services/widget/types'
 
 const BookingWidget = dynamic(() => import('./BookingWidget'), {
@@ -21,8 +22,8 @@ type Props = {
   restaurant: GuestRestaurant
   serviceAreas: WidgetServiceArea[]
   events: WidgetEvent[]
-  availableLanguages: string[]
-  defaultLanguage: string
+  languages: Language[]
+  initialLanguage: Language
 }
 
 export default function BookingWidgetLoader(props: Props) {

@@ -19,7 +19,6 @@ export interface Restaurant {
   week_start: 'monday' | 'sunday' | null
   hide_closed_days: boolean | null
   available_languages: string[] | null
-  default_language: string | null
   currency: string | null
   created_at: string
   updated_at: string

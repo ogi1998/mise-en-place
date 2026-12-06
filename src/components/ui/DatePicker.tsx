@@ -4,8 +4,10 @@ import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { DayPicker } from 'react-day-picker'
 import { format, parseISO, isValid } from 'date-fns'
+import { de, enGB, it, sl } from 'date-fns/locale'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { today } from '@/lib/dates'
+import type { Language } from '@/lib/i18n/languages'
 
 type Props = {
   value: string
@@ -14,7 +16,11 @@ type Props = {
   placeholder?: string
   theme?: 'manager' | 'widget'
   hasError?: boolean
+  /** Month and day names. */
+  language?: Language
 }
+
+const CALENDAR_LOCALES = { sl, en: enGB, it, de }
 
 function getClassNames(theme: 'manager' | 'widget') {
   const rounded = theme === 'widget' ? 'rounded-xl' : 'rounded-md'
@@ -48,6 +54,7 @@ export default function DatePicker({
   placeholder = 'Select date',
   theme = 'manager',
   hasError,
+  language = 'en',
 }: Props) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState({ top: 0, left: 0, width: 0 })
@@ -106,6 +113,7 @@ export default function DatePicker({
         disabled={disabledDays}
         today={parseISO(today())}
         weekStartsOn={1}
+        locale={CALENDAR_LOCALES[language]}
         classNames={getClassNames(theme)}
         components={{
           IconLeft: () => <ChevronLeft size={14} />,

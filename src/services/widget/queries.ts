@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Language } from "@/lib/i18n/languages";
 import type { WidgetRestaurant, WidgetServiceArea, WidgetEvent } from "./types";
 import { today } from "@/lib/dates";
 
@@ -8,7 +9,7 @@ export async function getRestaurantBySlug(
 ): Promise<WidgetRestaurant | null> {
   const { data } = await supabase
     .from("restaurants")
-    .select("id, name, slug, available_languages, default_language, phone, email, address, postal_code, city")
+    .select("id, name, slug, available_languages, phone, email, address, postal_code, city")
     .eq("slug", slug)
     .single();
   return data as WidgetRestaurant | null;
@@ -208,6 +209,7 @@ export async function createBooking(
     allergens: string[];
     status: "pending";
     source: "online";
+    language: Language;
   },
 ): Promise<{ id: string; booking_number: string } | null> {
   const { data } = await supabase

@@ -4,19 +4,21 @@ import { useState, useEffect } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import type { BookingState } from '../BookingWidget'
-import type { WidgetTranslations } from '@/lib/widget-translations'
+import type { BookingTexts } from '@/lib/i18n/booking'
+import type { Language } from '@/lib/i18n/languages'
 import { today } from '@/lib/dates'
 
 type Props = {
   booking: BookingState
+  language: Language
   restaurantId: string
   onChange: (updates: Partial<BookingState>) => void
   onNext: () => void
   onBack: () => void
-  t: WidgetTranslations
+  t: BookingTexts
 }
 
-export default function StepDateTime({ booking, restaurantId, onChange, onNext, onBack, t }: Props) {
+export default function StepDateTime({ booking, language, restaurantId, onChange, onNext, onBack, t }: Props) {
   const [slots, setSlots] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [closed, setClosed] = useState(false)
@@ -33,6 +35,7 @@ export default function StepDateTime({ booking, restaurantId, onChange, onNext, 
       const res = await fetch(
         `/api/widget/slots?date=${date}&serviceAreaId=${booking.serviceAreaId}&restaurantId=${restaurantId}&partySize=${booking.partySize}`
       )
+      if (!res.ok) throw new Error(`slots ${res.status}`)
       const json = await res.json()
       if (json.closed) {
         setClosed(true)
@@ -40,7 +43,7 @@ export default function StepDateTime({ booking, restaurantId, onChange, onNext, 
         setSlots(json.slots ?? [])
       }
     } catch {
-      setError('Failed to load slots. Please try again.')
+      setError(t.error_slots)
     }
     setLoading(false)
   }
@@ -56,14 +59,14 @@ export default function StepDateTime({ booking, restaurantId, onChange, onNext, 
   return (
     <div className="p-6 space-y-5">
       <div className="flex items-center gap-3">
-        <button onClick={onBack} className="text-[#a09880] hover:text-[#1a1a18] transition-colors">
+        <button onClick={onBack} aria-label={t.back} className="text-[#a09880] hover:text-[#1a1a18] transition-colors">
           <ChevronLeft size={18} />
         </button>
         <div>
           <h2 className="text-lg font-semibold text-[#1a1a18]">
             {t.date_title}
           </h2>
-          <p className="text-sm text-[#7a7060]">{t.date_for} {booking.partySize} {t.guests(booking.partySize)}</p>
+          <p className="text-sm text-[#7a7060]">{booking.partySize} {t.guests(booking.partySize)}</p>
         </div>
       </div>
 
@@ -75,6 +78,7 @@ export default function StepDateTime({ booking, restaurantId, onChange, onNext, 
           min={today()}
           placeholder={t.date_select_placeholder}
           theme="widget"
+          language={language}
         />
       </div>
 

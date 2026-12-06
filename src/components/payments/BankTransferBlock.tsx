@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { formatMoney, type Language } from '@/lib/i18n/languages'
+import { VOUCHER_TEXTS } from '@/lib/i18n/vouchers'
 import type { Payee } from '@/lib/payments/bank-transfer'
 import { formatIban } from '@/lib/payments/iban'
 import { formatReference } from '@/lib/payments/upn-qr'
@@ -11,6 +13,7 @@ type Props = {
   purpose: string
   reference: string
   payerName?: string
+  language: Language
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -23,10 +26,11 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** How to pay by bank transfer: details to copy and the UPN QR to scan. */
-export default function BankTransferBlock({ payee, amountCents, purpose, reference, payerName }: Props) {
+export default function BankTransferBlock({ payee, amountCents, purpose, reference, payerName, language }: Props) {
+  const t = VOUCHER_TEXTS[language]
   const amount = amountCents === null
-    ? 'Po dogovoru / To be confirmed'
-    : (amountCents / 100).toLocaleString('sl-SI', { style: 'currency', currency: 'EUR' })
+    ? t.bank_no_amount
+    : formatMoney(amountCents / 100, 'EUR', language)
 
   return (
     <div className="rounded-card border border-line-strong bg-raised p-4 text-left text-ink">
@@ -36,16 +40,16 @@ export default function BankTransferBlock({ payee, amountCents, purpose, referen
             payment={{ payee, amountCents, purpose, reference, payer: { name: payerName } }}
             className="w-full max-w-60 rounded-field"
           />
-          <p className="mt-2 text-ui text-muted">Skenirajte z mobilno banko · Scan with your banking app</p>
+          <p className="mt-2 text-ui text-muted">{t.bank_scan}</p>
         </div>
       )}
       <dl>
-        <Row label="Znesek / Amount"><strong className="font-semibold">{amount}</strong></Row>
-        <Row label="Prejemnik / Payee">{payee.name}<br />{payee.street}, {payee.postalCity}</Row>
+        <Row label={t.bank_amount}><strong className="font-semibold">{amount}</strong></Row>
+        <Row label={t.bank_payee}>{payee.name}<br />{payee.street}, {payee.postalCity}</Row>
         <Row label="IBAN">{formatIban(payee.iban)}</Row>
-        <Row label="Referenca / Reference">{formatReference(reference)}</Row>
-        <Row label="Namen / Purpose">{purpose}</Row>
-        {payee.bankName && <Row label="Banka / Bank">{payee.bankName}</Row>}
+        <Row label={t.bank_reference}>{formatReference(reference)}</Row>
+        <Row label={t.bank_purpose}>{purpose}</Row>
+        {payee.bankName && <Row label={t.bank_name}>{payee.bankName}</Row>}
       </dl>
     </div>
   )

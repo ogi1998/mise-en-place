@@ -1,3 +1,5 @@
+import type { Language } from '@/lib/i18n/languages'
+
 export type VoucherType = 'value' | 'experience_menu' | 'wine_pairing' | 'hotel_addon'
 export type VoucherStatus = 'pending' | 'active' | 'redeemed' | 'expired'
 export type DeliveryType = 'digital' | 'physical' | 'print'
@@ -26,6 +28,8 @@ export type Voucher = {
   recipient_name: string | null
   dedication: string | null
   code: string
+  /** Language of the buyer's messages. */
+  language: Language
   status: VoucherStatus
   issued_at: string | null
   expires_at: string | null

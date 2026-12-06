@@ -1,5 +1,9 @@
 import { Resend } from 'resend'
 import { escapeHtml } from '@/lib/escape-html'
+import { formatDate } from '@/lib/dates'
+import { EMAIL_TEXTS } from '@/lib/i18n/emails'
+import { formatMoney, LOCALES, type Language } from '@/lib/i18n/languages'
+import { VOUCHER_TEXTS } from '@/lib/i18n/vouchers'
 import type { Payee } from '@/lib/payments/bank-transfer'
 import { formatIban } from '@/lib/payments/iban'
 
@@ -12,8 +16,10 @@ export type VoucherOrderConfirmationData = {
   buyerName: string
   restaurantName: string
   code: string
-  typeLabel: string
-  deliveryLabel: string
+  language: Language
+  /** What was bought and how it is delivered, in that language. */
+  item: string
+  delivery: string
   /** null = bank transfer is not set up, so the email promises instructions instead. */
   payee: Payee | null
   reference: string
@@ -22,8 +28,9 @@ export type VoucherOrderConfirmationData = {
 }
 
 export async function sendVoucherOrderConfirmation(data: VoucherOrderConfirmationData) {
-  const { to, buyerName, restaurantName, code, typeLabel, deliveryLabel, payee, reference, currency = 'EUR', amount } = data
-  const sym = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€'
+  const { to, buyerName, restaurantName, code, language, item, delivery, payee, reference, currency = 'EUR', amount } = data
+  const t = EMAIL_TEXTS[language]
+  const bank = VOUCHER_TEXTS[language]
 
   // HTML-safe copies of every value that goes into the HTML body.
   const h = {
@@ -31,61 +38,61 @@ export async function sendVoucherOrderConfirmation(data: VoucherOrderConfirmatio
     buyerName: escapeHtml(buyerName),
     restaurantName: escapeHtml(restaurantName),
     code: escapeHtml(code),
-    typeLabel: escapeHtml(typeLabel),
-    deliveryLabel: escapeHtml(deliveryLabel),
+    item: escapeHtml(item),
+    delivery: escapeHtml(delivery),
     payee: payee ? escapeHtml(`${payee.name}, ${payee.street}, ${payee.postalCity}`) : '',
     iban: payee ? escapeHtml(formatIban(payee.iban)) : '',
     reference: escapeHtml(reference),
-    amount: amount ? escapeHtml(`${sym}${amount.toFixed(2)}`) : '',
+    amount: amount ? escapeHtml(formatMoney(amount, currency, language)) : '',
   }
 
   const bankSection = payee ? `
     <div style="background:#faf9f6;border:1px solid #e8e4dc;border-radius:8px;padding:20px;margin:24px 0;">
-      <p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:#7a7060;margin:0 0 12px 0;">Bank Transfer Details</p>
+      <p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:#7a7060;margin:0 0 12px 0;">${t.bank_title}</p>
       <table style="width:100%;border-collapse:collapse;">
-        ${h.amount ? `<tr><td style="padding:4px 0;color:#7a7060;font-size:13px;width:130px;">Amount</td><td style="padding:4px 0;font-size:13px;font-weight:600;">${h.amount}</td></tr>` : ''}
-        <tr><td style="padding:4px 0;color:#7a7060;font-size:13px;">Payee</td><td style="padding:4px 0;font-size:13px;font-weight:500;">${h.payee}</td></tr>
+        ${h.amount ? `<tr><td style="padding:4px 0;color:#7a7060;font-size:13px;width:130px;">${bank.bank_amount}</td><td style="padding:4px 0;font-size:13px;font-weight:600;">${h.amount}</td></tr>` : ''}
+        <tr><td style="padding:4px 0;color:#7a7060;font-size:13px;">${bank.bank_payee}</td><td style="padding:4px 0;font-size:13px;font-weight:500;">${h.payee}</td></tr>
         <tr><td style="padding:4px 0;color:#7a7060;font-size:13px;">IBAN</td><td style="padding:4px 0;font-size:13px;font-family:monospace;">${h.iban}</td></tr>
-        <tr><td style="padding:4px 0;color:#7a7060;font-size:13px;">Reference</td><td style="padding:4px 0;font-size:13px;font-family:monospace;font-weight:600;">${h.reference}</td></tr>
+        <tr><td style="padding:4px 0;color:#7a7060;font-size:13px;">${bank.bank_reference}</td><td style="padding:4px 0;font-size:13px;font-family:monospace;font-weight:600;">${h.reference}</td></tr>
       </table>
-      <p style="color:#a09880;font-size:11px;margin:12px 0 0 0;">Your voucher will be activated once payment is confirmed.</p>
+      <p style="color:#a09880;font-size:11px;margin:12px 0 0 0;">${t.bank_after}</p>
     </div>
   ` : `
     <div style="background:#fff8e8;border:1px solid #f0d88a;border-radius:8px;padding:16px;margin:24px 0;">
-      <p style="color:#7a5c00;font-size:13px;margin:0;">We will contact you at <strong>${h.to}</strong> with payment instructions shortly.</p>
+      <p style="color:#7a5c00;font-size:13px;margin:0;">${t.bank_later(`<strong>${h.to}</strong>`)}</p>
     </div>
   `
 
   await resend.emails.send({
     from: process.env.RESEND_FROM_EMAIL!,
     to,
-    subject: `Gift voucher order received — ${restaurantName}`,
+    subject: t.order_subject(restaurantName),
     html: `
       <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#1a1a18;">
         <div style="background:#1a1a18;padding:28px 32px;text-align:center;border-radius:12px 12px 0 0;">
-          <p style="color:#c9a96e;font-size:10px;letter-spacing:0.3em;text-transform:uppercase;margin:0 0 6px 0;">Gift Voucher</p>
-          <p style="color:#f5f0e8;font-size:20px;font-weight:normal;margin:0;">Order Received</p>
+          <p style="color:#c9a96e;font-size:10px;letter-spacing:0.3em;text-transform:uppercase;margin:0 0 6px 0;">${t.voucher}</p>
+          <p style="color:#f5f0e8;font-size:20px;font-weight:normal;margin:0;">${t.order_title}</p>
         </div>
         <div style="background:white;padding:28px 32px;border-radius:0 0 12px 12px;border:1px solid #e8e4dc;border-top:none;">
-          <p style="font-size:15px;margin:0 0 4px 0;">Hi ${h.buyerName},</p>
-          <p style="color:#7a7060;font-size:13px;margin:0 0 24px 0;">Your gift voucher order at <strong>${h.restaurantName}</strong> has been received.</p>
+          <p style="font-size:15px;margin:0 0 4px 0;">${t.hello(h.buyerName)}</p>
+          <p style="color:#7a7060;font-size:13px;margin:0 0 24px 0;">${t.order_intro}</p>
           <div style="background:#1a1a18;border-radius:10px;padding:20px;text-align:center;margin:0 0 24px 0;">
-            <p style="color:#c9a96e;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;margin:0 0 8px 0;">Voucher Code</p>
+            <p style="color:#c9a96e;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;margin:0 0 8px 0;">${t.voucher_number}</p>
             <p style="color:#c9a96e;font-size:26px;font-weight:bold;font-family:monospace;margin:0;">${h.code}</p>
           </div>
           <table style="width:100%;border-collapse:collapse;margin:0 0 0 0;">
             <tr>
-              <td style="padding:8px 0;color:#7a7060;font-size:13px;width:100px;border-bottom:1px solid #e8e4dc;">Type</td>
-              <td style="padding:8px 0;font-weight:500;font-size:13px;border-bottom:1px solid #e8e4dc;">${h.typeLabel}</td>
+              <td style="padding:8px 0;color:#7a7060;font-size:13px;width:100px;border-bottom:1px solid #e8e4dc;">${t.order_item}</td>
+              <td style="padding:8px 0;font-weight:500;font-size:13px;border-bottom:1px solid #e8e4dc;">${h.item}</td>
             </tr>
             <tr>
-              <td style="padding:8px 0;color:#7a7060;font-size:13px;">Delivery</td>
-              <td style="padding:8px 0;font-weight:500;font-size:13px;">${h.deliveryLabel}</td>
+              <td style="padding:8px 0;color:#7a7060;font-size:13px;">${t.order_delivery}</td>
+              <td style="padding:8px 0;font-weight:500;font-size:13px;">${h.delivery}</td>
             </tr>
           </table>
           ${bankSection}
           <hr style="border:none;border-top:1px solid #e8e4dc;margin:24px 0;" />
-          <p style="color:#a09880;font-size:12px;margin:0;">Questions? Contact ${h.restaurantName} directly.</p>
+          <p style="color:#a09880;font-size:12px;margin:0;">${t.questions}<br>${h.restaurantName}</p>
         </div>
       </div>
     `,
@@ -100,7 +107,8 @@ export type VoucherActivationData = {
   recipientName?: string | null
   restaurantName: string
   code: string
-  typeLabel: string
+  language: Language
+  item: string
   expiresAt: string
   dedication?: string | null
   deliveryType: 'digital' | 'print' | 'physical'
@@ -108,7 +116,8 @@ export type VoucherActivationData = {
 }
 
 export async function sendVoucherActivation(data: VoucherActivationData) {
-  const { to, buyerName, recipientName, restaurantName, code, typeLabel, expiresAt, dedication, deliveryType, deliveryAddress } = data
+  const { to, buyerName, recipientName, restaurantName, code, language, item, expiresAt, dedication, deliveryType, deliveryAddress } = data
+  const t = EMAIL_TEXTS[language]
   const displayName = recipientName && recipientName !== buyerName ? recipientName : buyerName
 
   // HTML-safe copies of every value that goes into the HTML body.
@@ -117,7 +126,7 @@ export async function sendVoucherActivation(data: VoucherActivationData) {
     buyerName: escapeHtml(buyerName),
     restaurantName: escapeHtml(restaurantName),
     code: escapeHtml(code),
-    typeLabel: escapeHtml(typeLabel),
+    item: escapeHtml(item),
     expiresAt: escapeHtml(expiresAt),
     dedication: escapeHtml(dedication),
   }
@@ -137,24 +146,24 @@ export async function sendVoucherActivation(data: VoucherActivationData) {
     const addrLine = deliveryAddress
       ? [deliveryAddress.street, deliveryAddress.city, deliveryAddress.postal_code, deliveryAddress.country].filter(Boolean).join(', ')
       : null
-    subject = `Your gift voucher is on its way — ${restaurantName}`
-    bodyText = `Your physical gift voucher is being prepared and will be mailed to you${addrLine ? ':' : '.'}`
+    subject = t.post_subject(restaurantName)
+    bodyText = t.post_body
     if (addrLine) {
       extraSection = `<p style="color:#1a1a18;font-size:13px;font-weight:500;margin:4px 0 16px 0;">${escapeHtml(addrLine)}</p>`
     }
   } else if (deliveryType === 'print') {
-    subject = `Your gift voucher is ready to print — ${restaurantName}`
-    bodyText = `Your gift voucher is ready! Print this email or save it as a PDF to use at ${h.restaurantName}.`
+    subject = t.print_subject(restaurantName)
+    bodyText = t.print_body
     extraSection = `
       <div style="background:#faf9f6;border:1px solid #e8e4dc;border-radius:6px;padding:12px 16px;margin:16px 0 0 0;">
         <p style="color:#7a7060;font-size:12px;margin:0;">
-          <strong>To print:</strong> File → Print (or Ctrl+P / ⌘+P) · To save as PDF, select "Save as PDF" as the printer.
+          ${t.print_how}
         </p>
       </div>
     `
   } else {
-    subject = `Your gift voucher is ready — ${restaurantName}`
-    bodyText = `Your gift voucher at <strong>${h.restaurantName}</strong> is ready to use. Present the code above when visiting us.`
+    subject = t.ready_subject(restaurantName)
+    bodyText = t.ready_body
   }
 
   await resend.emails.send({
@@ -164,94 +173,83 @@ export async function sendVoucherActivation(data: VoucherActivationData) {
     html: `
       <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#1a1a18;">
         <div style="background:#1a1a18;padding:36px 32px;text-align:center;border-radius:12px 12px 0 0;">
-          <p style="color:#c9a96e;font-size:10px;letter-spacing:0.3em;text-transform:uppercase;margin:0 0 6px 0;">Gift Voucher</p>
+          <p style="color:#c9a96e;font-size:10px;letter-spacing:0.3em;text-transform:uppercase;margin:0 0 6px 0;">${t.voucher}</p>
           <p style="color:#f5f0e8;font-size:20px;font-weight:normal;margin:0 0 24px 0;">${h.restaurantName}</p>
           <div style="border:1px solid #c9a96e;border-radius:8px;padding:16px 32px;margin:0 auto 20px auto;max-width:260px;">
-            <p style="color:#a09880;font-size:9px;letter-spacing:0.2em;text-transform:uppercase;margin:0 0 6px 0;">Voucher Code</p>
+            <p style="color:#a09880;font-size:9px;letter-spacing:0.2em;text-transform:uppercase;margin:0 0 6px 0;">${t.voucher_number}</p>
             <p style="color:#c9a96e;font-size:26px;font-family:monospace;font-weight:bold;margin:0;letter-spacing:0.05em;">${h.code}</p>
           </div>
-          <p style="color:#f5f0e8;font-size:14px;margin:0 0 6px 0;">${h.typeLabel}</p>
-          <p style="color:#7a7060;font-size:12px;margin:0;">Valid until ${h.expiresAt}</p>
+          <p style="color:#f5f0e8;font-size:14px;margin:0 0 6px 0;">${h.item}</p>
+          <p style="color:#7a7060;font-size:12px;margin:0;">${t.valid_until(h.expiresAt)}</p>
           ${dedicationSection}
         </div>
         <div style="background:white;padding:28px 32px;border-radius:0 0 12px 12px;border:1px solid #e8e4dc;border-top:none;">
-          <p style="font-size:15px;margin:0 0 8px 0;">Hi ${h.displayName},</p>
+          <p style="font-size:15px;margin:0 0 8px 0;">${t.hello(h.displayName)}</p>
           <p style="color:#7a7060;font-size:13px;margin:0 0 0 0;">${bodyText}</p>
           ${extraSection}
-          <p style="color:#a09880;font-size:12px;margin:20px 0 0 0;">We look forward to welcoming you!</p>
+          <p style="color:#a09880;font-size:12px;margin:20px 0 0 0;">${t.welcome}</p>
         </div>
       </div>
     `,
   })
 }
 
-export type BookingConfirmationData = {
+// ─── Booking request received ─────────────────────────────────────────────────
+
+export type BookingReceivedData = {
   to: string
+  language: Language
   firstName: string
   restaurantName: string
+  /** 'YYYY-MM-DD' */
   date: string
   slot: string
   partySize: number
-  bookingNumber: string
+  bookingNumber: string | number
 }
 
-export async function sendBookingConfirmation(data: BookingConfirmationData) {
-  const { to, firstName, restaurantName, date, slot, partySize, bookingNumber } = data
+/** Sent right after an online booking. The restaurant has not confirmed anything yet, so neither does this. */
+export async function sendBookingReceived(data: BookingReceivedData) {
+  const { to, language, firstName, restaurantName, date, slot, partySize, bookingNumber } = data
+  const t = EMAIL_TEXTS[language]
 
-  // HTML-safe copies for the HTML body (the plain-text `text` version needs no escaping).
-  const h = {
-    firstName: escapeHtml(firstName),
-    restaurantName: escapeHtml(restaurantName),
-    date: escapeHtml(date),
-    slot: escapeHtml(slot),
-    partySize: escapeHtml(partySize),
-    bookingNumber: escapeHtml(bookingNumber),
-  }
+  const rows = [
+    [t.date, formatDate(date, LOCALES[language], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })],
+    [t.time, slot],
+    [t.guests, String(partySize)],
+    [t.reference, `#${bookingNumber}`],
+  ]
 
   await resend.emails.send({
     from: process.env.RESEND_FROM_EMAIL!,
     to,
-    subject: `Booking confirmed — ${restaurantName}`,
+    subject: t.booking_subject(restaurantName),
     text: [
-      `Hi ${firstName},`,
-      ``,
-      `Your booking at ${restaurantName} is confirmed.`,
-      ``,
-      `  Date:    ${date}`,
-      `  Time:    ${slot}`,
-      `  Guests:  ${partySize}`,
-      `  Ref:     #${bookingNumber}`,
-      ``,
-      `See you soon!`,
-      `${restaurantName}`,
+      t.hello(firstName),
+      '',
+      t.booking_intro,
+      '',
+      ...rows.map(([label, value]) => `${label}: ${value}`),
+      '',
+      t.booking_not_confirmed,
+      '',
+      restaurantName,
     ].join('\n'),
     html: `
       <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; color: #1a1a18;">
-        <h2 style="font-size: 20px; margin-bottom: 4px;">Booking confirmed</h2>
-        <p style="color: #7a7060; margin-top: 0;">${h.restaurantName}</p>
+        <h2 style="font-size: 20px; margin-bottom: 4px;">${t.booking_title}</h2>
+        <p style="color: #7a7060; margin-top: 0;">${escapeHtml(restaurantName)}</p>
         <hr style="border: none; border-top: 1px solid #e8e4dc; margin: 24px 0;" />
-        <p>Hi ${h.firstName},</p>
-        <p>Your reservation is confirmed. Here are the details:</p>
+        <p>${t.hello(escapeHtml(firstName))}</p>
+        <p>${t.booking_intro}</p>
         <table style="width: 100%; border-collapse: collapse; margin: 24px 0;">
-          <tr>
-            <td style="padding: 8px 0; color: #7a7060; width: 80px;">Date</td>
-            <td style="padding: 8px 0; font-weight: 500;">${h.date}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px 0; color: #7a7060;">Time</td>
-            <td style="padding: 8px 0; font-weight: 500;">${h.slot}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px 0; color: #7a7060;">Guests</td>
-            <td style="padding: 8px 0; font-weight: 500;">${h.partySize}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px 0; color: #7a7060;">Ref</td>
-            <td style="padding: 8px 0; font-weight: 500;">#${h.bookingNumber}</td>
-          </tr>
+          ${rows.map(([label, value]) => `<tr>
+            <td style="padding: 8px 16px 8px 0; color: #7a7060; white-space: nowrap;">${label}</td>
+            <td style="padding: 8px 0; font-weight: 500; width: 100%;">${escapeHtml(value)}</td>
+          </tr>`).join('')}
         </table>
         <hr style="border: none; border-top: 1px solid #e8e4dc; margin: 24px 0;" />
-        <p style="color: #7a7060; font-size: 14px;">See you soon!</p>
+        <p style="color: #7a7060; font-size: 14px;">${t.booking_not_confirmed}</p>
       </div>
     `,
   })

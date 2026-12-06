@@ -1,45 +1,35 @@
-import { createSupabaseServerClient } from '@/lib/supabase-server'
 import { notFound } from 'next/navigation'
-import GuestShell from '@/components/guest/GuestShell'
-import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import VoucherOrderShell from '@/components/vouchers/VoucherOrderShell'
+import { getGuestLanguage, type LanguageSearchParams } from '@/lib/guest-language'
+import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
+import { createSupabaseServerClient } from '@/lib/supabase-server'
 
-type Props = { params: Promise<{ slug: string }> }
+type Props = { params: Promise<{ slug: string }>; searchParams: LanguageSearchParams }
 
-export default async function VoucherOrderPage({ params }: Props) {
+export default async function VoucherOrderPage({ params, searchParams }: Props) {
   const { slug } = await params
   const supabase = await createSupabaseServerClient()
 
   const { data: restaurant } = await supabase
     .from('restaurants')
-    .select(`id, name, currency, vouchers_enabled, phone, email, ${BUSINESS_COLUMNS}` as const)
+    .select(`id, name, currency, vouchers_enabled, available_languages, phone, email, ${BUSINESS_COLUMNS}` as const)
     .eq('slug', slug)
     .single()
 
   if (!restaurant) notFound()
 
-  const r = restaurant
-
-  if (!r.vouchers_enabled) {
-    return (
-      <GuestShell restaurant={r}>
-        <div className="m-auto max-w-sm text-center">
-          <h1 className="mb-4 text-page font-semibold">Gift Vouchers</h1>
-          <p className="text-title text-muted">Online voucher ordering is not available at this time.</p>
-          <p className="mt-1 text-title text-quiet">Please contact the restaurant directly.</p>
-        </div>
-      </GuestShell>
-    )
-  }
+  const { language, languages } = await getGuestLanguage(restaurant.available_languages, searchParams)
+  const { name, phone, email, address, postal_code, city } = restaurant
 
   return (
-    <GuestShell restaurant={r}>
-      <VoucherOrderShell
-        restaurantId={r.id}
-        restaurantName={r.name}
-        currency={r.currency ?? 'EUR'}
-        payee={getPayee(r)}
-      />
-    </GuestShell>
+    <VoucherOrderShell
+      restaurantId={restaurant.id}
+      restaurant={{ name, phone, email, address, postal_code, city }}
+      enabled={restaurant.vouchers_enabled}
+      currency={restaurant.currency ?? 'EUR'}
+      payee={getPayee(restaurant)}
+      languages={languages}
+      initialLanguage={language}
+    />
   )
 }

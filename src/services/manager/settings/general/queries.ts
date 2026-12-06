@@ -7,7 +7,7 @@ export async function getGeneralSettings(
 ): Promise<{ data: GeneralSettings | null; error: string | null }> {
   const { data, error } = await supabase
     .from('restaurants')
-    .select('time_format, week_start, hide_closed_days, available_languages, default_language, timezone, currency, vouchers_enabled, business_name, address, postal_code, city, email, phone, vat_id, bank_name, bank_iban, upn_purpose_code')
+    .select('time_format, week_start, hide_closed_days, available_languages, timezone, currency, vouchers_enabled, business_name, address, postal_code, city, email, phone, vat_id, bank_name, bank_iban, upn_purpose_code')
     .eq('id', restaurantId)
     .single()
 

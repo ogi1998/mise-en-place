@@ -1,18 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getApiManager } from '@/lib/manager-api'
+import { LOCALES, toLanguage } from '@/lib/i18n/languages'
+import { voucherItem } from '@/lib/i18n/vouchers'
+import type { VoucherType } from '@/services/manager/vouchers/types'
 import { sendVoucherActivation, type VoucherActivationData } from '@/lib/resend'
 import { addMonths, dateOf, dayEnd, formatDate } from '@/lib/dates'
-
-function formatTypeLabel(v: { type: string; amount?: number | null; courses?: number | null; hotel_addon?: boolean; wine_guests?: number | null }, currency: string): string {
-  const sym = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€'
-  switch (v.type) {
-    case 'value': return `Value Voucher — ${sym}${v.amount?.toFixed(2) ?? '?'}`
-    case 'experience_menu': return `${v.courses ?? '?'}-course tasting menu${v.hotel_addon ? ' + hotel' : ''}`
-    case 'wine_pairing': return `Wine pairing${v.wine_guests ? ` for ${v.wine_guests} guests` : ''}`
-    case 'hotel_addon': return 'Hotel accommodation'
-    default: return v.type
-  }
-}
 
 export async function POST(req: NextRequest) {
   const manager = await getApiManager('vouchers')
@@ -35,7 +27,7 @@ export async function POST(req: NextRequest) {
     })
     .eq('id', id)
     .eq('restaurant_id', restaurantId)
-    .select('id, restaurant_id, type, amount, courses, hotel_addon, wine_guests, code, buyer_name, buyer_email, recipient_name, dedication, delivery_type, delivery_address, status, issued_at, expires_at')
+    .select('id, restaurant_id, type, amount, courses, hotel_addon, wine_guests, code, buyer_name, buyer_email, recipient_name, dedication, language, delivery_type, delivery_address, status, issued_at, expires_at')
     .single()
 
   if (error || !voucher) {
@@ -49,14 +41,16 @@ export async function POST(req: NextRequest) {
     .single()
 
   try {
+    const language = toLanguage(voucher.language)
     await sendVoucherActivation({
+      language,
       to: voucher.buyer_email,
       buyerName: voucher.buyer_name,
       recipientName: voucher.recipient_name,
       restaurantName: restaurant?.name ?? '',
       code: voucher.code,
-      typeLabel: formatTypeLabel(voucher, restaurant?.currency ?? 'EUR'),
-      expiresAt: formatDate(voucher.expires_at!, 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+      item: voucherItem({ ...voucher, type: voucher.type as VoucherType, hotel_addon: voucher.hotel_addon ?? false }, restaurant?.currency ?? 'EUR', language),
+      expiresAt: formatDate(voucher.expires_at!, LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric' }),
       dedication: voucher.dedication,
       deliveryType: (voucher.delivery_type ?? 'digital') as VoucherActivationData['deliveryType'],
       deliveryAddress: (voucher.delivery_address ?? null) as VoucherActivationData['deliveryAddress'],
