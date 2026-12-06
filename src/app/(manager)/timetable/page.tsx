@@ -1,4 +1,4 @@
-import { requireRestaurant } from '@/lib/require-restaurant';
+import { requireModule } from '@/lib/require-module';
 import {
   getTimetableAreas,
   getTimetableBookings,
@@ -12,7 +12,7 @@ import { FALLBACK_SCHEDULE } from '@/services/manager/timetable/types';
 type Props = { searchParams: Promise<{ date?: string }> }
 
 export default async function TimetablePage({ searchParams }: Props) {
-  const { supabase, restaurantId } = await requireRestaurant();
+  const { supabase, restaurantId } = await requireModule('timetable');
   const { date: dateParam } = await searchParams
   const todayDate = new Date().toISOString().split('T')[0]
   const initialDate = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : todayDate

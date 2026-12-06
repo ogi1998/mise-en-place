@@ -1,6 +1,6 @@
 import { Pencil, Trash2, Check, X } from 'lucide-react'
 import type { Table } from '@/services/manager/settings/tables/types'
-import Toggle from '@/components/manager/ui/Toggle'
+import Toggle from '@/components/ui/Toggle'
 
 type Props = {
   table: Table

@@ -122,7 +122,7 @@ export default function StepLookup({ booking, onChange, onNext, onBack, t }: Pro
           <ChevronLeft size={18} />
         </button>
         <div>
-          <h2 className="text-lg font-semibold text-[#1a1a18]" style={{ fontFamily: 'Playfair Display, serif' }}>
+          <h2 className="text-lg font-semibold text-[#1a1a18]">
             {t.lookup_title}
           </h2>
           <p className="text-sm text-[#7a7060]">{summaryLine}</p>

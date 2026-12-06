@@ -462,12 +462,9 @@ function ConfirmationStep({
   const hasBankDetails = !!bankIban && !!bankAccountHolder
 
   return (
-    <div className="min-h-screen bg-[#faf9f6] flex flex-col items-center justify-start py-12 px-4">
+    <div className="flex flex-col items-center">
       <div className="w-full max-w-md space-y-6">
-        <div className="text-center">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#7a7060] mb-2">{restaurantName}</p>
-          <h1 className="font-serif text-3xl font-normal text-[#1a1a18]">Gift Vouchers</h1>
-        </div>
+        <h1 className="text-center text-page font-semibold">Gift Vouchers</h1>
 
         <div className="bg-white rounded-2xl border border-[#e8e4dc] p-8 text-center space-y-5">
           <div className="w-14 h-14 rounded-full bg-green-50 flex items-center justify-center mx-auto">
@@ -660,13 +657,9 @@ export default function VoucherOrderShell({ restaurantId, restaurantName, curren
   }
 
   return (
-    <div className="min-h-screen bg-[#faf9f6] flex flex-col items-center justify-start py-12 px-4">
+    <div className="flex flex-col items-center">
       <div className="w-full max-w-md">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#7a7060] mb-2">{restaurantName}</p>
-          <h1 className="font-serif text-3xl font-normal text-[#1a1a18]">Gift Vouchers</h1>
-        </div>
+        <h1 className="mb-6 text-center text-page font-semibold">Gift Vouchers</h1>
 
         {/* Step progress */}
         <div className="flex items-center mb-6">

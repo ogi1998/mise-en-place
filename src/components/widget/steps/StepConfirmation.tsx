@@ -21,7 +21,7 @@ export default function StepConfirmation({ booking, restaurantName, t }: Props) 
       </div>
 
       <div>
-        <h2 className="text-lg font-semibold text-[#1a1a18]" style={{ fontFamily: 'Playfair Display, serif' }}>
+        <h2 className="text-lg font-semibold text-[#1a1a18]">
           {t.confirm_title}
         </h2>
         <p className="text-sm text-[#7a7060] mt-1">

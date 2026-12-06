@@ -1,9 +1,9 @@
-import { requireRestaurant } from '@/lib/require-restaurant'
+import { requireModule } from '@/lib/require-module'
 import { getVouchers } from '@/services/manager/vouchers/queries'
 import VouchersShell from '@/components/manager/vouchers/VouchersShell'
 
 export default async function VouchersPage() {
-  const { supabase, restaurantId } = await requireRestaurant()
+  const { supabase, restaurantId } = await requireModule('vouchers')
   const [vouchers, { data: restaurant }] = await Promise.all([
     getVouchers(supabase, restaurantId),
     supabase

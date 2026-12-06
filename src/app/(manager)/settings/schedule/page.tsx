@@ -1,10 +1,10 @@
-import { requireRestaurant } from '@/lib/require-restaurant'
+import { requireModule } from '@/lib/require-module'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
 import WeeklyScheduleShell from '@/components/manager/settings/WeeklyScheduleShell'
 import type { WeeklySchedule } from '@/services/manager/settings/weekly-schedule/types'
 
 export default async function WeeklySchedulePage() {
-  const { restaurantId } = await requireRestaurant()
+  const { restaurantId } = await requireModule('schedule')
   const supabase = await createSupabaseServerClient()
 
   const { data: areas } = await supabase

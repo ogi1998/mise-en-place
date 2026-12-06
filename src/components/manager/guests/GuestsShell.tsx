@@ -40,7 +40,7 @@ export default function GuestsShell({ initialGuests, restaurantId, currency }: P
       <div className="flex items-center justify-between border-b border-black/6 bg-white px-6 py-4">
         <div>
           <h1 className="text-[15px] font-semibold text-[#1a1a18]"
-            style={{ fontFamily: 'Playfair Display, serif' }}>
+           >
             Guests
           </h1>
           <p className="text-[12px] text-black/40 mt-0.5">{guests.length} total</p>

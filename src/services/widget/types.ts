@@ -11,6 +11,10 @@ export type WidgetRestaurant = {
   slug: string
   available_languages: string[] | null
   default_language: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+  city: string | null
 }
 
 export type WidgetServiceArea = {

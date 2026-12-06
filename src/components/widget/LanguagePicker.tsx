@@ -1,7 +1,18 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import Image from 'next/image'
 import { LANGUAGE_META } from '@/lib/widget-translations'
+
+// Image files, because Windows has no flag emoji. The other old languages are removed in #46.
+const FLAG_FILES = ['sl', 'en', 'it', 'de']
+
+function Flag({ lang }: { lang: string }) {
+  if (!FLAG_FILES.includes(lang)) return <span aria-hidden>{LANGUAGE_META[lang]?.flag}</span>
+  return (
+    <Image src={`/icons/flags/${lang}.svg`} alt="" width={20} height={15} className="h-[15px] w-5 rounded-[3px] object-cover ring-1 ring-line" />
+  )
+}
 
 type Props = {
   lang: string
@@ -31,9 +42,11 @@ export default function LanguagePicker({ lang, availableLanguages, onChange }: P
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
-        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm text-[#5a5545] hover:bg-[#f0ede6] transition-colors"
+        aria-label={current.label}
+        aria-expanded={open}
+        className="flex h-11 cursor-pointer items-center gap-2 rounded-control bg-control px-3 text-ui text-ink transition-colors hover:bg-selected"
       >
-        <span>{current.flag}</span>
+        <Flag lang={lang} />
         <span className="font-medium uppercase text-xs tracking-wide">{lang}</span>
         <svg width="10" height="10" viewBox="0 0 10 10" className={`transition-transform ${open ? 'rotate-180' : ''}`} fill="none">
           <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -41,7 +54,7 @@ export default function LanguagePicker({ lang, availableLanguages, onChange }: P
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1 w-44 bg-white border border-[#e8e4dc] rounded-xl shadow-md z-50 overflow-hidden">
+        <div className="absolute right-0 mt-1 w-44 rounded-control border border-line bg-panel shadow-xl z-50 overflow-hidden">
           {availableLanguages.map(code => {
             const meta = LANGUAGE_META[code]
             if (!meta) return null
@@ -50,13 +63,13 @@ export default function LanguagePicker({ lang, availableLanguages, onChange }: P
                 key={code}
                 type="button"
                 onClick={() => { onChange(code); setOpen(false) }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-sm transition-colors ${
+                className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-3 text-title transition-colors ${
                   code === lang
-                    ? 'bg-[#f7f5f2] text-[#1a1a18] font-medium'
-                    : 'text-[#5a5545] hover:bg-[#f7f5f2]'
+                    ? 'bg-selected font-medium text-ink'
+                    : 'text-muted hover:bg-hover'
                 }`}
               >
-                <span className="text-base">{meta.flag}</span>
+                <Flag lang={code} />
                 <span>{meta.label}</span>
               </button>
             )

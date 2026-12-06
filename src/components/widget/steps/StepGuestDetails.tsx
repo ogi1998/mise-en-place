@@ -127,7 +127,7 @@ export default function StepGuestDetails({ booking, restaurantId, onChange, onNe
           <ChevronLeft size={18} />
         </button>
         <div>
-          <h2 className="text-lg font-semibold text-[#1a1a18]" style={{ fontFamily: 'Playfair Display, serif' }}>
+          <h2 className="text-lg font-semibold text-[#1a1a18]">
             {t.details_title}
           </h2>
           <p className="text-sm text-[#7a7060]">

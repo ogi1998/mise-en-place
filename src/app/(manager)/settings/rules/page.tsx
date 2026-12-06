@@ -1,10 +1,10 @@
-import { requireRestaurant } from '@/lib/require-restaurant'
+import { requireModule } from '@/lib/require-module'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
 import RulesShell from '@/components/manager/settings/RulesShell'
 import type { BookingRules } from '@/services/manager/settings/rules/types'
 
 export default async function RulesPage() {
-  const { restaurantId } = await requireRestaurant()
+  const { restaurantId } = await requireModule('rules')
   const supabase = await createSupabaseServerClient()
 
   const { data: areas } = await supabase

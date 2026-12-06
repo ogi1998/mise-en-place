@@ -1,10 +1,10 @@
-import { requireRestaurant } from '@/lib/require-restaurant'
+import { requireModule } from '@/lib/require-module'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
 import SpecialDaysShell from '@/components/manager/settings/SpecialDaysShell'
 import type { SpecialDay } from '@/services/manager/settings/special-days/types'
 
 export default async function SpecialDaysPage() {
-  const { restaurantId } = await requireRestaurant()
+  const { restaurantId } = await requireModule('special_days')
   const supabase = await createSupabaseServerClient()
 
   const [{ data: days }, { data: areas }] = await Promise.all([

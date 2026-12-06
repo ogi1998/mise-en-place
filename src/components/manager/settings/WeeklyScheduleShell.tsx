@@ -38,7 +38,7 @@ export default function WeeklyScheduleShell({ areas, initialAreaId, initialSched
   return (
     <div className="p-6 max-w-2xl">
       <div className="mb-6">
-        <h1 className="text-xl font-semibold text-[#1a1a18]" style={{ fontFamily: 'Playfair Display, serif' }}>
+        <h1 className="text-xl font-semibold text-[#1a1a18]">
           Weekly Schedule
         </h1>
         <p className="text-sm text-[#7a7060] mt-1">Configure opening hours per service area.</p>

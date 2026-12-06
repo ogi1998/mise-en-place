@@ -22,7 +22,7 @@ export default async function WidgetPage({ params }: Props) {
   return (
     <BookingWidgetLoader
       restaurantId={restaurant.id}
-      restaurantName={restaurant.name}
+      restaurant={restaurant}
       serviceAreas={serviceAreas}
       events={events}
       availableLanguages={restaurant.available_languages ?? ['en']}

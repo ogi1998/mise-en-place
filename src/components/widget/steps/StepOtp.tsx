@@ -88,7 +88,6 @@ export default function StepOtp({ booking, restaurantId, onChange, onNext, onBac
         <div>
           <h2
             className="text-lg font-semibold text-[#1a1a18]"
-            style={{ fontFamily: 'Playfair Display, serif' }}
           >
             {t.otp_title}
           </h2>

@@ -3,7 +3,7 @@
 import type { UseFormReturn } from 'react-hook-form'
 import type { RulesFormData } from '@/schemas/manager/settings/rules'
 import { REMINDER_OPTIONS } from '@/services/manager/settings/rules/utils'
-import Toggle from '@/components/manager/ui/Toggle'
+import Toggle from '@/components/ui/Toggle'
 
 type Props = {
   form: UseFormReturn<RulesFormData>
