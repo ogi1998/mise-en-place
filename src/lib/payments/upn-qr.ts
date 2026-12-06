@@ -8,7 +8,7 @@ import type { Payee } from './bank-transfer'
  */
 export type UpnPayment = {
   payee: Payee
-  /** In cents, so there is no rounding. 0 leaves the amount open: the payer types it (used for the test QR in Settings). */
+  /** In cents, so there is no rounding. 0 leaves the amount open: the payer types it. */
   amountCents: number
   /** Shown on the bank statement; cut to 42 characters. */
   purpose: string

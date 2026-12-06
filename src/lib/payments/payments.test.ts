@@ -2,6 +2,7 @@ import jsQR from 'jsqr'
 import { describe, expect, it } from 'vitest'
 import { getPayee, missingForBankTransfer, type BusinessDetails, type Payee } from './bank-transfer'
 import { formatIban, isValidIban } from './iban'
+import { qrSize } from './qr-image'
 import { formatReference, si00Reference, upnQrModules, upnQrText, type UpnPayment } from './upn-qr'
 
 const BUSINESS: BusinessDetails = {
@@ -162,5 +163,15 @@ describe('UPN QR', () => {
       payer: { name: long, street: long, postalCity: long },
       dueDate: '2026-12-31',
     })).toHaveLength(77)
+  })
+})
+
+describe('QR size on screen', () => {
+  it.each([1, 1.1, 1.25, 1.5, 1.75, 2, 2.625, 3])('has whole pixels per module at a pixel ratio of %s', (ratio) => {
+    const perModule = (qrSize(85, ratio) * ratio) / 85
+    expect(perModule).toBeCloseTo(Math.round(perModule), 6)
+    expect(perModule).toBeGreaterThanOrEqual(2)
+    expect(qrSize(85, ratio)).toBeGreaterThanOrEqual(150)
+    expect(qrSize(85, ratio)).toBeLessThanOrEqual(235)
   })
 })
