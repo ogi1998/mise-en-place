@@ -1,8 +1,9 @@
 import type { Language } from './languages'
 
-/** Texts of guest emails. For HTML, pass values that are already escaped: these functions only place them. */
+/** Texts of guest emails, as plain text; the layout (src/lib/messages/layout.ts) escapes them. */
 export type EmailTexts = {
-  hello: (name: string) => string
+  /** null = no name we can safely repeat */
+  hello: (name: string | null) => string
 
   booking_subject: (restaurant: string) => string
   booking_title: string
@@ -22,10 +23,10 @@ export type EmailTexts = {
   order_delivery: string
   bank_title: string
   bank_after: string
-  bank_later: (email: string) => string
+  bank_later: string
   questions: string
 
-  valid_until: (date: string) => string
+  valid_until: string
   ready_subject: (restaurant: string) => string
   ready_body: string
   print_subject: (restaurant: string) => string
@@ -37,7 +38,7 @@ export type EmailTexts = {
 }
 
 const sl: EmailTexts = {
-  hello: (name) => `Pozdravljeni, ${name}!`,
+  hello: (name) => (name ? `Pozdravljeni, ${name}!` : 'Pozdravljeni!'),
   booking_subject: (r) => `Prejeli smo vašo rezervacijo – ${r}`,
   booking_title: 'Prejeli smo vašo rezervacijo',
   booking_intro: 'Hvala za rezervacijo. Restavracija jo bo pregledala in se vam oglasila.',
@@ -55,11 +56,11 @@ const sl: EmailTexts = {
   order_delivery: 'Dostava',
   bank_title: 'Podatki za nakazilo',
   bank_after: 'Bon začne veljati, ko prejmemo plačilo.',
-  bank_later: (email) => `Navodila za plačilo vam bomo kmalu poslali na ${email}.`,
+  bank_later: 'Navodila za plačilo vam bomo kmalu poslali po e-pošti.',
   questions: 'Imate vprašanje? Obrnite se na restavracijo.',
-  valid_until: (date) => `Velja do ${date}`,
+  valid_until: 'Velja do',
   ready_subject: (r) => `Vaš darilni bon je pripravljen – ${r}`,
-  ready_body: 'Vaš darilni bon je pripravljen. Ob obisku pokažite zgornjo številko.',
+  ready_body: 'Vaš darilni bon je pripravljen. Ob obisku pokažite številko bona.',
   print_subject: (r) => `Vaš darilni bon je pripravljen za tisk – ${r}`,
   print_body: 'Vaš darilni bon je pripravljen. To sporočilo natisnite ali shranite kot PDF.',
   print_how: 'Tiskanje: izberite Datoteka → Natisni (Ctrl+P ali ⌘+P). Za PDF kot tiskalnik izberite »Shrani kot PDF«.',
@@ -69,7 +70,7 @@ const sl: EmailTexts = {
 }
 
 const en: EmailTexts = {
-  hello: (name) => `Hello ${name},`,
+  hello: (name) => (name ? `Hello ${name},` : 'Hello,'),
   booking_subject: (r) => `We received your booking request – ${r}`,
   booking_title: 'We received your booking request',
   booking_intro: 'Thank you for your request. The restaurant will review it and get back to you.',
@@ -87,11 +88,11 @@ const en: EmailTexts = {
   order_delivery: 'Delivery',
   bank_title: 'Bank transfer details',
   bank_after: 'The voucher becomes valid when we receive the payment.',
-  bank_later: (email) => `We will send the payment instructions to ${email} shortly.`,
+  bank_later: 'We will send you the payment instructions by email shortly.',
   questions: 'Questions? Contact the restaurant.',
-  valid_until: (date) => `Valid until ${date}`,
+  valid_until: 'Valid until',
   ready_subject: (r) => `Your gift voucher is ready – ${r}`,
-  ready_body: 'Your gift voucher is ready. Show the number above when you visit.',
+  ready_body: 'Your gift voucher is ready. Show the voucher number when you visit.',
   print_subject: (r) => `Your gift voucher is ready to print – ${r}`,
   print_body: 'Your gift voucher is ready. Print this email or save it as a PDF.',
   print_how: 'To print: File → Print (Ctrl+P or ⌘+P). For a PDF, choose “Save as PDF” as the printer.',
@@ -101,7 +102,7 @@ const en: EmailTexts = {
 }
 
 const it: EmailTexts = {
-  hello: (name) => `Buongiorno ${name},`,
+  hello: (name) => (name ? `Buongiorno ${name},` : 'Buongiorno,'),
   booking_subject: (r) => `Abbiamo ricevuto la vostra richiesta di prenotazione – ${r}`,
   booking_title: 'Abbiamo ricevuto la vostra richiesta',
   booking_intro: 'Grazie per la richiesta. Il ristorante la esaminerà e vi risponderà.',
@@ -119,11 +120,11 @@ const it: EmailTexts = {
   order_delivery: 'Consegna',
   bank_title: 'Dati per il bonifico',
   bank_after: 'Il buono sarà valido al ricevimento del pagamento.',
-  bank_later: (email) => `Invieremo a breve le istruzioni per il pagamento a ${email}.`,
+  bank_later: 'Vi invieremo a breve le istruzioni per il pagamento via e-mail.',
   questions: 'Avete domande? Contattate il ristorante.',
-  valid_until: (date) => `Valido fino al ${date}`,
+  valid_until: 'Valido fino al',
   ready_subject: (r) => `Il vostro buono regalo è pronto – ${r}`,
-  ready_body: 'Il vostro buono regalo è pronto. Durante la visita mostrate il numero qui sopra.',
+  ready_body: 'Il vostro buono regalo è pronto. Durante la visita mostrate il numero del buono.',
   print_subject: (r) => `Il vostro buono regalo è pronto per la stampa – ${r}`,
   print_body: 'Il vostro buono regalo è pronto. Stampate questa e-mail o salvatela in PDF.',
   print_how: 'Per stampare: File → Stampa (Ctrl+P o ⌘+P). Per il PDF scegliete «Salva come PDF» come stampante.',
@@ -133,7 +134,7 @@ const it: EmailTexts = {
 }
 
 const de: EmailTexts = {
-  hello: (name) => `Guten Tag ${name},`,
+  hello: (name) => (name ? `Guten Tag ${name},` : 'Guten Tag,'),
   booking_subject: (r) => `Wir haben Ihre Reservierungsanfrage erhalten – ${r}`,
   booking_title: 'Wir haben Ihre Anfrage erhalten',
   booking_intro: 'Vielen Dank für Ihre Anfrage. Das Restaurant prüft sie und meldet sich bei Ihnen.',
@@ -151,11 +152,11 @@ const de: EmailTexts = {
   order_delivery: 'Versand',
   bank_title: 'Angaben für die Überweisung',
   bank_after: 'Der Gutschein wird mit dem Zahlungseingang gültig.',
-  bank_later: (email) => `Die Zahlungsangaben senden wir Ihnen in Kürze an ${email}.`,
+  bank_later: 'Die Zahlungsangaben senden wir Ihnen in Kürze per E-Mail.',
   questions: 'Haben Sie Fragen? Wenden Sie sich an das Restaurant.',
-  valid_until: (date) => `Gültig bis ${date}`,
+  valid_until: 'Gültig bis',
   ready_subject: (r) => `Ihr Geschenkgutschein ist fertig – ${r}`,
-  ready_body: 'Ihr Geschenkgutschein ist fertig. Zeigen Sie bei Ihrem Besuch die Nummer oben vor.',
+  ready_body: 'Ihr Geschenkgutschein ist fertig. Zeigen Sie bei Ihrem Besuch die Gutscheinnummer vor.',
   print_subject: (r) => `Ihr Geschenkgutschein ist druckbereit – ${r}`,
   print_body: 'Ihr Geschenkgutschein ist fertig. Drucken Sie diese E-Mail oder speichern Sie sie als PDF.',
   print_how: 'Drucken: Datei → Drucken (Strg+P oder ⌘+P). Für ein PDF wählen Sie „Als PDF speichern“ als Drucker.',

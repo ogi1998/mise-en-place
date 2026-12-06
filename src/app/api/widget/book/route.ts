@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase-admin";
 import { getWidgetUser } from "@/lib/widget-auth";
 import {
@@ -11,7 +11,7 @@ import {
 import { bookingRequestSchema } from "@/schemas/guest/booking";
 import { getAvailableSlots } from "@/services/widget/availability";
 import { enabledLanguages, pickLanguage } from "@/lib/i18n/languages";
-import { sendBookingReceived } from "@/lib/resend";
+import { notifyNewBooking } from "@/lib/messages/notify";
 import {
   getBookingWindows,
   isTableFree,
@@ -137,7 +137,7 @@ export async function POST(req: NextRequest) {
 
   const { data: restaurant } = await supabase
     .from("restaurants")
-    .select("name, available_languages")
+    .select("available_languages")
     .eq("id", restaurant_id)
     .single();
   const language = pickLanguage(
@@ -172,17 +172,7 @@ export async function POST(req: NextRequest) {
     restaurant_id,
   });
 
-  // Fire and forget: the booking is saved, an email error must not fail it.
-  sendBookingReceived({
-    language,
-    to: email,
-    firstName: first_name,
-    restaurantName: restaurant?.name ?? "",
-    date: booking_date,
-    slot: slot_time,
-    partySize: party_size,
-    bookingNumber: booking.booking_number,
-  }).catch(err => console.error('[sendBookingReceived]', err));
+  after(() => notifyNewBooking(booking.id));
 
   return NextResponse.json({ success: true, bookingId: booking.id });
 }

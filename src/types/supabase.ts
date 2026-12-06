@@ -459,6 +459,77 @@ export type Database = {
         }
         Relationships: []
       }
+      messages: {
+        Row: {
+          audience: string
+          booking_id: string | null
+          created_at: string
+          error: string | null
+          id: string
+          language: string
+          provider_id: string | null
+          recipient: string
+          restaurant_id: string
+          sent_at: string | null
+          status: string
+          type: string
+          voucher_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          audience: string
+          booking_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          language: string
+          provider_id?: string | null
+          recipient: string
+          restaurant_id: string
+          sent_at?: string | null
+          status?: string
+          type: string
+          voucher_id?: string | null
+        }
+        Update: {
+          audience?: string
+          booking_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          language?: string
+          provider_id?: string | null
+          recipient?: string
+          restaurant_id?: string
+          sent_at?: string | null
+          status?: string
+          type?: string
+          voucher_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_voucher_id_fkey"
+            columns: ["voucher_id"]
+            isOneToOne: false
+            referencedRelation: "vouchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       number_series: {
         Row: {
           last_number: number

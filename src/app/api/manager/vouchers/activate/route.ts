@@ -1,23 +1,24 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { addMonths, dateOf, dayEnd } from '@/lib/dates'
 import { getApiManager } from '@/lib/manager-api'
-import { LOCALES, toLanguage } from '@/lib/i18n/languages'
-import { voucherItem } from '@/lib/i18n/vouchers'
-import type { VoucherType } from '@/services/manager/vouchers/types'
-import { sendVoucherActivation, type VoucherActivationData } from '@/lib/resend'
-import { addMonths, dateOf, dayEnd, formatDate } from '@/lib/dates'
+import { notifyVoucherPaid } from '@/lib/messages/notify'
+
+const bodySchema = z.object({ id: z.guid() }).strict()
 
 export async function POST(req: NextRequest) {
   const manager = await getApiManager('vouchers')
   if (manager.response) return manager.response
   const { supabase, restaurantId } = manager
 
-  const { id } = await req.json()
-  if (!id) return NextResponse.json({ error: 'Missing voucher id' }, { status: 400 })
+  const parsed = bodySchema.safeParse(await req.json().catch(() => null))
+  if (!parsed.success) return NextResponse.json({ error: 'Invalid voucher id' }, { status: 400 })
 
   const issuedAt = new Date()
   // Valid through the whole last day.
   const expiresAt = dayEnd(addMonths(dateOf(issuedAt), 6))
 
+  // Only an unpaid voucher: a second click must not send the email again or move the expiry date.
   const { data: voucher, error } = await supabase
     .from('vouchers')
     .update({
@@ -25,39 +26,19 @@ export async function POST(req: NextRequest) {
       issued_at: issuedAt.toISOString(),
       expires_at: expiresAt.toISOString(),
     })
-    .eq('id', id)
+    .eq('id', parsed.data.id)
     .eq('restaurant_id', restaurantId)
-    .select('id, restaurant_id, type, amount, courses, hotel_addon, wine_guests, code, buyer_name, buyer_email, recipient_name, dedication, language, delivery_type, delivery_address, status, issued_at, expires_at')
-    .single()
+    .eq('status', 'pending')
+    .select('id, status, issued_at, expires_at')
+    .maybeSingle()
 
-  if (error || !voucher) {
-    return NextResponse.json({ error: error?.message ?? 'Failed to activate' }, { status: 500 })
+  if (error) {
+    console.error('[vouchers/activate]', error)
+    return NextResponse.json({ error: 'Failed to activate' }, { status: 500 })
   }
+  if (!voucher) return NextResponse.json({ error: 'No unpaid voucher with this id' }, { status: 409 })
 
-  const { data: restaurant } = await supabase
-    .from('restaurants')
-    .select('name, currency')
-    .eq('id', voucher.restaurant_id)
-    .single()
-
-  try {
-    const language = toLanguage(voucher.language)
-    await sendVoucherActivation({
-      language,
-      to: voucher.buyer_email,
-      buyerName: voucher.buyer_name,
-      recipientName: voucher.recipient_name,
-      restaurantName: restaurant?.name ?? '',
-      code: voucher.code,
-      item: voucherItem({ ...voucher, type: voucher.type as VoucherType, hotel_addon: voucher.hotel_addon ?? false }, restaurant?.currency ?? 'EUR', language),
-      expiresAt: formatDate(voucher.expires_at!, LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric' }),
-      dedication: voucher.dedication,
-      deliveryType: (voucher.delivery_type ?? 'digital') as VoucherActivationData['deliveryType'],
-      deliveryAddress: (voucher.delivery_address ?? null) as VoucherActivationData['deliveryAddress'],
-    })
-  } catch (e) {
-    console.error('Voucher activation email failed:', e)
-  }
+  after(() => notifyVoucherPaid(voucher.id))
 
   return NextResponse.json({ voucher })
 }
