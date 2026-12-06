@@ -70,9 +70,6 @@ export type BookingTexts = {
   received_requests: string
   received_footer: (email: string) => string
 
-  error_required: string
-  error_email: string
-  error_phone: string
   error_generic: string
   error_network: string
   error_slot_taken: string
@@ -153,9 +150,6 @@ const sl: BookingTexts = {
   received_guests: 'Število gostov',
   received_requests: 'Želje',
   received_footer: (email) => `Podatke o rezervaciji smo poslali na ${email}. Termin še ni potrjen.`,
-  error_required: 'Obvezno polje',
-  error_email: 'Vnesite veljaven e-poštni naslov.',
-  error_phone: 'Vnesite veljavno telefonsko številko.',
   error_generic: 'Nekaj je šlo narobe. Poskusite znova.',
   error_network: 'Ni povezave. Preverite internet in poskusite znova.',
   error_slot_taken: 'Ta termin ni več na voljo. Izberite drugo uro ali dan.',
@@ -230,9 +224,6 @@ const en: BookingTexts = {
   received_guests: 'Guests',
   received_requests: 'Requests',
   received_footer: (email) => `We sent the details to ${email}. Your table is not confirmed yet.`,
-  error_required: 'Required',
-  error_email: 'Enter a valid email address.',
-  error_phone: 'Enter a valid phone number.',
   error_generic: 'Something went wrong. Please try again.',
   error_network: 'No connection. Check your internet and try again.',
   error_slot_taken: 'This time is no longer available. Please choose another time or day.',
@@ -307,9 +298,6 @@ const it: BookingTexts = {
   received_guests: 'Ospiti',
   received_requests: 'Richieste',
   received_footer: (email) => `Abbiamo inviato i dettagli a ${email}. Il tavolo non è ancora confermato.`,
-  error_required: 'Campo obbligatorio',
-  error_email: 'Inserite un indirizzo e-mail valido.',
-  error_phone: 'Inserite un numero di telefono valido.',
   error_generic: 'Qualcosa è andato storto. Riprovate.',
   error_network: 'Nessuna connessione. Controllate internet e riprovate.',
   error_slot_taken: 'Questo orario non è più disponibile. Scegliete un altro orario o giorno.',
@@ -384,9 +372,6 @@ const de: BookingTexts = {
   received_guests: 'Gäste',
   received_requests: 'Wünsche',
   received_footer: (email) => `Wir haben die Angaben an ${email} gesendet. Ihr Tisch ist noch nicht bestätigt.`,
-  error_required: 'Pflichtfeld',
-  error_email: 'Geben Sie eine gültige E-Mail-Adresse ein.',
-  error_phone: 'Geben Sie eine gültige Telefonnummer ein.',
   error_generic: 'Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.',
   error_network: 'Keine Verbindung. Prüfen Sie Ihr Internet und versuchen Sie es erneut.',
   error_slot_taken: 'Diese Zeit ist nicht mehr frei. Bitte wählen Sie eine andere Zeit oder einen anderen Tag.',

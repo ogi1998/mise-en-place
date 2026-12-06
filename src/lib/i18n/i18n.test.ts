@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BOOKING_TEXTS } from './booking'
 import { EMAIL_TEXTS } from './emails'
+import { FORM_TEXTS } from './forms'
 import { enabledLanguages, formatMoney, LANGUAGES, pickLanguage, toLanguage } from './languages'
 import { VOUCHER_TEXTS, voucherItem } from './vouchers'
 
@@ -15,6 +16,7 @@ describe.each([
   ['booking page', BOOKING_TEXTS],
   ['voucher page', VOUCHER_TEXTS],
   ['emails', EMAIL_TEXTS],
+  ['form errors', FORM_TEXTS],
 ])('%s', (_, all) => {
   it.each(LANGUAGES)('has every text in %s', (language) => {
     const own = texts(all[language])

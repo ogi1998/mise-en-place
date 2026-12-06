@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
+import { voucherOrderSchema } from '@/schemas/guest/voucher-order'
 import { enabledLanguages, pickLanguage } from '@/lib/i18n/languages'
 import { VOUCHER_TEXTS, voucherItem } from '@/lib/i18n/vouchers'
 import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
@@ -9,27 +10,11 @@ import { createVoucher } from '@/services/manager/vouchers/queries'
 import { sendVoucherOrderConfirmation } from '@/lib/resend'
 
 export async function POST(req: NextRequest) {
-  const body = await req.json()
-  const {
-    restaurant_id,
-    type,
-    amount,
-    courses,
-    wine_guests,
-    hotel_addon,
-    delivery_type,
-    delivery_address,
-    buyer_name,
-    buyer_email,
-    buyer_phone,
-    recipient_name,
-    dedication,
-    language: requestedLanguage,
-  } = body
-
-  if (!restaurant_id || !type || !buyer_name || !buyer_email || !delivery_type) {
-    return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+  const parsed = voucherOrderSchema.safeParse(await req.json().catch(() => null))
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Invalid order data' }, { status: 400 })
   }
+  const { restaurant_id, language: requestedLanguage, ...order } = parsed.data
 
   // Server-only client: guests never read or write `vouchers` directly.
   const supabase = createAdminSupabaseClient()
@@ -37,30 +22,22 @@ export async function POST(req: NextRequest) {
   // The restaurant must exist and be active before we create anything for it.
   const { data: restaurant } = await supabase
     .from('restaurants')
-    .select(`name, currency, available_languages, ${BUSINESS_COLUMNS}` as const)
+    .select(`name, currency, vouchers_enabled, available_languages, ${BUSINESS_COLUMNS}` as const)
     .eq('id', restaurant_id)
     .eq('is_active', true)
     .maybeSingle()
   if (!restaurant) {
     return NextResponse.json({ error: 'Restaurant not found' }, { status: 404 })
   }
+  if (!restaurant.vouchers_enabled) {
+    return NextResponse.json({ error: 'Online ordering is off' }, { status: 403 })
+  }
 
   const language = pickLanguage(enabledLanguages(restaurant.available_languages), requestedLanguage)
 
   const { data: voucher, error } = await createVoucher(supabase, restaurant_id, {
-    type,
-    amount: amount ?? null,
-    courses: courses ?? null,
+    ...order,
     wines: null,
-    wine_guests: wine_guests ?? null,
-    hotel_addon: hotel_addon ?? false,
-    delivery_type,
-    delivery_address: delivery_address ?? null,
-    buyer_name,
-    buyer_email,
-    buyer_phone: buyer_phone ?? null,
-    recipient_name: recipient_name ?? null,
-    dedication: dedication ?? null,
     language,
   })
 
@@ -73,8 +50,8 @@ export async function POST(req: NextRequest) {
   try {
     const r = restaurant
     await sendVoucherOrderConfirmation({
-      to: buyer_email,
-      buyerName: buyer_name,
+      to: order.buyer_email,
+      buyerName: order.buyer_name,
       restaurantName: r?.name ?? '',
       code: voucher.code,
       language,
@@ -83,7 +60,7 @@ export async function POST(req: NextRequest) {
       payee: getPayee(r),
       reference: formatReference(voucherPayment(voucher, r.currency ?? 'EUR').reference),
       currency: r?.currency ?? 'EUR',
-      amount: type === 'value' ? amount ?? null : null,
+      amount: order.amount,
     })
   } catch (e) {
     console.error('Voucher order confirmation email failed:', e)
