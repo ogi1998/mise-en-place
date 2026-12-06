@@ -6,7 +6,8 @@ import UpcomingList from '@/components/manager/dashboard/UpcomingList';
 import { getTodayBookings, getUpcomingBookings, getCancellationCount } from '@/services/manager/dashboard/queries';
 import { getGreeting } from '@/services/manager/dashboard/utils';
 import { requireRestaurant } from '@/lib/require-restaurant';
-import { addDays, formatDate, today } from '@/lib/dates';
+import { DateText } from '@/components/manager/layout/Preferences';
+import { addDays, today } from '@/lib/dates';
 
 export default async function DashboardPage() {
   const { supabase, restaurantId } = await requireRestaurant();
@@ -30,19 +31,13 @@ export default async function DashboardPage() {
   const totalCoversToday = todayBookings.reduce((sum, b) => sum + b.party_size, 0);
   const pendingCount = todayBookings.filter((b) => b.status === 'pending').length;
 
-  const todayLabel = formatDate(todayDate, 'sl-SI', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long'
-  });
-
   return (
     <div className='mx-auto max-w-5xl space-y-8'>
       <div>
         <h1 className='font-serif text-[26px] font-normal text-[#1a1a18]'>
           Good {getGreeting()}, {profile?.first_name ?? 'Manager'}.
         </h1>
-        <p className='mt-0.5 text-[13px] capitalize text-black/40'>{todayLabel}</p>
+        <p className='mt-0.5 text-[13px] text-black/40'><DateText value={todayDate} weekday='long' month='long' year={false} /></p>
       </div>
 
       <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>

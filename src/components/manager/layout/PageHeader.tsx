@@ -16,12 +16,13 @@ type Props = {
 
 export default function PageHeader({ section, pathname, theme, onToggleTheme, slotRef }: Props) {
   const pages = section?.pages ?? []
+  const tabs = section?.settings ? [...pages, section.settings] : pages
 
   return (
     <header className="flex h-header shrink-0 items-center gap-2 px-3 md:px-4">
-      {pages.length > 1 ? (
+      {tabs.length > 1 ? (
         <nav aria-label={`${section?.label} sections`} className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
-          {pages.map((page) => {
+          {tabs.map((page) => {
             const active = isActivePath(pathname, page.href)
             return (
               <Link

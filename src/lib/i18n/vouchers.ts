@@ -425,12 +425,11 @@ export const VOUCHER_TEXTS: Record<Language, VoucherTexts> = { sl, en, it, de }
 /** What was bought, in one line, for the order page and emails. */
 export function voucherItem(
   voucher: Pick<Voucher, 'type' | 'amount' | 'courses' | 'hotel_addon' | 'wine_guests'>,
-  currency: string,
   language: Language,
 ): string {
   const t = VOUCHER_TEXTS[language]
   switch (voucher.type) {
-    case 'value': return t.item_value(formatMoney(voucher.amount ?? 0, currency, language))
+    case 'value': return t.item_value(formatMoney(voucher.amount ?? 0, language))
     case 'experience_menu': return t.item_menu(voucher.courses ?? 0, voucher.hotel_addon)
     case 'wine_pairing': return t.item_wine(voucher.wine_guests)
     case 'hotel_addon': return t.item_hotel

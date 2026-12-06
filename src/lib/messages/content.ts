@@ -69,11 +69,11 @@ export function bookingReceived(booking: BookingMessageData, restaurantName: str
 }
 
 /** Right after a voucher order, with the payment details. `payee` null = bank transfer is not set up. */
-export function voucherOrdered(voucher: Voucher, payee: Payee | null, currency: string, restaurantName: string): EmailContent {
+export function voucherOrdered(voucher: Voucher, payee: Payee | null, restaurantName: string): EmailContent {
   const { language } = voucher
   const t = EMAIL_TEXTS[language]
   const v = VOUCHER_TEXTS[language]
-  const payment = voucherPayment(voucher, currency)
+  const payment = voucherPayment(voucher)
 
   return {
     subject: t.order_subject(restaurantName),
@@ -81,12 +81,12 @@ export function voucherOrdered(voucher: Voucher, payee: Payee | null, currency: 
     greeting: t.hello(greetingName(voucher.buyer_name)),
     intro: t.order_intro,
     highlight: { label: t.voucher_number, value: voucher.code },
-    rows: rows([t.order_item, voucherItem(voucher, currency, language)], [t.order_delivery, v.deliveries[voucher.delivery_type].label]),
+    rows: rows([t.order_item, voucherItem(voucher, language)], [t.order_delivery, v.deliveries[voucher.delivery_type].label]),
     block: payee
       ? {
           title: t.bank_title,
           rows: rows(
-            [v.bank_amount, payment.amountCents === null ? v.bank_no_amount : formatMoney(payment.amountCents / 100, 'EUR', language)],
+            [v.bank_amount, payment.amountCents === null ? v.bank_no_amount : formatMoney(payment.amountCents / 100, language)],
             [v.bank_payee, `${payee.name}\n${payee.street}, ${payee.postalCity}`],
             ['IBAN', formatIban(payee.iban)],
             [v.bank_reference, formatReference(payment.reference)],
@@ -101,7 +101,7 @@ export function voucherOrdered(voucher: Voucher, payee: Payee | null, currency: 
 }
 
 /** After staff record the payment. Goes away with #71, when the voucher appears on the order link instead. */
-export function voucherReady(voucher: Voucher, currency: string, restaurantName: string): EmailContent {
+export function voucherReady(voucher: Voucher, restaurantName: string): EmailContent {
   const { language } = voucher
   const t = EMAIL_TEXTS[language]
   const kind = { digital: 'ready', print: 'print', physical: 'post' }[voucher.delivery_type] as 'ready' | 'print' | 'post'
@@ -113,7 +113,7 @@ export function voucherReady(voucher: Voucher, currency: string, restaurantName:
     intro: t[`${kind}_body`],
     highlight: { label: t.voucher_number, value: voucher.code },
     rows: rows(
-      [t.order_item, voucherItem(voucher, currency, language)],
+      [t.order_item, voucherItem(voucher, language)],
       [t.valid_until, voucher.expires_at && formatDate(voucher.expires_at, LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric' })],
     ),
     note: kind === 'print' ? t.print_how : t.welcome,
@@ -161,11 +161,11 @@ export function ownerNewBooking(booking: BookingMessageData, guestInformed: bool
   }
 }
 
-function ownerVoucherRows(voucher: Voucher, currency: string): Row[] {
+function ownerVoucherRows(voucher: Voucher): Row[] {
   const address = voucher.delivery_address
   return rows(
     ['Številka', voucher.code],
-    ['Bon', voucherItem(voucher, currency, 'sl')],
+    ['Bon', voucherItem(voucher, 'sl')],
     ['Dostava', VOUCHER_TEXTS.sl.deliveries[voucher.delivery_type].label],
     ['Naslov', address && [address.street, [address.postal_code, address.city].filter(Boolean).join(' '), address.country].filter(Boolean).join(', ')],
     ['Kupec', voucher.buyer_name],
@@ -177,26 +177,26 @@ function ownerVoucherRows(voucher: Voucher, currency: string): Row[] {
   )
 }
 
-export function ownerVoucherOrdered(voucher: Voucher, payee: Payee | null, currency: string, guestInformed: boolean): EmailContent {
+export function ownerVoucherOrdered(voucher: Voucher, payee: Payee | null, guestInformed: boolean): EmailContent {
   return {
     subject: `Novo naročilo darilnega bona ${voucher.code}`,
     title: 'Novo naročilo darilnega bona',
     intro: payee
       ? 'Ko prejmete plačilo, ga potrdite v aplikaciji.'
       : 'Kupec NI prejel podatkov za nakazilo, ker podatki o podjetju ali IBAN niso popolni. Pošljite mu jih sami in jih dopolnite v nastavitvah.',
-    rows: ownerVoucherRows(voucher, currency),
+    rows: ownerVoucherRows(voucher),
     note: guestInformed ? undefined : NOT_INFORMED,
     link: appLink('/vouchers', 'Odpri v aplikaciji'),
   }
 }
 
-export function ownerVoucherPaid(voucher: Voucher, currency: string, guestInformed: boolean): EmailContent {
+export function ownerVoucherPaid(voucher: Voucher, guestInformed: boolean): EmailContent {
   return {
     subject: `Darilni bon ${voucher.code} je plačan`,
     title: 'Darilni bon je plačan',
     intro: voucher.delivery_type === 'physical' ? 'Bon je veljaven. Pošljite ga po pošti na spodnji naslov.' : 'Bon je veljaven.',
     rows: [
-      ...ownerVoucherRows(voucher, currency),
+      ...ownerVoucherRows(voucher),
       ...rows(['Velja do', voucher.expires_at && formatDate(voucher.expires_at, 'sl-SI', { day: 'numeric', month: 'long', year: 'numeric' })]),
     ],
     note: guestInformed ? undefined : NOT_INFORMED,

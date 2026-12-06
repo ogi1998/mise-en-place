@@ -630,6 +630,9 @@ export type Database = {
           locale: string
           logo_url: string | null
           name: string
+          notify_new_booking: boolean
+          notify_voucher_order: boolean
+          notify_voucher_paid: boolean
           phone: string | null
           postal_code: string | null
           slug: string
@@ -663,6 +666,9 @@ export type Database = {
           locale?: string
           logo_url?: string | null
           name: string
+          notify_new_booking?: boolean
+          notify_voucher_order?: boolean
+          notify_voucher_paid?: boolean
           phone?: string | null
           postal_code?: string | null
           slug: string
@@ -695,6 +701,9 @@ export type Database = {
           locale?: string
           logo_url?: string | null
           name?: string
+          notify_new_booking?: boolean
+          notify_voucher_order?: boolean
+          notify_voucher_paid?: boolean
           phone?: string | null
           postal_code?: string | null
           slug?: string

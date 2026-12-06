@@ -43,9 +43,9 @@ describe('guest messages', () => {
     const voucher = { ...VOUCHER, language }
     const messages = [
       bookingReceived({ ...BOOKING, language }, 'Test'),
-      voucherOrdered(voucher, PAYEE, 'EUR', 'Test'),
-      voucherOrdered(voucher, null, 'EUR', 'Test'),
-      ...(['digital', 'print', 'physical'] as const).map((delivery_type) => voucherReady({ ...voucher, delivery_type }, 'EUR', 'Test')),
+      voucherOrdered(voucher, PAYEE, 'Test'),
+      voucherOrdered(voucher, null, 'Test'),
+      ...(['digital', 'print', 'physical'] as const).map((delivery_type) => voucherReady({ ...voucher, delivery_type }, 'Test')),
     ]
     for (const message of messages) {
       expect(render(message).all).not.toContain('TYPED')
@@ -68,12 +68,12 @@ describe('guest messages', () => {
   })
 
   it('voucher order has the bank details only when bank transfer is ready', () => {
-    const ready = render(voucherOrdered(VOUCHER, PAYEE, 'EUR', 'Test'))
+    const ready = render(voucherOrdered(VOUCHER, PAYEE, 'Test'))
     expect(ready.html).toContain('A &amp; B d.o.o.')
     expect(ready.text).toContain('SI56 0510 0801 0486 080')
     expect(ready.text).toMatch(/12,50\s€/)
 
-    const notReady = render(voucherOrdered(VOUCHER, null, 'EUR', 'Test'))
+    const notReady = render(voucherOrdered(VOUCHER, null, 'Test'))
     expect(notReady.all).not.toContain('IBAN')
     expect(notReady.all).toContain('Navodila za plačilo')
   })
@@ -87,11 +87,11 @@ describe('owner notices', () => {
     expect(text).toContain('ponedeljek, 7. december 2026')
     expect(text).toContain('Deutsch')
     expect(html).toContain('&lt;b&gt;x&lt;/b&gt;')
-    expect(render(ownerVoucherPaid(VOUCHER, 'EUR', true)).text).toContain('TYPEDstreet 1, 6000 Koper')
+    expect(render(ownerVoucherPaid(VOUCHER, true)).text).toContain('TYPEDstreet 1, 6000 Koper')
   })
 
   it('warn when the guest got no email', () => {
-    for (const notice of [(ok: boolean) => ownerNewBooking(BOOKING, ok), (ok: boolean) => ownerVoucherOrdered(VOUCHER, PAYEE, 'EUR', ok), (ok: boolean) => ownerVoucherPaid(VOUCHER, 'EUR', ok)]) {
+    for (const notice of [(ok: boolean) => ownerNewBooking(BOOKING, ok), (ok: boolean) => ownerVoucherOrdered(VOUCHER, PAYEE, ok), (ok: boolean) => ownerVoucherPaid(VOUCHER, ok)]) {
       expect(render(notice(true)).all).not.toContain('Pozor')
       expect(render(notice(false)).all).toContain('Pozor')
     }

@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { DayCount } from '@/services/manager/calendar/queries'
+import { usePreferences } from '@/components/manager/layout/Preferences'
 import { dayOfWeek, daysInMonth, monthRange, today } from '@/lib/dates'
 
 const MONTH_NAMES = [
@@ -10,7 +11,9 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ]
 
-const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+/** Columns as dayOfWeek() numbers: 1 = Monday … 7 = Sunday. */
+const WEEKS = { monday: [1, 2, 3, 4, 5, 6, 7], sunday: [7, 1, 2, 3, 4, 5, 6] }
+const DAY_NAMES = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 type Props = {
   year: number
@@ -60,8 +63,10 @@ export default function CalendarGrid({ year, month, counts, eventDates = [] }: P
 
   const todayStr = today()
 
-  // Empty cells before the 1st (weeks start on Monday)
-  const offset = dayOfWeek(monthRange(year, month).from) - 1
+  const week = WEEKS[usePreferences().preferences.weekStart]
+
+  // Empty cells before the 1st
+  const offset = week.indexOf(dayOfWeek(monthRange(year, month).from))
 
   const maxBookings = Math.max(...Object.values(counts).map(d => d.bookings), 1)
 
@@ -107,9 +112,9 @@ export default function CalendarGrid({ year, month, counts, eventDates = [] }: P
 
       {/* Day names */}
       <div className="grid grid-cols-7 border-b border-[#e8e4dc]">
-        {DAY_NAMES.map(d => (
+        {week.map(d => (
           <div key={d} className="py-2 text-center text-[11px] font-medium uppercase tracking-wider text-[#a09880]">
-            {d}
+            {DAY_NAMES[d]}
           </div>
         ))}
       </div>
@@ -125,7 +130,7 @@ export default function CalendarGrid({ year, month, counts, eventDates = [] }: P
           const dayData = counts[dateStr]
           const hasEvent = eventDateSet.has(dateStr)
           const isToday = dateStr === todayStr
-          const isWeekend = (idx % 7) >= 5
+          const isWeekend = week[idx % 7] >= 6
           const level = dayData ? heatLevel(dayData.bookings, maxBookings) : 0
 
           return (

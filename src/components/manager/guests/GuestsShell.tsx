@@ -8,10 +8,9 @@ import GuestProfileModal from './GuestProfileModal'
 type Props = {
   initialGuests: GuestListItem[]
   restaurantId: string
-  currency: string
 }
 
-export default function GuestsShell({ initialGuests, restaurantId, currency }: Props) {
+export default function GuestsShell({ initialGuests, restaurantId }: Props) {
   const [search, setSearch] = useState('')
   const [guests, setGuests] = useState(initialGuests)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -81,7 +80,6 @@ export default function GuestsShell({ initialGuests, restaurantId, currency }: P
                   <GuestRow
                     key={guest.id}
                     guest={guest}
-                    currency={currency}
                     onClick={() => setSelectedId(guest.id)}
                   />
                 ))}
@@ -97,7 +95,6 @@ export default function GuestsShell({ initialGuests, restaurantId, currency }: P
           key={selectedId}
           guestId={selectedId}
           restaurantId={restaurantId}
-          currency={currency}
           onClose={() => setSelectedId(null)}
           onUpdated={handleUpdated}
         />

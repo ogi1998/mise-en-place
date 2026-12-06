@@ -5,12 +5,12 @@ import { X, User, Building2, Star, FileText, Clock } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { getGuestProfile, getGuestBookingHistory } from '@/services/manager/guests/queries'
 import type { GuestProfile, GuestBookingItem, LoyaltyTier } from '@/services/manager/guests/types'
-import { getInitials, formatDateEU } from '@/services/manager/guests/utils'
+import { useDisplay } from '@/components/manager/layout/Preferences'
+import { getInitials } from '@/services/manager/guests/utils'
 
 type Props = {
   guestId: string
   restaurantId: string
-  currency: string
   onClose: () => void
   onUpdated: (id: string, changes: Partial<Pick<GuestProfile, 'first_name' | 'last_name' | 'loyalty_tier' | 'lifetime_spend' | 'company'>>) => void
 }
@@ -48,13 +48,13 @@ const STATUS_STYLES: Record<string, string> = {
   no_show: 'text-[#a09880]',
 }
 
-function formatCurrency(amount: number | null | undefined, currency: string): string {
+function formatCurrency(amount: number | null | undefined): string {
   if (amount == null) return '—'
-  const sym = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€'
-  return `${sym}${amount.toFixed(2)}`
+  return `€${amount.toFixed(2)}`
 }
 
-export default function GuestProfileModal({ guestId, restaurantId, currency, onClose, onUpdated }: Props) {
+export default function GuestProfileModal({ guestId, restaurantId, onClose, onUpdated }: Props) {
+  const display = useDisplay()
   const [profile, setProfile] = useState<GuestProfile | null>(null)
   const [bookings, setBookings] = useState<GuestBookingItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -219,11 +219,11 @@ export default function GuestProfileModal({ guestId, restaurantId, currency, onC
               </div>
               <div className="px-5 py-3 text-center">
                 <p className="text-xs text-[#a09880]">Total spend</p>
-                <p className="text-lg font-semibold text-[#1a1a18]">{formatCurrency(lifetimeSpend, currency)}</p>
+                <p className="text-lg font-semibold text-[#1a1a18]">{formatCurrency(lifetimeSpend)}</p>
               </div>
               <div className="px-5 py-3 text-center">
                 <p className="text-xs text-[#a09880]">Member since</p>
-                <p className="text-sm font-semibold text-[#1a1a18]">{formatDateEU(profile.created_at.slice(0, 10))}</p>
+                <p className="text-sm font-semibold text-[#1a1a18]">{display.date(profile.created_at.slice(0, 10))}</p>
               </div>
             </div>
 
@@ -441,8 +441,8 @@ export default function GuestProfileModal({ guestId, restaurantId, currency, onC
                           {bookings.map(b => (
                             <tr key={b.id} className="border-b border-[#e8e4dc] last:border-0">
                               <td className="px-3 py-2 text-[#1a1a18]">
-                                {formatDateEU(b.booking_date)}
-                                <span className="ml-1 text-[#a09880]">{b.start_time.slice(0, 5)}</span>
+                                {display.date(b.booking_date)}
+                                <span className="ml-1 text-[#a09880]">{display.time(b.start_time)}</span>
                               </td>
                               <td className="px-3 py-2 text-[#5a5545]">{b.service_area_name ?? '—'}</td>
                               <td className="px-3 py-2 text-center text-[#5a5545]">{b.party_size}</td>
@@ -450,7 +450,7 @@ export default function GuestProfileModal({ guestId, restaurantId, currency, onC
                                 {b.status.replace('_', ' ')}
                               </td>
                               <td className="px-3 py-2 text-right text-[#1a1a18]">
-                                {formatCurrency(b.spend_amount, currency)}
+                                {formatCurrency(b.spend_amount)}
                               </td>
                             </tr>
                           ))}

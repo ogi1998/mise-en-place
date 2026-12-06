@@ -2,7 +2,7 @@
 
 import type { BookingListItem } from '@/services/manager/bookings/types'
 import { STATUS_LABELS, STATUS_COLORS } from '@/services/manager/bookings/utils'
-import { formatTime } from '@/lib/dates'
+import { useDisplay } from '@/components/manager/layout/Preferences'
 
 type Props = {
   booking: BookingListItem
@@ -10,6 +10,7 @@ type Props = {
 }
 
 export default function BookingRow({ booking, onClick }: Props) {
+  const display = useDisplay()
   const guestName = booking.guests
     ? `${booking.guests.first_name} ${booking.guests.last_name}`
     : 'Walk-in'
@@ -29,7 +30,7 @@ export default function BookingRow({ booking, onClick }: Props) {
         )}
       </td>
       <td className="px-4 py-3 text-sm text-[#3a3528] tabular-nums">
-        {formatTime(booking.start_time)}
+        {display.time(booking.start_time)}
       </td>
       <td className="px-4 py-3 text-sm text-[#3a3528]">
         {booking.party_size}

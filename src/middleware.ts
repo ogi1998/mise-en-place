@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { startPath } from '@/lib/ui-preferences'
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -42,7 +43,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (user && pathname.startsWith('/login')) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
+    return NextResponse.redirect(new URL(startPath((name) => request.cookies.get(name)?.value), request.url))
   }
 
   return supabaseResponse

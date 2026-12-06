@@ -23,7 +23,6 @@ type Props = {
   restaurant: GuestRestaurant
   /** Off = the page only says that online ordering is not available. */
   enabled: boolean
-  currency: string
   payee: Payee | null
   languages: Language[]
   initialLanguage: Language
@@ -123,7 +122,7 @@ function TypeStep({ order, update, t }: StepProps) {
 
 // ─── Step: Configure ──────────────────────────────────────────────────────────
 
-function ConfigureStep({ order, update, t, currencySymbol, minAmount }: StepProps & { currencySymbol: string; minAmount: string }) {
+function ConfigureStep({ order, update, t, minAmount }: StepProps & { minAmount: string }) {
   return (
     <div className="p-6 space-y-5">
       <div>
@@ -136,7 +135,7 @@ function ConfigureStep({ order, update, t, currencySymbol, minAmount }: StepProp
           <label className="block text-xs font-medium text-[#7a7060] mb-1.5">{t.amount}</label>
           <div className="relative">
             <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#7a7060] font-medium">
-              {currencySymbol}
+              €
             </span>
             <input
               type="number"
@@ -433,10 +432,9 @@ function SummaryStep({ order, item, previewVoucher, restaurantName, t }: {
 
 // ─── Step: Confirmation ───────────────────────────────────────────────────────
 
-function ConfirmationStep({ voucher, payee, currency, language }: {
+function ConfirmationStep({ voucher, payee, language }: {
   voucher: Voucher
   payee: Payee | null
-  currency: string
   language: Language
 }) {
   const t = VOUCHER_TEXTS[language]
@@ -469,7 +467,7 @@ function ConfirmationStep({ voucher, payee, currency, language }: {
               <p className="text-[12px] text-[#7a7060]">
                 {t.pay_how}
               </p>
-              <BankTransferBlock payee={payee} payerName={voucher.buyer_name} language={language} {...voucherPayment(voucher, currency)} />
+              <BankTransferBlock payee={payee} payerName={voucher.buyer_name} language={language} {...voucherPayment(voucher)} />
               <p className="text-[11px] text-[#a09880]">
                 {t.pay_after}
               </p>
@@ -500,7 +498,7 @@ function ConfirmationStep({ voucher, payee, currency, language }: {
 
 // ─── Main shell ───────────────────────────────────────────────────────────────
 
-export default function VoucherOrderShell({ restaurantId, restaurant, enabled, currency, payee, languages, initialLanguage }: Props) {
+export default function VoucherOrderShell({ restaurantId, restaurant, enabled, payee, languages, initialLanguage }: Props) {
   const [language, setLanguage] = useGuestLanguage(initialLanguage)
   const t = VOUCHER_TEXTS[language]
   const [step, setStep] = useState<Step>('type')
@@ -509,8 +507,6 @@ export default function VoucherOrderShell({ restaurantId, restaurant, enabled, c
   const [submitting, setSubmitting] = useState(false)
   const [failed, setFailed] = useState(false)
   const [showErrors, setShowErrors] = useState(false)
-
-  const currencySymbol = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€'
   const steps = getStepFlow(order.type)
   const visibleSteps = steps.filter(s => s !== 'done')
   const stepIndex = steps.indexOf(step)
@@ -642,7 +638,7 @@ export default function VoucherOrderShell({ restaurantId, restaurant, enabled, c
   }
 
   if (step === 'done' && createdVoucher) {
-    return page(<ConfirmationStep voucher={createdVoucher} payee={payee} currency={currency} language={language} />)
+    return page(<ConfirmationStep voucher={createdVoucher} payee={payee} language={language} />)
   }
 
   return page(
@@ -678,13 +674,13 @@ export default function VoucherOrderShell({ restaurantId, restaurant, enabled, c
         {/* Content card */}
         <div className="bg-white rounded-2xl border border-[#e8e4dc] overflow-hidden shadow-sm">
           {step === 'type' && <TypeStep order={order} update={update} t={t} />}
-          {step === 'configure' && <ConfigureStep order={order} update={update} t={t} currencySymbol={currencySymbol} minAmount={formatMoney(1, currency, language)} />}
+          {step === 'configure' && <ConfigureStep order={order} update={update} t={t} minAmount={formatMoney(1, language)} />}
           {step === 'delivery' && <DeliveryStep order={order} update={update} t={t} />}
           {step === 'details' && <DetailsStep order={order} update={update} t={t} errors={detailErrors} />}
           {step === 'summary' && (
             <SummaryStep
               order={order}
-              item={voucherItem(order, currency, language)}
+              item={voucherItem(order, language)}
               previewVoucher={previewVoucher}
               restaurantName={restaurant.name}
               t={t}

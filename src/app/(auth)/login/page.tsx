@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import { loginSchema, LoginFormData } from '@/schemas/manager/auth'
 import { signIn } from '@/lib/auth'
+import { browserCookie, startPath } from '@/lib/ui-preferences'
 import { useState } from 'react'
 
 export default function LoginPage() {
@@ -26,7 +27,7 @@ export default function LoginPage() {
       setServerError(error.message)
       return
     }
-    router.push('/dashboard')
+    router.push(startPath(browserCookie))
   }
 
   return (

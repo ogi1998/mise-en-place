@@ -1,7 +1,8 @@
 'use client'
 
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react'
-import { addDays, formatDate, today } from '@/lib/dates'
+import { useDisplay } from '@/components/manager/layout/Preferences'
+import { addDays, today } from '@/lib/dates'
 
 type TimetableHeaderProps = {
   date: string
@@ -12,6 +13,8 @@ type TimetableHeaderProps = {
 }
 
 export default function TimetableHeader({ date, onDateChange, specialDayLabel, isClosed, eventNames }: TimetableHeaderProps) {
+  const display = useDisplay()
+
   return (
     <div className="flex h-12 shrink-0 items-center gap-3 border-b border-black/6 bg-white px-6">
       <button
@@ -28,8 +31,8 @@ export default function TimetableHeader({ date, onDateChange, specialDayLabel, i
         <ChevronRight className="h-3.5 w-3.5" />
       </button>
 
-      <p className="text-[13px] font-medium capitalize text-[#1a1a18]">
-        {formatDate(date, 'sl-SI', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+      <p className="text-[13px] font-medium text-[#1a1a18]">
+        {display.date(date, { weekday: 'long', month: 'long' })}
       </p>
 
       {specialDayLabel && (

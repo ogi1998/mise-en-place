@@ -12,7 +12,7 @@ export default async function VoucherOrderPage({ params, searchParams }: Props) 
 
   const { data: restaurant } = await supabase
     .from('restaurants')
-    .select(`id, name, currency, vouchers_enabled, available_languages, phone, email, ${BUSINESS_COLUMNS}` as const)
+    .select(`id, name, vouchers_enabled, available_languages, phone, email, ${BUSINESS_COLUMNS}` as const)
     .eq('slug', slug)
     .single()
 
@@ -26,7 +26,6 @@ export default async function VoucherOrderPage({ params, searchParams }: Props) 
       restaurantId={restaurant.id}
       restaurant={{ name, phone, email, address, postal_code, city }}
       enabled={restaurant.vouchers_enabled}
-      currency={restaurant.currency ?? 'EUR'}
       payee={getPayee(restaurant)}
       languages={languages}
       initialLanguage={language}

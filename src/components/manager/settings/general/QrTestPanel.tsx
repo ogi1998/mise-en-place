@@ -1,7 +1,8 @@
 import UpnQrCode from '@/components/payments/UpnQrCode'
 import SidePanel from '@/components/ui/SidePanel'
 import type { Payee } from '@/lib/payments/bank-transfer'
-import { formatDate, today } from '@/lib/dates'
+import { useDisplay } from '@/components/manager/layout/Preferences'
+import { today } from '@/lib/dates'
 import { formatIban } from '@/lib/payments/iban'
 
 type Props = {
@@ -12,6 +13,8 @@ type Props = {
 
 /** Lets staff check their details with a real banking app. Uses €1: some apps refuse a code without an amount. */
 export default function QrTestPanel({ open, onClose, payee }: Props) {
+  const display = useDisplay()
+
   return (
     <SidePanel open={open} onClose={onClose} title="Test the QR code">
       {payee && (
@@ -30,7 +33,7 @@ export default function QrTestPanel({ open, onClose, payee }: Props) {
             <div><dt className="text-label text-quiet">IBAN</dt><dd className="tabular-nums">{formatIban(payee.iban)}</dd></div>
             <div><dt className="text-label text-quiet">Amount</dt><dd>€1.00</dd></div>
             <div><dt className="text-label text-quiet">Reference</dt><dd>SI00 99-2026</dd></div>
-            <div><dt className="text-label text-quiet">Due date</dt><dd>{formatDate(today(), 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</dd></div>
+            <div><dt className="text-label text-quiet">Due date</dt><dd>{display.date(today())}</dd></div>
             <div><dt className="text-label text-quiet">Purpose</dt><dd>TEST - ne plačaj</dd></div>
           </dl>
           <p className="text-label text-quiet">This uses what is typed in the form now. Don&apos;t forget to save.</p>

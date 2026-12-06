@@ -1,11 +1,11 @@
 'use client'
 
 import type { GuestListItem, LoyaltyTier } from '@/services/manager/guests/types'
-import { getInitials, formatDateEU } from '@/services/manager/guests/utils'
+import { useDisplay } from '@/components/manager/layout/Preferences'
+import { getInitials } from '@/services/manager/guests/utils'
 
 type Props = {
   guest: GuestListItem
-  currency: string
   onClick: () => void
 }
 
@@ -23,13 +23,13 @@ function TierBadge({ tier }: { tier: LoyaltyTier }) {
   )
 }
 
-function formatSpend(amount: number | null, currency: string): string {
+function formatSpend(amount: number | null): string {
   if (amount == null) return '—'
-  const sym = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€'
-  return `${sym}${amount.toFixed(2)}`
+  return `€${amount.toFixed(2)}`
 }
 
-export default function GuestRow({ guest, currency, onClick }: Props) {
+export default function GuestRow({ guest, onClick }: Props) {
+  const display = useDisplay()
   const initials = getInitials(guest.first_name, guest.last_name)
 
   return (
@@ -83,11 +83,11 @@ export default function GuestRow({ guest, currency, onClick }: Props) {
         )}
       </td>
       <td className="px-4 py-3 text-xs text-[#5a5545]">
-        {guest.last_visit ? formatDateEU(guest.last_visit) : '—'}
+        {guest.last_visit ? display.date(guest.last_visit) : '—'}
       </td>
       <td className="px-4 py-3 text-xs text-[#5a5545]">{guest.total_visits}</td>
       <td className="px-4 py-3 text-xs text-[#5a5545]">
-        {formatSpend(guest.lifetime_spend, currency)}
+        {formatSpend(guest.lifetime_spend)}
       </td>
     </tr>
   )

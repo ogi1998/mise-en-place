@@ -3,8 +3,8 @@ import { si00Reference } from '@/lib/payments/upn-qr'
 import type { Voucher } from './types'
 
 /** Payment details of a voucher order. Only value vouchers have a price for now; the others get one in #69. */
-export function voucherPayment(voucher: Pick<Voucher, 'code' | 'type' | 'amount' | 'created_at'>, currency: string) {
-  const hasPrice = voucher.type === 'value' && !!voucher.amount && currency === 'EUR' // UPN is euro only
+export function voucherPayment(voucher: Pick<Voucher, 'code' | 'type' | 'amount' | 'created_at'>) {
+  const hasPrice = voucher.type === 'value' && !!voucher.amount
   return {
     amountCents: hasPrice ? Math.round(voucher.amount! * 100) : null,
     purpose: `Darilni bon ${voucher.code.replace('#', '')}`,

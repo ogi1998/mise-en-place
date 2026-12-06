@@ -17,7 +17,7 @@ export default async function WeeklySchedulePage() {
   if (!areas || areas.length === 0) {
     return (
       <div className="p-6">
-        <p className="text-sm text-[#7a7060]">No service areas found. Create a service area first.</p>
+        <p className="text-ui text-muted">No service areas found. Create a service area first.</p>
       </div>
     )
   }
