@@ -84,7 +84,7 @@ export default function UiKit() {
         <Chip tone={cancelled ? 'risk' : 'ok'}>{cancelled ? 'Cancelled' : 'Confirmed'}</Chip>
       </Section>
 
-      <Section title="Bank transfer (example account from the UPN standard, do not pay)">
+      <Section title="Bank transfer (layout only: the example account no longer exists, so banking apps refuse it)">
         <div className="w-full max-w-sm">
           <BankTransferBlock
             payee={{
@@ -93,7 +93,8 @@ export default function UiKit() {
             }}
             amountCents={100}
             purpose="PRIMER - ne plačaj"
-            reference="SI00000-2026"
+            reference="SI0099-2026"
+            dueDate="2026-12-31"
             language="en"
           />
         </div>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { formatMoney, type Language } from '@/lib/i18n/languages'
+import { formatDate } from '@/lib/dates'
+import { formatMoney, LOCALES, type Language } from '@/lib/i18n/languages'
 import { VOUCHER_TEXTS } from '@/lib/i18n/vouchers'
 import type { Payee } from '@/lib/payments/bank-transfer'
 import { formatIban } from '@/lib/payments/iban'
@@ -12,6 +13,8 @@ type Props = {
   amountCents: number | null
   purpose: string
   reference: string
+  /** 'YYYY-MM-DD' */
+  dueDate: string
   payerName?: string
   language: Language
 }
@@ -26,7 +29,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** How to pay by bank transfer: details to copy and the UPN QR to scan. */
-export default function BankTransferBlock({ payee, amountCents, purpose, reference, payerName, language }: Props) {
+export default function BankTransferBlock({ payee, amountCents, purpose, reference, dueDate, payerName, language }: Props) {
   const t = VOUCHER_TEXTS[language]
   const amount = amountCents === null
     ? t.bank_no_amount
@@ -37,8 +40,7 @@ export default function BankTransferBlock({ payee, amountCents, purpose, referen
       {amountCents !== null && (
         <div className="mb-3 flex flex-col items-center border-b border-line pb-4 text-center">
           <UpnQrCode
-            payment={{ payee, amountCents, purpose, reference, payer: { name: payerName } }}
-            className="w-full max-w-60 rounded-field"
+            payment={{ payee, amountCents, purpose, reference, dueDate, payer: { name: payerName } }}
           />
           <p className="mt-2 text-ui text-muted">{t.bank_scan}</p>
         </div>
@@ -49,6 +51,7 @@ export default function BankTransferBlock({ payee, amountCents, purpose, referen
         <Row label="IBAN">{formatIban(payee.iban)}</Row>
         <Row label={t.bank_reference}>{formatReference(reference)}</Row>
         <Row label={t.bank_purpose}>{purpose}</Row>
+        <Row label={t.bank_due}>{formatDate(dueDate, LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric' })}</Row>
         {payee.bankName && <Row label={t.bank_name}>{payee.bankName}</Row>}
       </dl>
     </div>

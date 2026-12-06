@@ -80,6 +80,7 @@ export type VoucherTexts = {
   bank_payee: string
   bank_reference: string
   bank_purpose: string
+  bank_due: string
   bank_name: string
 }
 
@@ -163,6 +164,7 @@ const sl: VoucherTexts = {
   bank_payee: 'Prejemnik',
   bank_reference: 'Referenca',
   bank_purpose: 'Namen',
+  bank_due: 'Rok plačila',
   bank_name: 'Banka',
 }
 
@@ -246,6 +248,7 @@ const en: VoucherTexts = {
   bank_payee: 'Payee',
   bank_reference: 'Reference',
   bank_purpose: 'Purpose',
+  bank_due: 'Due date',
   bank_name: 'Bank',
 }
 
@@ -329,6 +332,7 @@ const it: VoucherTexts = {
   bank_payee: 'Beneficiario',
   bank_reference: 'Riferimento',
   bank_purpose: 'Causale',
+  bank_due: 'Scadenza',
   bank_name: 'Banca',
 }
 
@@ -412,6 +416,7 @@ const de: VoucherTexts = {
   bank_payee: 'Empfänger',
   bank_reference: 'Referenz',
   bank_purpose: 'Verwendungszweck',
+  bank_due: 'Fällig am',
   bank_name: 'Bank',
 }
 
