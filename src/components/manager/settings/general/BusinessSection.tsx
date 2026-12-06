@@ -33,7 +33,7 @@ export default function BusinessSection({ form }: { form: UseFormReturn<GeneralF
         {text('address', 'Street and number', { className: 'sm:col-span-2' })}
         {text('postal_code', 'Postal code', { maxLength: 10 })}
         {text('city', 'City')}
-        {text('email', 'Email', { type: 'email' })}
+        {text('email', 'Email', { type: 'email', hint: 'New bookings and voucher orders are sent here, and guests’ replies. Empty = no notices.' })}
         {text('phone', 'Phone', { type: 'tel', maxLength: 30 })}
         {text('vat_id', 'VAT ID', { hint: 'Optional, e.g. SI12345678', maxLength: 20 })}
         {text('bank_name', 'Bank', { hint: 'Optional' })}

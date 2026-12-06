@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest'
+import { LANGUAGES } from '@/lib/i18n/languages'
+import type { Voucher } from '@/services/manager/vouchers/types'
+import { bookingReceived, greetingName, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData } from './content'
+import { renderEmail, type EmailContent } from './layout'
+
+const BOOKING: BookingMessageData = {
+  number: 31, date: '2026-12-07', startTime: '2026-12-07T18:30:00+00:00', partySize: 2, area: 'Terasa',
+  firstName: 'Ana', lastName: 'TYPEDlast', email: 'ana@example.com', phone: '+386 40 111 222',
+  notes: 'TYPEDnotes <b>x</b>', allergens: ['Gluten'], language: 'sl',
+}
+
+const VOUCHER: Voucher = {
+  id: 'v', restaurant_id: 'r', type: 'value', amount: 12.5, courses: null, wines: null, wine_guests: null, hotel_addon: false,
+  delivery_type: 'physical', delivery_address: { street: 'TYPEDstreet 1', city: 'Koper', postal_code: '6000', country: 'SI' },
+  buyer_name: 'Žiga TYPEDlast', buyer_email: 'ziga@example.com', buyer_phone: null, recipient_name: 'TYPEDrecipient', dedication: 'TYPEDdedication',
+  code: '#014-2026', language: 'sl', status: 'active', issued_at: null, expires_at: '2027-06-06T21:59:59Z',
+  redeemed_at: null, redeemed_by_guest_id: null, created_at: '2026-12-06T10:00:00Z', updated_at: '2026-12-06T10:00:00Z',
+}
+
+const PAYEE = { name: 'A & B d.o.o.', street: 'Lepa cesta 15', postalCity: '3698 Loški Potok', iban: 'SI56051008010486080', bankName: null, purposeCode: 'OTHR' }
+
+const render = (content: EmailContent) => {
+  const { html, text } = renderEmail(content, 'Test', 'sl')
+  return { html, text, all: [content.subject, html, text].join('\n') }
+}
+
+describe('greetingName', () => {
+  it.each([
+    ['Žiga Novak', 'Žiga'],
+    ['Ana-Marija', 'Ana-Marija'],
+    ['dr. Novak', null],
+    ['evil.com', null],
+    ['<b>Ana</b>', null],
+    ['http://x.si now', null],
+    ['', null],
+    [null, null],
+  ])('%s → %s', (name, expected) => expect(greetingName(name)).toBe(expected))
+})
+
+describe('guest messages', () => {
+  it.each(LANGUAGES)('never repeat what a visitor typed (%s)', (language) => {
+    const voucher = { ...VOUCHER, language }
+    const messages = [
+      bookingReceived({ ...BOOKING, language }, 'Test'),
+      voucherOrdered(voucher, PAYEE, 'EUR', 'Test'),
+      voucherOrdered(voucher, null, 'EUR', 'Test'),
+      ...(['digital', 'print', 'physical'] as const).map((delivery_type) => voucherReady({ ...voucher, delivery_type }, 'EUR', 'Test')),
+    ]
+    for (const message of messages) {
+      expect(render(message).all).not.toContain('TYPED')
+      expect(render(message).all).not.toMatch(/undefined|null|NaN/)
+    }
+  })
+
+  it.each([
+    ['sl', 'ponedeljek, 7. december 2026', 'Termin še ni potrjen.'],
+    ['en', '7 December 2026', 'not confirmed yet'],
+    ['it', 'lunedì 7 dicembre 2026', 'non è ancora confermato'],
+    ['de', 'Montag, 7. Dezember 2026', 'noch nicht bestätigt'],
+  ] as const)('booking in %s: Ljubljana time, not confirmed', (language, date, notConfirmed) => {
+    const { html, text } = render(bookingReceived({ ...BOOKING, language }, 'Test'))
+    for (const body of [html, text]) {
+      expect(body).toContain(date)
+      expect(body).toContain('19:30')
+      expect(body).toContain(notConfirmed)
+    }
+  })
+
+  it('voucher order has the bank details only when bank transfer is ready', () => {
+    const ready = render(voucherOrdered(VOUCHER, PAYEE, 'EUR', 'Test'))
+    expect(ready.html).toContain('A &amp; B d.o.o.')
+    expect(ready.text).toContain('SI56 0510 0801 0486 080')
+    expect(ready.text).toMatch(/12,50\s€/)
+
+    const notReady = render(voucherOrdered(VOUCHER, null, 'EUR', 'Test'))
+    expect(notReady.all).not.toContain('IBAN')
+    expect(notReady.all).toContain('Navodila za plačilo')
+  })
+})
+
+describe('owner notices', () => {
+  it('have everything the guest wrote, escaped, in Slovenian', () => {
+    const { html, text } = render(ownerNewBooking({ ...BOOKING, language: 'de' }, true))
+    expect(text).toContain('Ana TYPEDlast')
+    expect(text).toContain('TYPEDnotes')
+    expect(text).toContain('ponedeljek, 7. december 2026')
+    expect(text).toContain('Deutsch')
+    expect(html).toContain('&lt;b&gt;x&lt;/b&gt;')
+    expect(render(ownerVoucherPaid(VOUCHER, 'EUR', true)).text).toContain('TYPEDstreet 1, 6000 Koper')
+  })
+
+  it('warn when the guest got no email', () => {
+    for (const notice of [(ok: boolean) => ownerNewBooking(BOOKING, ok), (ok: boolean) => ownerVoucherOrdered(VOUCHER, PAYEE, 'EUR', ok), (ok: boolean) => ownerVoucherPaid(VOUCHER, 'EUR', ok)]) {
+      expect(render(notice(true)).all).not.toContain('Pozor')
+      expect(render(notice(false)).all).toContain('Pozor')
+    }
+  })
+})
