@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { TimetableTable } from '@/services/manager/timetable/types';
+import { timeToMinutes } from '@/services/manager/timetable/utils';
+import { instantAtMinutes } from '@/lib/dates';
 
 type GuestResult = {
 	id: string;
@@ -28,14 +30,6 @@ const DURATION_OPTIONS = [
 	{ value: 120, label: '2 hr' },
 	{ value: 180, label: '3 hr' },
 ];
-
-function addMinutes(hhmm: string, minutes: number): string {
-	const [h, m] = hhmm.split(':').map(Number);
-	const total = h * 60 + m + minutes;
-	const newH = Math.floor(total / 60) % 24;
-	const newM = total % 60;
-	return `${newH.toString().padStart(2, '0')}:${newM.toString().padStart(2, '0')}`;
-}
 
 export default function NewBookingModal({
 	restaurantId,
@@ -78,9 +72,9 @@ export default function NewBookingModal({
 		setSaving(true);
 		setError(null);
 
-		const endTime = addMinutes(startTime, duration);
-		const startIso = `${date}T${startTime}:00`;
-		const endIso = `${date}T${endTime}:00`;
+		const startMinutes = timeToMinutes(startTime);
+		const startIso = instantAtMinutes(date, startMinutes).toISOString();
+		const endIso = instantAtMinutes(date, startMinutes + duration).toISOString();
 
 		try {
 			const res = await fetch('/api/manager/bookings', {

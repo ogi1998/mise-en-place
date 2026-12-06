@@ -8,12 +8,12 @@ import {
   getExistingBookings,
 } from '@/services/widget/queries'
 import {
-  getDayOfWeek,
   generateRawSlots,
   getBookingWindows,
   isTableFree,
   timeToMinutes,
 } from '@/services/widget/utils'
+import { addDays, dayOfWeek, instantAt, today } from '@/lib/dates'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl
@@ -33,12 +33,7 @@ export async function GET(req: NextRequest) {
   const rules = await getBookingRules(supabase, serviceAreaId)
   if (!rules) return NextResponse.json({ slots: [] })
 
-  const today = new Date().toISOString().split('T')[0]
-  const maxDate = new Date()
-  maxDate.setDate(maxDate.getDate() + rules.future_booking_window)
-  const maxDateStr = maxDate.toISOString().split('T')[0]
-
-  if (date < today || date > maxDateStr) {
+  if (date < today() || date > addDays(today(), rules.future_booking_window)) {
     return NextResponse.json({ slots: [] })
   }
 
@@ -66,8 +61,7 @@ export async function GET(req: NextRequest) {
     pauseTo = specialDay.pause_to
     slotInterval = specialDay.slot_interval ?? 30
   } else {
-    const dayOfWeek = getDayOfWeek(date)
-    const schedule = await getWeeklySchedule(supabase, serviceAreaId, dayOfWeek)
+    const schedule = await getWeeklySchedule(supabase, serviceAreaId, dayOfWeek(date))
     if (!schedule || !schedule.is_open) {
       return NextResponse.json({ slots: [], closed: true })
     }
@@ -128,8 +122,8 @@ export async function GET(req: NextRequest) {
       .eq('restaurant_id', restaurantId)
       .eq('booking_date', date)
       .not('status', 'in', '("cancelled","no_show")')
-      .lt('start_time', event.time_end)
-      .gt('end_time', event.time_start)
+      .lt('start_time', instantAt(date, event.time_end).toISOString())
+      .gt('end_time', instantAt(date, event.time_start).toISOString())
     eventCapacityUsed[event.id] = (overlapping ?? []).reduce(
       (sum: number, b: { party_size: number }) => sum + b.party_size,
       0,

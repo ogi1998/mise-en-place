@@ -1,19 +1,18 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Voucher } from './types'
+import { dayEnd, dayStart, today } from '@/lib/dates'
 
 const SELECT = 'id, restaurant_id, type, amount, courses, wines, wine_guests, hotel_addon, delivery_type, delivery_address, buyer_name, buyer_email, buyer_phone, recipient_name, dedication, code, status, issued_at, expires_at, redeemed_at, redeemed_by_guest_id, created_at, updated_at'
 
 async function generateCode(supabase: SupabaseClient, restaurantId: string): Promise<string> {
-  const year = new Date().getFullYear()
-  const yearStart = `${year}-01-01T00:00:00`
-  const yearEnd = `${year}-12-31T23:59:59`
+  const year = today().slice(0, 4)
 
   const { count } = await supabase
     .from('vouchers')
     .select('*', { count: 'exact', head: true })
     .eq('restaurant_id', restaurantId)
-    .gte('created_at', yearStart)
-    .lte('created_at', yearEnd)
+    .gte('created_at', dayStart(`${year}-01-01`).toISOString())
+    .lte('created_at', dayEnd(`${year}-12-31`).toISOString())
 
   const seq = String((count ?? 0) + 1).padStart(3, '0')
   return `#${seq}-${year}`
@@ -61,21 +60,6 @@ export async function updateVoucher(
 
   if (error) return { error: error.message }
   return { error: null }
-}
-
-export async function activateVoucher(
-  supabase: SupabaseClient,
-  id: string,
-): Promise<{ error: string | null }> {
-  const issuedAt = new Date()
-  const expiresAt = new Date(issuedAt)
-  expiresAt.setMonth(expiresAt.getMonth() + 6)
-
-  return updateVoucher(supabase, id, {
-    status: 'active',
-    issued_at: issuedAt.toISOString(),
-    expires_at: expiresAt.toISOString(),
-  })
 }
 
 export async function redeemVoucher(

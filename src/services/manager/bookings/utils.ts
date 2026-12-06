@@ -17,10 +17,3 @@ export const STATUS_COLORS: Record<BookingStatus, string> = {
   cancelled: 'bg-red-50 text-red-600 border-red-200',
   no_show: 'bg-gray-50 text-gray-500 border-gray-200',
 }
-
-export function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('sl-SI', {
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}

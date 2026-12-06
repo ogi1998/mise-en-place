@@ -14,6 +14,7 @@ import {
   isTableFree,
   timeToMinutes,
 } from "@/services/widget/utils";
+import { instantAtMinutes } from "@/lib/dates";
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
@@ -65,14 +66,12 @@ export async function POST(req: NextRequest) {
   if (!rules)
     return NextResponse.json({ error: "Rules not found" }, { status: 400 });
 
-  const startISO = `${booking_date}T${slot_time}:00`;
   const startMin = timeToMinutes(slot_time);
-  const endMin = startMin + rules.booking_duration;
-  const endHH = Math.floor(endMin / 60)
-    .toString()
-    .padStart(2, "0");
-  const endMM = (endMin % 60).toString().padStart(2, "0");
-  const endISO = `${booking_date}T${endHH}:${endMM}:00`;
+  const startISO = instantAtMinutes(booking_date, startMin).toISOString();
+  const endISO = instantAtMinutes(
+    booking_date,
+    startMin + rules.booking_duration,
+  ).toISOString();
 
   const tables = await getTablesForArea(supabase, service_area_id, party_size);
   if (tables.length === 0) {

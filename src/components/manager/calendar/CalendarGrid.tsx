@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { DayCount } from '@/services/manager/calendar/queries'
+import { dayOfWeek, daysInMonth, monthRange, today } from '@/lib/dates'
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -57,13 +58,10 @@ export default function CalendarGrid({ year, month, counts, eventDates = [] }: P
   const eventDateSet = new Set(eventDates)
   const router = useRouter()
 
-  const today = new Date()
-  const todayStr = today.toISOString().split('T')[0]
+  const todayStr = today()
 
-  // First day of month (0=Sun…6=Sat), convert to Mon-based (0=Mon…6=Sun)
-  const firstDow = new Date(year, month - 1, 1).getDay()
-  const offset = (firstDow + 6) % 7
-  const daysInMonth = new Date(year, month, 0).getDate()
+  // Empty cells before the 1st (weeks start on Monday)
+  const offset = dayOfWeek(monthRange(year, month).from) - 1
 
   const maxBookings = Math.max(...Object.values(counts).map(d => d.bookings), 1)
 
@@ -81,7 +79,7 @@ export default function CalendarGrid({ year, month, counts, eventDates = [] }: P
 
   const cells: (number | null)[] = [
     ...Array(offset).fill(null),
-    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+    ...Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1),
   ]
   // Pad to full weeks
   while (cells.length % 7 !== 0) cells.push(null)

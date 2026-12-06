@@ -1,12 +1,13 @@
 import type { BookingWithJoins } from '@/services/manager/dashboard/types';
-import { formatTime, formatBookingNumber, statusLabel, statusClasses } from '@/services/manager/dashboard/utils';
+import { formatBookingNumber, statusLabel, statusClasses } from '@/services/manager/dashboard/utils';
+import { formatDate, formatTime } from '@/lib/dates';
 
 type UpcomingRowProps = {
 	booking: BookingWithJoins;
 };
 
 export default function UpcomingRow({ booking: b }: UpcomingRowProps) {
-	const date = new Date(b.start_time).toLocaleDateString('sl-SI', {
+	const date = formatDate(b.start_time, 'sl-SI', {
 		weekday: 'short',
 		day: 'numeric',
 		month: 'short'

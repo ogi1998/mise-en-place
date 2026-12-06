@@ -1,6 +1,7 @@
 import { requireModule } from '@/lib/require-module'
 import { getMonthBookingCounts, getMonthEventDates } from '@/services/manager/calendar/queries'
 import CalendarGrid from '@/components/manager/calendar/CalendarGrid'
+import { today } from '@/lib/dates'
 
 type Props = { searchParams: Promise<{ year?: string; month?: string }> }
 
@@ -8,9 +9,9 @@ export default async function CalendarPage({ searchParams }: Props) {
   const { supabase, restaurantId } = await requireModule('calendar')
   const { year: yearStr, month: monthStr } = await searchParams
 
-  const now = new Date()
-  const year = yearStr ? parseInt(yearStr) : now.getFullYear()
-  const month = monthStr ? parseInt(monthStr) : now.getMonth() + 1
+  const [currentYear, currentMonth] = today().split('-').map(Number)
+  const year = yearStr ? parseInt(yearStr) : currentYear
+  const month = monthStr ? parseInt(monthStr) : currentMonth
 
   const [counts, eventDates] = await Promise.all([
     getMonthBookingCounts(supabase, restaurantId, year, month),

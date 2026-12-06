@@ -8,6 +8,7 @@ import {
 import VoucherTemplate from '@/components/manager/vouchers/VoucherTemplate'
 import UPNSlip from '@/components/manager/vouchers/UPNSlip'
 import type { VoucherType, DeliveryType, Voucher } from '@/services/manager/vouchers/types'
+import { today } from '@/lib/dates'
 
 type Props = {
   restaurantId: string
@@ -632,7 +633,7 @@ export default function VoucherOrderShell({ restaurantId, restaurantName, curren
     buyer_phone: order.buyer_phone || null,
     recipient_name: order.recipient_name || null,
     dedication: order.dedication || null,
-    code: `#XXX-${new Date().getFullYear()}`,
+    code: `#XXX-${today().slice(0, 4)}`,
     status: 'pending',
     issued_at: null,
     expires_at: null,

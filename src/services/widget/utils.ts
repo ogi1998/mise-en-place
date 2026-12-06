@@ -1,3 +1,5 @@
+import { minutesOfDay, today } from '@/lib/dates'
+
 export function timeToMinutes(time: string): number {
   const [h, m] = time.split(':').map(Number)
   return h * 60 + m
@@ -7,21 +9,6 @@ export function minutesToTime(minutes: number): string {
   const h = Math.floor(minutes / 60).toString().padStart(2, '0')
   const m = (minutes % 60).toString().padStart(2, '0')
   return `${h}:${m}`
-}
-
-export function getDayOfWeek(date: string): number {
-  const d = new Date(date)
-  const day = d.getDay()
-  return day === 0 ? 7 : day
-}
-
-export function isToday(date: string): boolean {
-  return date === new Date().toISOString().split('T')[0]
-}
-
-export function nowInMinutes(): number {
-  const now = new Date()
-  return now.getHours() * 60 + now.getMinutes()
 }
 
 type GenerateSlotsParams = {
@@ -60,8 +47,8 @@ export function generateRawSlots({
       && current >= pauseFromMin && current < pauseToMin
 
     if (!inPause) {
-      if (isToday(date)) {
-        const minStart = nowInMinutes() + minTimeBeforeSlot
+      if (date === today()) {
+        const minStart = minutesOfDay() + minTimeBeforeSlot
         if (current >= minStart) {
           slots.push(minutesToTime(current))
         }
@@ -86,11 +73,10 @@ export function getBookingWindows(
   bufferTime: number
 ): BookingWindow[] {
   return bookings.map(b => {
-    const start = new Date(b.start_time)
-    const end = new Date(b.end_time)
-    const startMin = start.getHours() * 60 + start.getMinutes()
-    const endMin = end.getHours() * 60 + end.getMinutes() + bufferTime
-    return { startMin, endMin }
+    const startMin = minutesOfDay(b.start_time)
+    // From the length, so a booking that ends after midnight still blocks the evening.
+    const duration = (Date.parse(b.end_time) - Date.parse(b.start_time)) / 60_000
+    return { startMin, endMin: startMin + duration + bufferTime }
   })
 }
 

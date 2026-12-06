@@ -7,6 +7,7 @@ import { deleteEvent } from '@/services/manager/events/queries'
 import EventModal from '@/components/manager/events/EventModal'
 import type { Event } from '@/services/manager/events/types'
 import type { ServiceArea } from '@/services/manager/settings/service-areas/types'
+import { formatDate, today } from '@/lib/dates'
 
 type Props = {
   initialEvents: Event[]
@@ -18,20 +19,15 @@ function toHHMM(t: string): string {
   return t ? t.slice(0, 5) : ''
 }
 
-function formatDate(dateStr: string): string {
-  const d = new Date(dateStr + 'T00:00:00')
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
 export default function EventsShell({ initialEvents, restaurantId, areas }: Props) {
   const [events, setEvents] = useState<Event[]>(initialEvents)
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Event | undefined>(undefined)
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
-  const today = new Date().toISOString().split('T')[0]
-  const upcoming = events.filter(e => e.date >= today)
-  const past = events.filter(e => e.date < today)
+  const todayDate = today()
+  const upcoming = events.filter(e => e.date >= todayDate)
+  const past = events.filter(e => e.date < todayDate)
 
   function openCreate() {
     setEditing(undefined)
@@ -150,7 +146,7 @@ function EventList({ title, events, areas, onEdit, onDelete, deletingId, muted }
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-[#1a1a18]">{event.name}</p>
               <p className="mt-0.5 text-xs text-[#7a7060]">
-                {formatDate(event.date)} · {toHHMM(event.time_start)}–{toHHMM(event.time_end)}
+                {formatDate(event.date, 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · {toHHMM(event.time_start)}–{toHHMM(event.time_end)}
                 {event.capacity ? ` · ${event.capacity} max` : ''}
                 {lockedAreaNames.length > 0 ? ` · Locks: ${lockedAreaNames.join(', ')}` : ''}
               </p>

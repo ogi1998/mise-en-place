@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { monthRange } from '@/lib/dates'
 
 export type DayCount = { bookings: number; covers: number }
 
@@ -8,9 +9,7 @@ export async function getMonthEventDates(
   year: number,
   month: number
 ): Promise<string[]> {
-  const from = `${year}-${String(month).padStart(2, '0')}-01`
-  const lastDay = new Date(year, month, 0).getDate()
-  const to = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
+  const { from, to } = monthRange(year, month)
 
   const { data } = await supabase
     .from('events')
@@ -28,9 +27,7 @@ export async function getMonthBookingCounts(
   year: number,
   month: number
 ): Promise<Record<string, DayCount>> {
-  const from = `${year}-${String(month).padStart(2, '0')}-01`
-  const lastDay = new Date(year, month, 0).getDate()
-  const to = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
+  const { from, to } = monthRange(year, month)
 
   const { data } = await supabase
     .from('bookings')

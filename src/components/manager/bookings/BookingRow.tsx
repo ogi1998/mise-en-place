@@ -1,7 +1,8 @@
 'use client'
 
 import type { BookingListItem } from '@/services/manager/bookings/types'
-import { STATUS_LABELS, STATUS_COLORS, formatTime } from '@/services/manager/bookings/utils'
+import { STATUS_LABELS, STATUS_COLORS } from '@/services/manager/bookings/utils'
+import { formatTime } from '@/lib/dates'
 
 type Props = {
   booking: BookingListItem

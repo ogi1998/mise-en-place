@@ -1,11 +1,5 @@
 import type { BookingWithJoins } from './types'
-
-export function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString('sl-SI', {
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
+import { minutesOfDay } from '@/lib/dates'
 
 export function formatBookingNumber(n: number) {
   return `#${String(n).padStart(4, '0')}`
@@ -35,7 +29,7 @@ export function statusClasses(status: string) {
 }
 
 export function getGreeting() {
-  const hour = new Date().getHours()
+  const hour = Math.floor(minutesOfDay() / 60)
   if (hour < 12) return 'morning'
   if (hour < 17) return 'afternoon'
   return 'evening'

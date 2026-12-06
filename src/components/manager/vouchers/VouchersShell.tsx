@@ -8,6 +8,7 @@ import VoucherModal from '@/components/manager/vouchers/VoucherModal'
 import VoucherPreviewModal from '@/components/manager/vouchers/VoucherPreviewModal'
 import { useAuthStore } from '@/store/authStore'
 import type { Voucher, VoucherStatus } from '@/services/manager/vouchers/types'
+import { formatDate } from '@/lib/dates'
 
 type Props = {
   initialVouchers: Voucher[]
@@ -64,9 +65,9 @@ function formatDeliveryLabel(type: Voucher['delivery_type']): string {
   }
 }
 
-function formatDate(iso: string | null): string {
+function formatVoucherDate(iso: string | null): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  return formatDate(iso, 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 const STATUS_STYLES: Record<DisplayStatus, string> = {
@@ -363,7 +364,7 @@ export default function VouchersShell({ initialVouchers, restaurantId, bankIban,
                   <div className="min-w-0">
                     {voucher.expires_at ? (
                       <p className={`text-xs ${displayStatus === 'expired' ? 'text-red-500' : 'text-[#7a7060]'}`}>
-                        {formatDate(voucher.expires_at)}
+                        {formatVoucherDate(voucher.expires_at)}
                       </p>
                     ) : (
                       <p className="text-xs text-[#a09880]">Not issued</p>

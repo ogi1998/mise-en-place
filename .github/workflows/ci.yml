@@ -11,6 +11,7 @@ concurrency:
 
 jobs:
   check:
+    # The master ruleset requires a check with exactly this name.
     name: Typecheck, lint, build
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -32,4 +33,5 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm test
       - run: npm run build

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Event } from './types'
+import { monthRange } from '@/lib/dates'
 
 const SELECT = 'id, restaurant_id, name, cover_image, date, time_start, time_end, capacity, is_public, locked_area_ids, created_at, updated_at'
 
@@ -38,9 +39,7 @@ export async function getMonthEvents(
   year: number,
   month: number
 ): Promise<string[]> {
-  const from = `${year}-${String(month).padStart(2, '0')}-01`
-  const lastDay = new Date(year, month, 0).getDate()
-  const to = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
+  const { from, to } = monthRange(year, month)
 
   const { data } = await supabase
     .from('events')

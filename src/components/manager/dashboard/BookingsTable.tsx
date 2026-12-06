@@ -1,6 +1,6 @@
+import { formatTime } from '@/lib/dates';
 import type { BookingWithJoins } from '@/services/manager/dashboard/types';
 import {
-	formatTime,
 	formatBookingNumber,
 	statusLabel,
 	statusClasses,

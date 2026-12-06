@@ -20,6 +20,7 @@ import { computeTableStatuses } from "@/services/manager/floor-plan/utils";
 import AreaTabs from "@/components/manager/ui/AreaTabs";
 import FloorPlanCanvas from "./FloorPlanCanvas";
 import BookingModal from "@/components/manager/ui/BookingModal";
+import { today } from "@/lib/dates";
 
 const LEGEND: { status: TableStatus; label: string; fill: string; stroke: string }[] = [
   { status: 'empty',    label: 'Empty',    fill: '#f0ebe0', stroke: '#c0b8a8' },
@@ -43,7 +44,7 @@ export default function FloorPlanShell({
   initialBookings,
   initialAreaId,
 }: FloorPlanShellProps) {
-  const todayDate = new Date().toISOString().split("T")[0];
+  const todayDate = today();
 
   const [activeAreaId, setActiveAreaId] = useState(initialAreaId);
   const [tables, setTables] = useState(initialTables);
