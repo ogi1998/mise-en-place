@@ -3,7 +3,7 @@ import type { Database } from '@/types/supabase'
 import { today } from '@/lib/dates'
 import type { Event, EventRecord, EventWithTotals } from './types'
 
-const SELECT = 'id, restaurant_id, name, cover_image, date, time_start, time_end, capacity, is_public, signups_closed, closes_hours, price_cents, weekdays, valid_from, valid_until, daily_limit, kind, status, price_mode'
+const SELECT = 'id, restaurant_id, name, date, time_start, time_end, capacity, is_public, signups_closed, closes_hours, price_cents, weekdays, valid_from, valid_until, daily_limit, kind, status, price_mode'
 
 type Client = SupabaseClient<Database>
 
@@ -59,6 +59,8 @@ export async function getEventDays(supabase: Client, restaurantId: string, excep
   return days
 }
 
+export const EVENT_CHANGED = 'Someone else changed this event in the meantime. Reload the page and make your changes again.'
+
 /** What went wrong, for staff; the real error goes to the log. */
 export function eventErrorMessage(error: PostgrestError): string {
   if (error.message === 'capacity_below_taken') return 'More places are already taken. Choose a higher number.'
@@ -66,9 +68,4 @@ export function eventErrorMessage(error: PostgrestError): string {
   if (error.code === '23503') return 'This event has signups, so it can’t be deleted.'
   console.error('[events]', error)
   return 'That did not work. Please try again.'
-}
-
-export async function deleteEvent(supabase: Client, id: string): Promise<{ error: string | null }> {
-  const { error } = await supabase.from('events').delete().eq('id', id)
-  return { error: error && eventErrorMessage(error) }
 }

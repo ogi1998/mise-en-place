@@ -50,5 +50,5 @@ export type WidgetEvent = {
   time_start: string
   time_end: string
   capacity: number | null
-  cover_image: string | null
+  pictures: string[]
 }

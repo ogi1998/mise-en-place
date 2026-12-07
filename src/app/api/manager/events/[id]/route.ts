@@ -3,12 +3,13 @@ import { z } from 'zod'
 import { getApiManager } from '@/lib/manager-api'
 import { eventUpdateSchema, missingToPublish } from '@/schemas/manager/events'
 import { eventRow } from '@/services/manager/events/form'
-import { eventErrorMessage, getEvent } from '@/services/manager/events/queries'
+import { deletePictures } from '@/services/manager/events/picture-files'
+import { EVENT_CHANGED, eventErrorMessage, getEvent } from '@/services/manager/events/queries'
 import { isEventLocked } from '@/services/manager/events/status'
 
-const CHANGED = 'Someone else changed this event in the meantime. Reload the page and make your changes again.'
+type Context = { params: Promise<{ id: string }> }
 
-export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function PUT(request: NextRequest, { params }: Context) {
   const { id } = await params
   const manager = await getApiManager('events')
   if (manager.response) return manager.response
@@ -45,6 +46,21 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const message = eventErrorMessage(error)
     return NextResponse.json({ error: message }, { status: error.code === 'P0001' ? 409 : 500 })
   }
-  if (!data) return NextResponse.json({ error: CHANGED }, { status: 409 })
+  if (!data) return NextResponse.json({ error: EVENT_CHANGED }, { status: 409 })
   return NextResponse.json(data)
+}
+
+/** The database refuses it once there are signups. */
+export async function DELETE(_request: NextRequest, { params }: Context) {
+  const { id } = await params
+  const manager = await getApiManager('events')
+  if (manager.response) return manager.response
+  const { supabase, restaurantId } = manager
+  if (!z.guid().safeParse(id).success) return NextResponse.json({ error: 'This event no longer exists.' }, { status: 404 })
+
+  const { data, error } = await supabase.from('events').delete().eq('id', id).eq('restaurant_id', restaurantId).select('id, pictures').maybeSingle()
+  if (error) return NextResponse.json({ error: eventErrorMessage(error) }, { status: error.code === '23503' ? 409 : 500 })
+  if (!data) return NextResponse.json({ error: 'This event no longer exists.' }, { status: 404 })
+  await deletePictures(restaurantId, data.pictures)
+  return NextResponse.json({ id })
 }

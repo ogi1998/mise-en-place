@@ -34,7 +34,7 @@ export async function getUpcomingPublicEvents(
 ): Promise<WidgetEvent[]> {
   const { data } = await supabase
     .from('events')
-    .select('id, name, date, time_start, time_end, capacity, cover_image')
+    .select('id, name, date, time_start, time_end, capacity, pictures')
     .eq('restaurant_id', restaurantId)
     .eq('is_public', true)
     .eq('status', 'published')

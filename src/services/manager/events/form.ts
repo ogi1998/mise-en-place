@@ -69,6 +69,11 @@ export function changeKind(event: EventInput, kind: EventKind, today: string): E
   }
 }
 
+/** For Duplicate: everything except the days. */
+export function copiedEvent(event: EventInput): EventInput {
+  return { ...event, date: null, valid_from: null, valid_until: null }
+}
+
 const hhmm = (time: string | null) => time?.slice(0, 5) ?? null
 
 export function eventFormValues(row: Row): EventInput {

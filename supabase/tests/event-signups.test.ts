@@ -36,16 +36,16 @@ beforeEach(async () => {
       ('${PRIVATE}', '${A}', 'Zabava', 'standalone', 'published', false, 10, current_date + 9, '19:00', '22:00', NULL),
       ('${DRAFT}', '${A}', 'Osnutek', 'standalone', 'draft', true, NULL, NULL, NULL, NULL, NULL),
       ('${OTHER}', '${B}', 'Drugje', 'standalone', 'published', true, 10, current_date + 9, '19:00', '22:00', NULL);
-    INSERT INTO public.events (id, restaurant_id, name, kind, price_mode, price_cents, weekdays, valid_from, valid_until, daily_limit) VALUES
-      ('${PACKAGE}', '${A}', 'Eat & sleep', 'package', 'person', 19000, '{4}', current_date, current_date + 30, 3);
+    INSERT INTO public.events (id, restaurant_id, name, kind, status, price_mode, price_cents, weekdays, valid_from, valid_until, daily_limit) VALUES
+      ('${PACKAGE}', '${A}', 'Eat & sleep', 'package', 'published', 'person', 19000, '{4}', current_date, current_date + 30, 3);
   `)
 })
 
 describe('events', () => {
-  it('from the old form are published, free restaurant events', async () => {
+  it('are drafts unless they say otherwise', async () => {
     expect(await sql(`INSERT INTO public.events (restaurant_id, name, date, time_start, time_end) VALUES ('${A}', 'x', current_date, '18:00', '22:00')
       RETURNING kind, status, price_mode, waiting_list, payment_days, closes_hours, vat_rate::float, min_places, max_places, span`))
-      .toEqual([{ kind: 'restaurant', status: 'published', price_mode: 'free', waiting_list: true, payment_days: 3, closes_hours: 24, vat_rate: 22, min_places: 1, max_places: 8, span: 'day' }])
+      .toEqual([{ kind: 'restaurant', status: 'draft', price_mode: 'free', waiting_list: true, payment_days: 3, closes_hours: 24, vat_rate: 22, min_places: 1, max_places: 8, span: 'day' }])
   })
 
   it.each([
@@ -64,6 +64,10 @@ describe('events', () => {
   ])('refuse %s', async (_, event, change) => {
     await expect(sql(`UPDATE public.events SET ${change} WHERE id = '${event}'`)).rejects.toThrow('violates check constraint')
   })
+})
+
+it('nobody writes or lists event pictures through the API', async () => {
+  expect(await sql(`SELECT policyname FROM pg_policies WHERE schemaname = 'storage' AND concat(qual, with_check) LIKE '%event-covers%'`)).toEqual([])
 })
 
 describe('signups', () => {
