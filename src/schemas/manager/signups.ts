@@ -17,6 +17,6 @@ export const signupSchema = z.object({
 
 export type SignupInput = z.infer<typeof signupSchema>
 
-export const signupActionSchema = z.object({ action: z.enum(['mark_paid', 'check_in', 'give_place', 'cancel']) }).strict()
+export const signupActionSchema = z.object({ action: z.enum(['mark_paid', 'check_in', 'give_place', 'cancel', 'paid_too_late']) }).strict()
 
 export type SignupAction = z.infer<typeof signupActionSchema>['action']

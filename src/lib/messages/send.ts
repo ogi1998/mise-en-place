@@ -8,7 +8,11 @@ import { renderEmail, type EmailContent } from './layout'
 /** Guest messages one address can get per Ljubljana day, from all restaurants and forms together. */
 export const DAILY_LIMIT = 10
 
-export type MessageType = 'booking_received' | 'voucher_ordered' | 'voucher_ready' | 'owner_new_booking' | 'owner_voucher_ordered' | 'owner_voucher_paid'
+export type MessageType =
+  | 'booking_received' | 'voucher_ordered' | 'voucher_ready'
+  | 'event_place_held' | 'event_signed_up' | 'event_waiting' | 'event_cancelled' | 'event_payment_too_late'
+  | 'owner_new_booking' | 'owner_voucher_ordered' | 'owner_voucher_paid'
+  | 'owner_event_place_free' | 'owner_event_payment_too_late' | 'owner_event_not_informed'
 
 type Message = {
   restaurant: { id: string; name: string; email: string | null }
@@ -21,6 +25,7 @@ type Message = {
   replyTo?: string | null
   bookingId?: string
   voucherId?: string
+  signupId?: string
 }
 
 /** 'Test "Gostilna"' + 'Name <mail@x.si>' → 'Test Gostilna <mail@x.si>' */
@@ -35,13 +40,13 @@ export function senderFor(restaurantName: string, configured: string): string {
  * whether it went out. Never throws: a booking or order must not fail because of its email.
  */
 export async function sendMessage(message: Message): Promise<'sent' | 'failed' | 'held'> {
-  const { restaurant, audience, type, language, content, bookingId, voucherId } = message
+  const { restaurant, audience, type, language, content, bookingId, voucherId, signupId } = message
   const recipient = message.to.trim().toLowerCase()
   const supabase = createAdminSupabaseClient()
 
   const { data: entry, error: logError } = await supabase
     .from('messages')
-    .insert({ restaurant_id: restaurant.id, audience, type, recipient, language, booking_id: bookingId, voucher_id: voucherId })
+    .insert({ restaurant_id: restaurant.id, audience, type, recipient, language, booking_id: bookingId, voucher_id: voucherId, signup_id: signupId })
     .select('id')
     .single()
   if (logError || !entry) {

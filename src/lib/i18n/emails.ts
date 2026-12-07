@@ -1,5 +1,8 @@
 import type { Language } from './languages'
 
+/** `subject` gets the event's name. */
+type EventMessage = { subject: (event: string) => string; title: string; intro: string }
+
 /** Texts of guest emails, as plain text; the layout (src/lib/messages/layout.ts) escapes them. */
 export type EmailTexts = {
   /** null = no name we can safely repeat */
@@ -35,6 +38,19 @@ export type EmailTexts = {
   post_subject: (restaurant: string) => string
   post_body: string
   welcome: string
+
+  event: {
+    event: string
+    places: string
+    pay_in_time: string
+    refund: string
+    do_not_pay: string
+    held: EventMessage
+    signed_up: EventMessage
+    waiting: EventMessage
+    cancelled: EventMessage
+    too_late: EventMessage
+  }
 }
 
 const sl: EmailTexts = {
@@ -67,6 +83,18 @@ const sl: EmailTexts = {
   post_subject: (r) => `Vaš darilni bon je na poti – ${r}`,
   post_body: 'Vaš darilni bon pripravljamo in ga bomo poslali po pošti.',
   welcome: 'Veselimo se vašega obiska!',
+  event: {
+    event: 'Dogodek',
+    places: 'Število mest',
+    pay_in_time: 'Če plačila ne prejmemo pravočasno, se mesto sprosti.',
+    refund: 'Vaše plačilo vam bomo vrnili. Restavracija se vam bo oglasila.',
+    do_not_pay: 'Če še niste plačali, prosimo, ne plačujte. Če ste že, se vam bo restavracija oglasila glede vračila.',
+    held: { subject: (e) => `Mesto držimo za vas: ${e}`, title: 'Mesto držimo za vas', intro: 'Za vas držimo mesto na spodnjem dogodku. Potrjeno bo, ko prejmemo plačilo.' },
+    signed_up: { subject: (e) => `Prijavljeni ste: ${e}`, title: 'Prijavljeni ste', intro: 'Vaše mesto je potrjeno. Plačati vam ni treba ničesar.' },
+    waiting: { subject: (e) => `Na čakalni listi: ${e}`, title: 'Ste na čakalni listi', intro: 'Dogodek je trenutno zaseden. Ko se sprosti mesto za vas, se vam oglasimo. Zdaj vam ni treba ničesar plačati.' },
+    cancelled: { subject: (e) => `Odpovedano: ${e}`, title: 'Dogodek je odpovedan', intro: 'Žal smo spodnji dogodek odpovedali. Vaša prijava ne velja več.' },
+    too_late: { subject: (e) => `Plačilo je prispelo prepozno: ${e}`, title: 'Vaše plačilo je prispelo prepozno', intro: 'Vaše plačilo smo prejeli, vendar prijava takrat ni več veljala. Restavracija bo zadevo pregledala in se vam oglasila.' },
+  },
 }
 
 const en: EmailTexts = {
@@ -99,6 +127,18 @@ const en: EmailTexts = {
   post_subject: (r) => `Your gift voucher is on its way – ${r}`,
   post_body: 'We are preparing your gift voucher and will send it by post.',
   welcome: 'We look forward to your visit!',
+  event: {
+    event: 'Event',
+    places: 'Places',
+    pay_in_time: 'If the payment does not arrive in time, the place becomes free again.',
+    refund: 'We will refund your payment. The restaurant will contact you.',
+    do_not_pay: 'If you have not paid yet, please do not. If you have, the restaurant will contact you about the refund.',
+    held: { subject: (e) => `We are holding your place: ${e}`, title: 'We are holding your place', intro: 'We are holding a place for you at the event below. It is confirmed once we receive your payment.' },
+    signed_up: { subject: (e) => `You are signed up: ${e}`, title: 'You are signed up', intro: 'Your place is confirmed. There is nothing to pay.' },
+    waiting: { subject: (e) => `On the waiting list: ${e}`, title: 'You are on the waiting list', intro: 'The event is full at the moment. We will contact you when a place becomes free for you. There is nothing to pay now.' },
+    cancelled: { subject: (e) => `Cancelled: ${e}`, title: 'The event is cancelled', intro: 'We are sorry, but we had to cancel the event below. Your signup is no longer valid.' },
+    too_late: { subject: (e) => `Your payment arrived too late: ${e}`, title: 'Your payment arrived too late', intro: 'We received your payment, but your signup was no longer valid by then. The restaurant will look into it and contact you.' },
+  },
 }
 
 const it: EmailTexts = {
@@ -131,6 +171,18 @@ const it: EmailTexts = {
   post_subject: (r) => `Il vostro buono regalo è in arrivo – ${r}`,
   post_body: 'Stiamo preparando il vostro buono regalo e lo spediremo per posta.',
   welcome: 'Vi aspettiamo con piacere!',
+  event: {
+    event: 'Evento',
+    places: 'Posti',
+    pay_in_time: 'Se il pagamento non arriva in tempo, il posto torna disponibile.',
+    refund: 'Vi rimborseremo il pagamento. Il ristorante vi contatterà.',
+    do_not_pay: 'Se non avete ancora pagato, vi preghiamo di non farlo. Se avete già pagato, il ristorante vi contatterà per il rimborso.',
+    held: { subject: (e) => `Vi teniamo il posto: ${e}`, title: 'Vi teniamo il posto', intro: 'Vi teniamo un posto per l’evento qui sotto. Sarà confermato al ricevimento del pagamento.' },
+    signed_up: { subject: (e) => `Siete iscritti: ${e}`, title: 'Siete iscritti', intro: 'Il vostro posto è confermato. Non dovete pagare nulla.' },
+    waiting: { subject: (e) => `In lista d’attesa: ${e}`, title: 'Siete in lista d’attesa', intro: 'Al momento l’evento è al completo. Vi contatteremo quando si libera un posto per voi. Per ora non dovete pagare nulla.' },
+    cancelled: { subject: (e) => `Annullato: ${e}`, title: 'L’evento è annullato', intro: 'Ci dispiace, abbiamo dovuto annullare l’evento qui sotto. La vostra iscrizione non è più valida.' },
+    too_late: { subject: (e) => `Il pagamento è arrivato in ritardo: ${e}`, title: 'Il vostro pagamento è arrivato in ritardo', intro: 'Abbiamo ricevuto il vostro pagamento, ma l’iscrizione non era più valida. Il ristorante verificherà e vi contatterà.' },
+  },
 }
 
 const de: EmailTexts = {
@@ -163,6 +215,18 @@ const de: EmailTexts = {
   post_subject: (r) => `Ihr Geschenkgutschein ist unterwegs – ${r}`,
   post_body: 'Wir bereiten Ihren Geschenkgutschein vor und senden ihn per Post.',
   welcome: 'Wir freuen uns auf Ihren Besuch!',
+  event: {
+    event: 'Veranstaltung',
+    places: 'Plätze',
+    pay_in_time: 'Geht die Zahlung nicht rechtzeitig ein, wird der Platz wieder frei.',
+    refund: 'Wir erstatten Ihnen Ihre Zahlung. Das Restaurant meldet sich bei Ihnen.',
+    do_not_pay: 'Falls Sie noch nicht bezahlt haben, überweisen Sie bitte nichts mehr. Andernfalls meldet sich das Restaurant wegen der Erstattung bei Ihnen.',
+    held: { subject: (e) => `Wir halten Ihren Platz frei: ${e}`, title: 'Wir halten Ihren Platz frei', intro: 'Wir halten für Sie einen Platz bei der unten genannten Veranstaltung frei. Er ist bestätigt, sobald Ihre Zahlung eingegangen ist.' },
+    signed_up: { subject: (e) => `Sie sind angemeldet: ${e}`, title: 'Sie sind angemeldet', intro: 'Ihr Platz ist bestätigt. Sie müssen nichts bezahlen.' },
+    waiting: { subject: (e) => `Auf der Warteliste: ${e}`, title: 'Sie stehen auf der Warteliste', intro: 'Die Veranstaltung ist zurzeit ausgebucht. Wir melden uns, sobald ein Platz für Sie frei wird. Jetzt müssen Sie nichts bezahlen.' },
+    cancelled: { subject: (e) => `Abgesagt: ${e}`, title: 'Die Veranstaltung ist abgesagt', intro: 'Leider mussten wir die unten genannte Veranstaltung absagen. Ihre Anmeldung ist nicht mehr gültig.' },
+    too_late: { subject: (e) => `Ihre Zahlung kam zu spät: ${e}`, title: 'Ihre Zahlung kam zu spät', intro: 'Wir haben Ihre Zahlung erhalten, Ihre Anmeldung war zu diesem Zeitpunkt aber nicht mehr gültig. Das Restaurant prüft das und meldet sich bei Ihnen.' },
+  },
 }
 
 export const EMAIL_TEXTS: Record<Language, EmailTexts> = { sl, en, it, de }

@@ -35,7 +35,7 @@ export type BookingMessageData = {
   language: Language
 }
 
-const LONG_DATE = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const
+export const LONG_DATE = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const
 
 /** First name for the greeting, or null. Takes a first name or a full name; titles and initials are skipped. */
 export function greetingName(name: string | null): string | null {
@@ -44,7 +44,7 @@ export function greetingName(name: string | null): string | null {
 }
 
 /** Leaves out rows without a value. */
-function rows(...list: [label: string, value: string | number | null | undefined][]): Row[] {
+export function rows(...list: [label: string, value: string | number | null | undefined][]): Row[] {
   return list.filter(([, value]) => value !== null && value !== undefined && value !== '').map(([label, value]) => ({ label, value: String(value) }))
 }
 
@@ -125,7 +125,7 @@ export function voucherReady(voucher: Voucher, restaurantName: string): EmailCon
 const sl = BOOKING_TEXTS.sl
 
 /** Link into the staff app; Vercel sets the address. Left out on a developer's computer. */
-function appLink(path: string, label: string) {
+export function appLink(path: string, label: string) {
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL
   return host ? { label, url: `https://${host}${path}` } : undefined
 }

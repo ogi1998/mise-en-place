@@ -27,6 +27,8 @@ it.each<[Partial<Signup>, boolean, string]>([
   [{ state: 'waiting' }, false, 'Waiting'],
   [{ state: 'cancelled' }, false, 'Cancelled'],
   [{ state: 'cancelled', paid_at: PAID, checked_in_at: PAID }, false, 'Paid, refund'],
+  [{ state: 'expired' }, false, 'Not paid in time'],
+  [{ state: 'expired', paid_at: PAID }, false, 'Paid, refund'],
 ])('%j, free event: %s → %s', (values, isFree, label) => expect(signupLabel({ ...SIGNUP, ...values }, isFree).label).toBe(label))
 
 describe('what staff may do', () => {
@@ -61,8 +63,17 @@ describe('what staff may do', () => {
     for (const changes of [{ signups_closed: true }, { date: '2026-12-11', time_start: '11:00' }, { status: 'draft' }]) expect(actions(waiting, changes)).not.toContain('give_place')
   })
 
-  it('nothing on a cancelled event', () => {
-    for (const state of ['held', 'confirmed', 'waiting', 'cancelled'] as const) expect(actions({ state }, { status: 'cancelled' })).toEqual([])
+  it('on a cancelled event only a late payment', () => {
+    for (const state of ['held', 'confirmed', 'waiting'] as const) expect(actions({ state }, { status: 'cancelled' })).toEqual([])
+    expect(actions({ state: 'cancelled' }, { status: 'cancelled' })).toEqual(['paid_too_late'])
+  })
+
+  it('payment arrived too late: once, for an expired or cancelled signup that had something to pay', () => {
+    expect(actions({ state: 'expired' })).toEqual(['paid_too_late'])
+    expect(actions({ state: 'expired' }, { date: '2026-12-01' })).toEqual(['paid_too_late'])
+    expect(actions({ state: 'expired', paid_at: PAID })).toEqual([])
+    expect(actions({ state: 'cancelled', payment_method: 'none' })).toEqual([])
+    expect(signupChanges('paid_too_late', SIGNUP, event(), NOON)).toEqual({ paid_at: NOON.toISOString() })
   })
 
   it('add a guest until it starts, also to drafts and after the deadline', () => {

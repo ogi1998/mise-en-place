@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getApiManager } from '@/lib/manager-api'
+import { notifyPaymentTooLate, notifyPlaceHeld, notifySignedUp } from '@/lib/messages/event-notify'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { signupActionSchema } from '@/schemas/manager/signups'
 import { eventErrorMessage, getEvent } from '@/services/manager/events/queries'
@@ -9,7 +10,10 @@ import { getSignups, signupActions, signupChanges } from '@/services/manager/eve
 const refuse = (error: string, status: number) => NextResponse.json({ error }, { status })
 const CHANGED = 'This is not possible any more; something has changed. Close the panel and open it again.'
 
-/** Mark paid, check in, give a place or cancel. Sends no emails; the one for a given place comes with #56. */
+/**
+ * Mark paid, check in, give a place, cancel, or a payment that arrived too late. Only a given place and a late payment
+ * send an email; the answer waits for it, so staff know whether to tell the guest themselves.
+ */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string; signupId: string }> }) {
   const { id, signupId } = await params
   const manager = await getApiManager('events')
@@ -37,10 +41,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     .eq('id', signupId)
     .eq('restaurant_id', restaurantId)
     .eq('state', signup.state)
-  if (action === 'mark_paid') update = update.is('paid_at', null)
+  if (action === 'mark_paid' || action === 'paid_too_late') update = update.is('paid_at', null)
   if (action === 'check_in') update = update.is('checked_in_at', null)
   const { data, error } = await update.select('id').maybeSingle()
   if (error) return refuse(eventErrorMessage(error), error.code === 'P0001' ? 409 : 500)
   if (!data) return refuse(CHANGED, 409)
+
+  if (action === 'give_place') return NextResponse.json({ ...data, emailed: await (signup.payment_method === 'none' ? notifySignedUp : notifyPlaceHeld)(signupId) })
+  if (action === 'paid_too_late') return NextResponse.json({ ...data, emailed: await notifyPaymentTooLate(signupId) })
   return NextResponse.json(data)
 }

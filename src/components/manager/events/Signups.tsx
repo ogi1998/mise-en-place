@@ -46,6 +46,7 @@ export default function Signups({ event, now, onChanged }: Props) {
   const groups = [
     { title: 'Signed up', items: signups.filter(({ state }) => state === 'held' || state === 'confirmed'), empty: event.status !== 'cancelled' && 'Nobody yet.' },
     { title: 'Waiting list', items: waiting, empty: false },
+    { title: 'Not paid in time', items: signups.filter(({ state }) => state === 'expired'), empty: false },
     { title: 'Cancelled', items: signups.filter(({ state }) => state === 'cancelled'), empty: event.status === 'cancelled' && 'Nobody had signed up.' },
   ].filter(({ items, empty }) => items.length > 0 || empty)
 
@@ -62,12 +63,14 @@ export default function Signups({ event, now, onChanged }: Props) {
     setQuestion(null)
     setBusy(false)
     if (result.error !== undefined) return setMessage({ text: result.error, isError: true })
+    const email = result.emailed === undefined ? '' : result.emailed ? ' The guest got an email.' : ' We could not email the guest, so please tell them yourself.'
     changed({
+      paid_too_late: `The late payment of ${signup.name} is recorded.`,
       mark_paid: `${signup.name} is marked as paid.`,
       check_in: `${signup.name} is checked in.`,
       give_place: `${signup.name} has a place.`,
       cancel: `The signup of ${signup.name} is cancelled.`,
-    }[action])
+    }[action] + email)
   }
 
   return (
@@ -145,9 +148,10 @@ function SignupRow({ signup, isFree, actions, busy, onAction }: RowProps) {
             <Detail label="Language" value={signup.language.toUpperCase()} />
             {signup.note && <Detail label="Note" value={signup.note} />}
           </dl>
-          {(actions.includes('mark_paid') || actions.includes('cancel')) && (
+          {(['mark_paid', 'cancel', 'paid_too_late'] as const).some((action) => actions.includes(action)) && (
             <div className="flex flex-wrap gap-2">
               {actions.includes('mark_paid') && <Button disabled={busy} onClick={() => onAction('mark_paid')}>Mark paid</Button>}
+              {actions.includes('paid_too_late') && <Button disabled={busy} onClick={() => onAction('paid_too_late')}>Payment arrived too late</Button>}
               {actions.includes('cancel') && <Button variant="danger" disabled={busy} onClick={() => onAction('cancel')}>Cancel this signup</Button>}
             </div>
           )}
@@ -173,11 +177,12 @@ function ActionQuestion({ question, event, now, busy, onClose, onConfirm }: Ques
   const signup = question?.signup
   const amount = signup ? formatMoney(signup.amount_cents / 100, 'en') : ''
   const until = holdUntil(event, now)
-  const tellThem = 'The app doesn’t email them yet, so please tell them yourself.'
+  const tellThem = signup?.email ? 'The guest gets an email.' : 'We have no email address, so please tell them yourself.'
 
   const text = {
     mark_paid: { title: `Has ${signup?.name} paid ${amount}?`, confirm: 'Mark paid', body: 'This confirms the place and can’t be undone. The guest gets no email.' },
     check_in: { title: '', confirm: '', body: '' },
+    paid_too_late: { title: `Did ${amount} from ${signup?.name} arrive too late?`, confirm: 'Yes, it arrived', body: `The place stays free. The signup is marked “Paid, refund”, and you agree with the guest what happens. It can’t be undone. ${tellThem}` },
     give_place: signup?.payment_method === 'none'
       ? { title: `Move ${signup.name} to signed up?`, confirm: 'Move to signed up', body: `The place is confirmed at once. ${tellThem}` }
       : { title: `Give ${signup?.name} a place?`, confirm: 'Give a place', body: `It is held until ${display.date(until, { weekday: 'long' })}, ${display.time(until)}. If ${amount} hasn’t been paid by then, the place becomes free again. ${tellThem}` },

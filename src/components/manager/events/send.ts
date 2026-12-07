@@ -1,5 +1,16 @@
 /** Every answer of the event routes that matters to the screens; error is ready to show. */
-export type Answer = { id?: string; updated_at: string; pictures: string[]; pictures_lost?: number; error?: undefined } | { error: string }
+export type Answer = {
+  id?: string
+  updated_at: string
+  pictures: string[]
+  pictures_lost?: number
+  /** Did the guest's email go out? */
+  emailed?: boolean
+  /** After cancelling an event: how many emails are on their way, and the names of guests without an address. */
+  emails?: number
+  unreachable?: string[]
+  error?: undefined
+} | { error: string }
 
 /** A change of an event through our server: send('/<id>', 'PUT', {...}). A Blob is sent as the file itself. */
 export async function send(path: string, method: string, body?: object): Promise<Answer> {
