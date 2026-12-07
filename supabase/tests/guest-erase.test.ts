@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { forgottenColumns, type GuestExport } from '@/services/manager/guests/document'
 import { migratedDatabase } from './database'
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -146,6 +147,19 @@ describe('download', () => {
     expect(data.event_signups).toMatchObject([{ event: 'Wine', note: 'vegan' }])
     expect(data.messages_sent.map(({ type }) => type).sort()).toEqual(['booking_received', 'event_signed_up', 'voucher_ready'])
     expect(JSON.stringify(data)).not.toMatch(/access_token|from B|bor@x|"(restaurant_|guest_)?id"/)
+  })
+
+  it('has no column that the document leaves out', async () => {
+    // Fill every column, because empty ones are not exported.
+    for (const table of ['guest_book', 'guests', 'bookings', 'vouchers', 'event_signups']) {
+      const empty = await rows(`SELECT column_name AS name, data_type AS type FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = '${table}' AND is_nullable = 'YES' AND data_type <> 'uuid'`)
+      const value: Record<string, string> = { date: `'2026-01-01'`, 'timestamp with time zone': 'now()', 'time without time zone': `'18:00'`, jsonb: `'{}'`, ARRAY: `'{x}'`, text: `'12345678'`, boolean: 'true' }
+      for (const { name, type } of empty) await exec(`UPDATE public.${table} SET ${name} = coalesce(${name}, ${value[type as string] ?? 1})`).catch(() => exec(`UPDATE public.${table} SET ${name} = 'sl' WHERE ${name} IS NULL`))
+    }
+    const data = await download(MANAGER_A)
+    expect(Object.keys(data.bookings[0]).length).toBeGreaterThan(20)
+    expect(forgottenColumns(data as unknown as GuestExport)).toEqual([])
   })
 
   it('gives other restaurants, guests and strangers nothing', async () => {

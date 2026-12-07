@@ -2,13 +2,15 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Plus, Search } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Plus, Search } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import { cn } from '@/components/ui/cn'
 import { FilterChip } from '@/components/ui/Chip'
 import { Input, Select } from '@/components/ui/Field'
 import IconButton from '@/components/ui/IconButton'
+import { today } from '@/lib/dates'
 import { plural } from '@/lib/plural'
+import { guestsCsv } from '@/services/manager/guests/csv'
 import { filterGuests, isInTab, sortGuests, type GuestFilter, type GuestSort, type GuestTab } from '@/services/manager/guests/list'
 import type { Guest, GuestTag } from '@/services/manager/guests/types'
 import AddGuestPanel from './AddGuestPanel'
@@ -69,6 +71,15 @@ export default function GuestsShell({ guests, openId: initialOpenId, showLoyalty
     setPage(0)
   }
 
+  /** Everyone the tab, search and filters show, on all pages. */
+  function download() {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([guestsCsv(found, (tag) => TAGS[tag].label)], { type: 'text/csv;charset=utf-8' }))
+    link.download = `guests-${today()}.csv`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+  }
+
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -107,6 +118,7 @@ export default function GuestsShell({ guests, openId: initialOpenId, showLoyalty
         )}
         <FilterChip pressed={filter.hasNextVisit} onClick={() => changeFilter({ hasNextVisit: !filter.hasNextVisit })} className="border-line-strong!">Has a coming visit</FilterChip>
         {isFiltered && <Button onClick={() => changeFilter(NO_FILTER)}>Clear filters</Button>}
+        <Button className="sm:ml-auto" disabled={found.length === 0} title={`${plural(found.length, 'guest')}, as a file for Excel`} onClick={download}><Download size={16} aria-hidden /> Download data</Button>
       </div>
 
       {shown.length === 0 ? (

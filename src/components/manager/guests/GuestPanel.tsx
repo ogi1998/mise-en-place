@@ -155,6 +155,7 @@ function Profile({ guest, showLoyalty, onClose }: Omit<Props, 'guest'> & { guest
 
       <Section title="Notes for the team">
         <EditRow field="notes" label="Notes for the team" multiline value={fields.notes} placeholder="Anything the team should know" {...row} />
+        <p className="mt-1 text-label text-quiet">The guest can ask to see this.</p>
       </Section>
 
       <History guestId={guest.id} />
