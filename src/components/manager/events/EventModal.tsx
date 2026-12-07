@@ -5,8 +5,9 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { X, ImagePlus } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { createEvent, updateEvent } from '@/services/manager/events/queries'
-import { eventSchema, type EventFormData } from '@/schemas/manager/events'
+import { createEvent, deleteEvent, updateEvent } from '@/services/manager/events/queries'
+import { endsNextDay, eventSchema, type EventFormData } from '@/schemas/manager/events'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import TimePicker from '@/components/ui/TimePicker'
 import DatePicker from '@/components/ui/DatePicker'
 import type { Event } from '@/services/manager/events/types'
@@ -17,10 +18,11 @@ type Props = {
   event?: Event
   areas: ServiceArea[]
   onClose: () => void
-  onSaved: (event: Event) => void
+  /** Saved or deleted. */
+  onSaved: () => void
 }
 
-function toHHMM(t: string): string {
+function toHHMM(t: string | null): string {
   return t ? t.slice(0, 5) : ''
 }
 
@@ -44,6 +46,7 @@ export default function EventModal({ restaurantId, event, areas, onClose, onSave
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(event?.cover_image ?? null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const isEditing = !!event
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -106,20 +109,27 @@ export default function EventModal({ restaurantId, event, areas, onClose, onSave
       cover_image: coverImage,
     }
 
-    if (isEditing) {
-      const { error } = await updateEvent(supabase, event.id, payload)
-      if (error) { setSaveError(error); setSaving(false); return }
-      onSaved({ ...event, ...payload })
-    } else {
-      const { data: created, error } = await createEvent(supabase, restaurantId, payload)
-      if (error || !created) { setSaveError(error ?? 'Failed to create'); setSaving(false); return }
-      onSaved(created)
-    }
+    finish(await (isEditing ? updateEvent(supabase, event.id, payload) : createEvent(supabase, restaurantId, payload)))
+  }
+
+  async function onDelete() {
+    if (!event) return
+    setSaving(true)
+    const result = await deleteEvent(supabase, event.id)
+    setConfirmDelete(false)
+    finish(result)
+  }
+
+  function finish({ error }: { error: string | null }) {
+    setSaving(false)
+    if (error) setSaveError(error)
+    else onSaved()
   }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+      // Fixed light colours until #53.
+      className="theme-light fixed inset-0 z-50 flex items-center justify-center bg-black/40"
       onClick={onClose}
     >
       <div
@@ -193,6 +203,7 @@ export default function EventModal({ restaurantId, event, areas, onClose, onSave
                 value={timeEnd}
                 onChange={v => setValue('time_end', v, { shouldValidate: true })}
               />
+              {timeStart && timeEnd && endsNextDay(timeStart, timeEnd) && <p className="mt-1 text-xs text-[#7a7060]">Ends the next day</p>}
             </Field>
           </div>
 
@@ -253,7 +264,12 @@ export default function EventModal({ restaurantId, event, areas, onClose, onSave
 
         <div className="flex items-center justify-between px-5 py-4 border-t border-[#e8e4dc]">
           <div>
-            {saveError && <p className="text-xs text-red-500">{saveError}</p>}
+            {saveError && <p role="alert" className="text-xs text-red-600">{saveError}</p>}
+            {isEditing && !saveError && (
+              <button type="button" onClick={() => setConfirmDelete(true)} disabled={saving} className="py-2 text-sm text-red-600 hover:text-red-800">
+                Delete
+              </button>
+            )}
           </div>
           <div className="flex gap-2">
             <button
@@ -271,6 +287,18 @@ export default function EventModal({ restaurantId, event, areas, onClose, onSave
             </button>
           </div>
         </div>
+
+        <ConfirmDialog
+          open={confirmDelete}
+          onClose={() => setConfirmDelete(false)}
+          onConfirm={onDelete}
+          title={`Delete ${event?.name}?`}
+          confirmLabel="Delete event"
+          danger
+          busy={saving}
+        >
+          It can’t be brought back.
+        </ConfirmDialog>
       </div>
     </div>
   )

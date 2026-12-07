@@ -217,7 +217,7 @@ export default function TimetableShell({
             .map((id) => initialAreas.find((a) => a.id === id)?.name)
             .filter(Boolean)
             .join(', ')
-          return `${e.name} · ${display.time(e.time_start)}–${display.time(e.time_end)}${lockedNames ? ` · Locks: ${lockedNames}` : ''}`
+          return `${e.name}${e.time_start && e.time_end ? ` · ${display.time(e.time_start)}–${display.time(e.time_end)}` : ''}${lockedNames ? ` · Locks: ${lockedNames}` : ''}`
         })}
       />
       <AreaTabs

@@ -1,68 +1,50 @@
-import Link from 'next/link';
-import { CalendarDays, Users, XCircle, Clock, ArrowRight } from 'lucide-react';
-import StatCard from '@/components/manager/dashboard/StatCard';
-import BookingsTable from '@/components/manager/dashboard/BookingsTable';
-import UpcomingList from '@/components/manager/dashboard/UpcomingList';
-import { getTodayBookings, getUpcomingBookings, getCancellationCount } from '@/services/manager/dashboard/queries';
-import { getGreeting } from '@/services/manager/dashboard/utils';
-import { requireRestaurant } from '@/lib/require-restaurant';
-import { DateText } from '@/components/manager/layout/Preferences';
-import { addDays, today } from '@/lib/dates';
+import BookingsTile from '@/components/manager/dashboard/BookingsTile'
+import EventsTile from '@/components/manager/dashboard/EventsTile'
+import { DateText } from '@/components/manager/layout/Preferences'
+import { Figure } from '@/components/manager/ui/Tile'
+import { addDays, today } from '@/lib/dates'
+import { isModuleEnabled } from '@/lib/modules'
+import { requireRestaurant } from '@/lib/require-restaurant'
+import { getCancellationCount, getTodayBookings, getUpcomingBookings } from '@/services/manager/dashboard/queries'
+import { getGreeting } from '@/services/manager/dashboard/utils'
+import { getEvents } from '@/services/manager/events/queries'
 
+/** Home. "Needs you" (#67) and the vouchers tile (#72) join the tiles later. */
 export default async function DashboardPage() {
-  const { supabase, restaurantId } = await requireRestaurant();
+  const { supabase, restaurantId } = await requireRestaurant()
+  const openedAt = new Date().getTime()
+  const todayDate = today()
+  const hasEvents = isModuleEnabled({ id: restaurantId }, 'events')
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('first_name')
-    .eq('restaurant_id', restaurantId)
-    .single();
-
-  const todayDate = today();
-  const tomorrowDate = addDays(todayDate, 1);
-  const futureEndDate = addDays(todayDate, 5);
-
-  const [todayBookings, upcomingBookings, cancellationsToday] = await Promise.all([
+  const [{ data: profile }, todayBookings, nextBookings, cancellations, events] = await Promise.all([
+    supabase.from('profiles').select('first_name').eq('restaurant_id', restaurantId).single(),
     getTodayBookings(supabase, restaurantId, todayDate),
-    getUpcomingBookings(supabase, restaurantId, tomorrowDate, futureEndDate),
-    getCancellationCount(supabase, restaurantId, todayDate)
-  ]);
-
-  const totalCoversToday = todayBookings.reduce((sum, b) => sum + b.party_size, 0);
-  const pendingCount = todayBookings.filter((b) => b.status === 'pending').length;
+    getUpcomingBookings(supabase, restaurantId, addDays(todayDate, 1), addDays(todayDate, 5)),
+    getCancellationCount(supabase, restaurantId, todayDate),
+    hasEvents ? getEvents(supabase, restaurantId) : null,
+  ])
 
   return (
-    <div className='mx-auto max-w-5xl space-y-8'>
-      <div>
-        <h1 className='font-serif text-[26px] font-normal text-[#1a1a18]'>
-          Good {getGreeting()}, {profile?.first_name ?? 'Manager'}.
+    <div className="mx-auto flex max-w-[1320px] flex-col gap-6">
+      <header>
+        <p className="text-ui text-muted"><DateText value={todayDate} weekday="long" month="long" year={false} /></p>
+        <h1 className="mt-1.5 text-[28px] leading-tight font-semibold tracking-tight text-ink">
+          Good {getGreeting()}{profile?.first_name ? `, ${profile.first_name}` : ''}. <span className="text-quiet">Here is today at a glance.</span>
         </h1>
-        <p className='mt-0.5 text-[13px] text-black/40'><DateText value={todayDate} weekday='long' month='long' year={false} /></p>
-      </div>
+      </header>
 
-      <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
-        <StatCard label='Bookings today' value={todayBookings.length} icon={CalendarDays} accent='#3d7a5a' />
-        <StatCard label='Covers today' value={totalCoversToday} icon={Users} accent='#2a5c8a' />
-        <StatCard label='Cancellations' value={cancellationsToday} icon={XCircle} accent='#b04a4a' />
-        <StatCard label='Pending confirmation' value={pendingCount} icon={Clock} accent='#8a6a2a' />
-      </div>
-
-      <section>
-        <div className='mb-3 flex items-center justify-between'>
-          <h2 className='text-[13px] font-medium uppercase tracking-widest text-black/30'>
-            Today&apos;s bookings
-          </h2>
-          <Link
-            href='/timetable'
-            className='flex items-center gap-1 rounded-md bg-[#1a1a18] px-3 py-1.5 text-[11px] font-medium text-[#faf9f6] transition-opacity hover:opacity-80'>
-            Open Timetable
-            <ArrowRight className='h-3 w-3' />
-          </Link>
-        </div>
-        <BookingsTable bookings={todayBookings} />
+      <section aria-label="Today in numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Figure label="Bookings today" value={todayBookings.length} />
+        <Figure label="Guests today" value={todayBookings.reduce((sum, booking) => sum + booking.party_size, 0)} />
+        <Figure label="Pending confirmation" value={todayBookings.filter((booking) => booking.status === 'pending').length} />
+        <Figure label="Cancelled or no-show" value={cancellations} />
       </section>
 
-      <UpcomingList bookings={upcomingBookings} />
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-start gap-4">
+        <BookingsTile which="today" bookings={todayBookings} openedAt={openedAt} />
+        {hasEvents && <EventsTile events={events} openedAt={openedAt} />}
+        <BookingsTile which="next" bookings={nextBookings} openedAt={openedAt} />
+      </div>
     </div>
-  );
+  )
 }
