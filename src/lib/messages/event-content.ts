@@ -5,8 +5,9 @@ import { VOUCHER_TEXTS } from '@/lib/i18n/vouchers'
 import type { Payee } from '@/lib/payments/bank-transfer'
 import { formatIban } from '@/lib/payments/iban'
 import { formatReference } from '@/lib/payments/upn-qr'
+import { signupPath } from '@/services/guest/events/signup-view'
 import { signupPayment } from '@/services/manager/events/payment'
-import { appLink, greetingName, LONG_DATE, rows } from './content'
+import { appLink, greetingName, LONG_DATE, NOT_INFORMED, rows } from './content'
 import type { EmailContent, Row } from './layout'
 
 /**
@@ -26,6 +27,7 @@ export type SignupMessageData = {
   hold_expires_at: string | null
   /** 'HH:MM:SS'; without one the guest comes at the start. */
   arrival_time: string | null
+  access_token: string
   event: EventMessageData
 }
 
@@ -65,6 +67,13 @@ function guestMessage(signup: SignupMessageData, kind: 'held' | 'signed_up' | 'w
   }
 }
 
+/** The button to the private link, for signups that are still on. Left out on a developer's computer. */
+function withLink(content: EmailContent, { language, access_token }: SignupMessageData, hasPayment = false): EmailContent {
+  const { event } = EMAIL_TEXTS[language]
+  const link = appLink(`${signupPath(access_token)}?lang=${language}`, event.open)
+  return link ? { ...content, link, note: `${hasPayment ? event.link_note_pay : event.link_note} ${content.note ?? ''}`.trim() } : content
+}
+
 // ─── To guests ───────────────────────────────────────────────────────────────
 
 /** A place waits for the bank transfer. `payee` null = bank transfer is not set up. */
@@ -74,9 +83,9 @@ export function placeHeld(signup: SignupMessageData, payee: Payee | null): Email
   const v = VOUCHER_TEXTS[language]
   const payment = signupPayment(signup)
   const message = guestMessage(signup, 'held')
-  if (!payee) return { ...message, note: t.bank_later }
+  if (!payee) return withLink({ ...message, note: t.bank_later }, signup)
 
-  return {
+  return withLink({
     ...message,
     block: {
       title: t.bank_title,
@@ -90,14 +99,13 @@ export function placeHeld(signup: SignupMessageData, payee: Payee | null): Email
       ),
       note: t.event.pay_in_time,
     },
-  }
+  }, signup, true)
 }
 
 /** Confirmed, nothing to pay. */
-export const signedUp = (signup: SignupMessageData): EmailContent => guestMessage(signup, 'signed_up')
+export const signedUp = (signup: SignupMessageData): EmailContent => withLink(guestMessage(signup, 'signed_up'), signup)
 
-/** First sent in #58, when guests can join the list themselves. */
-export const onWaitingList = (signup: SignupMessageData): EmailContent => guestMessage(signup, 'waiting')
+export const onWaitingList = (signup: SignupMessageData): EmailContent => withLink(guestMessage(signup, 'waiting'), signup)
 
 export function eventCancelled(signup: SignupMessageData): EmailContent {
   const { event } = EMAIL_TEXTS[signup.language]
@@ -119,7 +127,42 @@ const ownerEventRows = (event: EventMessageData): Row[] => rows(
   ['Ura', event.time_start?.slice(0, 5)],
 )
 
+const guestRows = (signup: SignupMessageData): [string, string | null][] => [
+  ['Ime', signup.name],
+  ['Telefon', signup.phone],
+  ['E-pošta', signup.email],
+  ['Jezik gosta', LANGUAGE_NAMES[signup.language]],
+  ['Opomba', signup.note],
+  ['Referenca', signup.reference],
+]
+
 const openEvent = (event: EventMessageData) => appLink(`/events?open=${event.id}`, 'Odpri v aplikaciji')
+
+/** A guest signed up on the event's page. */
+export function ownerNewSignup(signup: SignupMessageData, state: 'held' | 'confirmed' | 'waiting', guestInformed: boolean): EmailContent {
+  const { event } = signup
+  const until = signup.hold_expires_at && formatDate(signup.hold_expires_at, 'sl-SI', { day: 'numeric', month: 'long', year: 'numeric' })
+  return {
+    subject: `${state === 'waiting' ? 'Nov gost na čakalni listi' : 'Nova prijava'}: ${event.name}`,
+    title: state === 'waiting' ? 'Nov gost na čakalni listi' : 'Nova prijava na dogodek',
+    intro: {
+      held: `Mesto držimo do: ${until}. Ko prejmete plačilo, ga potrdite v aplikaciji.`,
+      confirmed: 'Mesto je potrjeno. Plačila ni.',
+      waiting: 'Dogodek je zaseden. Ko se sprosti mesto, ga lahko dodelite v aplikaciji.',
+    }[state],
+    rows: [
+      ...ownerEventRows(event),
+      ...rows(
+        ['Število mest', signup.places],
+        ['Prihod', signup.arrival_time?.slice(0, 5)],
+        ['Znesek', signup.amount_cents > 0 ? formatMoney(signup.amount_cents / 100, 'sl') : null],
+        ...guestRows(signup),
+      ),
+    ],
+    note: guestInformed ? undefined : NOT_INFORMED,
+    link: openEvent(event),
+  }
+}
 
 type Waiting = { name: string; places: number }
 
@@ -147,15 +190,10 @@ export function ownerPaymentTooLate(signup: SignupMessageData, guestInformed: bo
       ...rows(
         ['Znesek', formatMoney(signup.amount_cents / 100, 'sl')],
         ['Število mest', signup.places],
-        ['Ime', signup.name],
-        ['Telefon', signup.phone],
-        ['E-pošta', signup.email],
-        ['Jezik gosta', LANGUAGE_NAMES[signup.language]],
-        ['Opomba', signup.note],
-        ['Referenca', signup.reference],
+        ...guestRows(signup),
       ),
     ],
-    note: guestInformed ? undefined : 'Pozor: e-poštnega sporočila gostu nismo mogli poslati. Obvestite ga sami.',
+    note: guestInformed ? undefined : NOT_INFORMED,
     link: openEvent(signup.event),
   }
 }

@@ -11,7 +11,7 @@ const NOTICES = [
   { key: 'notify_new_booking', label: 'New booking', hint: 'A guest asks for a table on your booking page.' },
   { key: 'notify_voucher_order', label: 'New voucher order', hint: 'A guest orders a gift voucher online.', module: 'vouchers' },
   { key: 'notify_voucher_paid', label: 'Voucher paid', hint: 'A voucher is marked as paid. Has the address if it goes by post.', module: 'vouchers' },
-  { key: 'notify_events', label: 'Events', hint: 'A place became free, a payment came too late, or a guest could not be emailed.', module: 'events' },
+  { key: 'notify_events', label: 'Events', hint: 'New signups, places that became free, late payments, and guests we could not email.', module: 'events' },
 ] satisfies { key: keyof RestaurantSettings; label: string; hint: string; module?: ModuleKey }[]
 
 type Props = { restaurantId: string; initial: RestaurantSettings; modules: ModuleKey[] }

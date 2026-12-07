@@ -66,7 +66,7 @@ export default function PicturesStep({ number, pictures, isNew, isCopy, error, o
       <p className="text-label text-quiet">
         {isCopy
           ? pictures.length ? 'The pictures are copied when you save. You can change them after that.' : 'You can add pictures after you save.'
-          : `${full ? 'Four pictures is the most. Remove one to add another.' : 'Up to four; large photos are made smaller.'} Saved at once. For now guests see only the first one.${isNew ? ' Adding a picture saves the draft first.' : ''}`}
+          : `${full ? 'Four pictures is the most. Remove one to add another.' : 'Up to four; large photos are made smaller.'} Saved at once. Guests see the first one first.${isNew ? ' Adding a picture saves the draft first.' : ''}`}
       </p>
     </Step>
   )

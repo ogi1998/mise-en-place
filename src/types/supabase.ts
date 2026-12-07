@@ -319,6 +319,7 @@ export type Database = {
       }
       event_signups: {
         Row: {
+          access_token: string
           amount_cents: number
           arrival_time: string | null
           checked_in_at: string | null
@@ -343,6 +344,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_token?: string
           amount_cents: number
           arrival_time?: string | null
           checked_in_at?: string | null
@@ -366,6 +368,7 @@ export type Database = {
           state: string
         }
         Update: {
+          access_token?: string
           amount_cents?: number
           arrival_time?: string | null
           checked_in_at?: string | null

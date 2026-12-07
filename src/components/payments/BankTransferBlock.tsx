@@ -13,8 +13,8 @@ type Props = {
   amountCents: number | null
   purpose: string
   reference: string
-  /** 'YYYY-MM-DD' */
-  dueDate: string
+  /** 'YYYY-MM-DD'; null = no last day. */
+  dueDate: string | null
   payerName?: string
   language: Language
 }
@@ -40,7 +40,7 @@ export default function BankTransferBlock({ payee, amountCents, purpose, referen
       {amountCents !== null && (
         <div className="mb-3 flex flex-col items-center border-b border-line pb-4 text-center">
           <UpnQrCode
-            payment={{ payee, amountCents, purpose, reference, dueDate, payer: { name: payerName } }}
+            payment={{ payee, amountCents, purpose, reference, dueDate: dueDate ?? undefined, payer: { name: payerName } }}
           />
           <p className="mt-2 text-ui text-muted">{t.bank_scan}</p>
         </div>
@@ -51,7 +51,7 @@ export default function BankTransferBlock({ payee, amountCents, purpose, referen
         <Row label="IBAN">{formatIban(payee.iban)}</Row>
         <Row label={t.bank_reference}>{formatReference(reference)}</Row>
         <Row label={t.bank_purpose}>{purpose}</Row>
-        <Row label={t.bank_due}>{formatDate(dueDate, LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric' })}</Row>
+        {dueDate && <Row label={t.bank_due}>{formatDate(dueDate, LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric' })}</Row>}
         {payee.bankName && <Row label={t.bank_name}>{payee.bankName}</Row>}
       </dl>
     </div>

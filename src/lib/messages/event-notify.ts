@@ -2,7 +2,7 @@ import 'server-only'
 import { LANGUAGES, toLanguage } from '@/lib/i18n/languages'
 import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
-import { eventCancelled, ownerPaymentTooLate, ownerPlaceFree, ownerTellThemYourself, paymentTooLate, placeHeld, signedUp, type EventMessageData, type SignupMessageData } from './event-content'
+import { eventCancelled, onWaitingList, ownerNewSignup, ownerPaymentTooLate, ownerPlaceFree, ownerTellThemYourself, paymentTooLate, placeHeld, signedUp, type EventMessageData, type SignupMessageData } from './event-content'
 import type { EmailContent } from './layout'
 import { sendMessage, type MessageType } from './send'
 
@@ -21,16 +21,16 @@ function eventData({ texts, ...event }: EventRow): EventMessageData {
 async function loadSignup(signupId: string) {
   const { data, error } = await createAdminSupabaseClient()
     .from('event_signups')
-    .select(`reference, name, email, phone, note, language, places, amount_cents, paid_at, hold_expires_at, arrival_time, events(${EVENT}), restaurants(${RESTAURANT})` as const)
+    .select(`state, reference, name, email, phone, note, language, places, amount_cents, paid_at, hold_expires_at, arrival_time, access_token, events(${EVENT}), restaurants(${RESTAURANT})` as const)
     .eq('id', signupId)
     .single()
   if (error || !data?.events || !data.restaurants) {
     console.error('[messages] signup not found', signupId, error)
     return null
   }
-  const { events, restaurants: restaurant, ...row } = data
+  const { events, restaurants: restaurant, state, ...row } = data
   const signup: SignupMessageData = { ...row, language: toLanguage(row.language), event: eventData(events) }
-  return { signup, restaurant }
+  return { signup, restaurant, state }
 }
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadSignup>>>
@@ -43,6 +43,20 @@ async function toGuest({ signup, restaurant }: Loaded, signupId: string, type: M
 async function toOwner(restaurant: Loaded['restaurant'], type: MessageType, content: EmailContent, signupId?: string, replyTo?: string | null) {
   if (!restaurant.email || !restaurant.notify_events) return
   await sendMessage({ restaurant, signupId, audience: 'owner', type, to: restaurant.email, language: 'sl', replyTo, content })
+}
+
+/** A guest signed up themselves: their own message by state, and the owner's notice. */
+export async function notifyNewSignup(signupId: string) {
+  const loaded = await loadSignup(signupId)
+  if (!loaded) return
+  const { signup, restaurant, state } = loaded
+  if (state !== 'held' && state !== 'confirmed' && state !== 'waiting') return
+  const informed = await {
+    held: () => toGuest(loaded, signupId, 'event_place_held', placeHeld(signup, getPayee(restaurant))),
+    confirmed: () => toGuest(loaded, signupId, 'event_signed_up', signedUp(signup)),
+    waiting: () => toGuest(loaded, signupId, 'event_waiting', onWaitingList(signup)),
+  }[state]()
+  await toOwner(restaurant, 'owner_event_signup', ownerNewSignup(signup, state, informed), signupId, signup.email)
 }
 
 /** A place is held for a bank transfer. */

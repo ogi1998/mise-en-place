@@ -22,13 +22,13 @@ export type GuestEvent = {
   placesLeft: number | null
 }
 
-type Row = Pick<
+export type GuestEventRow = Pick<
   Event,
   'id' | 'kind' | 'status' | 'name' | 'date' | 'time_start' | 'time_end' | 'valid_until' | 'capacity' | 'signups_closed' | 'closes_hours' | 'is_public' | 'price_mode' | 'price_cents'
 > & { texts: unknown; taken: number }
 
 /** null for everything guests must not see: drafts, cancelled, private, packages (#59), and what has already started. */
-export function guestEvent(row: Row, now: Date): GuestEvent | null {
+export function guestEvent(row: GuestEventRow, now: Date): GuestEvent | null {
   const { start } = eventPeriod(row)
   const state = eventStatus(row, now)
   if (row.status !== 'published' || !row.is_public || row.kind === 'package' || !row.date || !row.time_start || !start || start <= now) return null
@@ -48,7 +48,7 @@ export function guestEvent(row: Row, now: Date): GuestEvent | null {
 }
 
 /** Only the fields guests see, whatever else is saved there. */
-function guestTexts(saved: unknown): EventTexts {
+export function guestTexts(saved: unknown): EventTexts {
   return Object.fromEntries(
     Object.entries((saved ?? {}) as EventTexts).map(([language, texts]) => [language, { name: texts?.name, label: texts?.label, text: texts?.text }]),
   )

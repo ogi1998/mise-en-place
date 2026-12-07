@@ -124,14 +124,14 @@ export function voucherReady(voucher: Voucher, restaurantName: string): EmailCon
 
 const sl = BOOKING_TEXTS.sl
 
-/** Link into the staff app; Vercel sets the address. Left out on a developer's computer. */
+/** A button to one of our pages; Vercel sets the address. Left out on a developer's computer. */
 export function appLink(path: string, label: string) {
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL
   return host ? { label, url: `https://${host}${path}` } : undefined
 }
 
 /** Under the owner's notice when the guest's own email failed or was held back. */
-const NOT_INFORMED = 'Pozor: e-poštnega sporočila gostu nismo mogli poslati. Obvestite ga sami.'
+export const NOT_INFORMED = 'Pozor: e-poštnega sporočila gostu nismo mogli poslati. Obvestite ga sami.'
 
 export function ownerNewBooking(booking: BookingMessageData, guestInformed: boolean): EmailContent {
   const name = [booking.firstName, booking.lastName].filter(Boolean).join(' ')
