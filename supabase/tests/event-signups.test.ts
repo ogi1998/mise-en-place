@@ -131,6 +131,21 @@ describe('signups', () => {
   })
 })
 
+it('unpaid holds expire and free their places; nothing else does', async () => {
+  const hold = async (state: string, when: string) => {
+    const { id: signup } = await signUp({ state, places: 2 })
+    await sql(`UPDATE public.event_signups SET hold_expires_at = ${when} WHERE id = '${signup}'`)
+  }
+  await hold('held', `now() - interval '1 second'`)
+  await hold('held', `now() + interval '1 hour'`)
+  await hold('confirmed', `now() - interval '1 day'`)
+  await hold('waiting', `now() - interval '1 day'`)
+  await sql('SELECT public.expire_unpaid_signups()')
+  expect((await sql<{ state: string }>('SELECT state FROM public.event_signups ORDER BY reference')).map((row) => row.state)).toEqual(['expired', 'held', 'confirmed', 'waiting'])
+  expect(await sql('SELECT taken FROM public.event_totals')).toEqual([{ taken: 4 }])
+  await expect(database.as('authenticated', MANAGER_A, 'SELECT public.expire_unpaid_signups()')).rejects.toThrow('permission denied')
+})
+
 describe('cancelling an event', () => {
   const cancel = (restaurant = A) => sql<{ cancel_event: string }>(`SELECT public.cancel_event('${restaurant}', '${EVENT}')`)
   const states = async () => (await sql<{ state: string }>('SELECT state FROM public.event_signups ORDER BY reference')).map((row) => row.state)

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useDisplay } from '@/components/manager/layout/Preferences'
 import { Meter } from '@/components/manager/ui/Tile'
@@ -10,32 +10,32 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import SidePanel from '@/components/ui/SidePanel'
 import { formatMoney } from '@/lib/i18n/languages'
 import { plural } from '@/lib/plural'
-import { supabase } from '@/lib/supabase'
-import { getSignups, signupLabel, type Signup } from '@/services/manager/events/signups'
 import type { EventStatus } from '@/services/manager/events/status'
 import type { EventWithTotals } from '@/services/manager/events/types'
 import EventStatusChip from './EventStatusChip'
 import { useDeadline } from './form/WhenStep'
 import { KINDS, packageDays, priceLabel } from './labels'
 import { send } from './send'
+import Signups from './Signups'
 
 type Props = {
   /** null = closed */
   event: EventWithTotals | null
   status: EventStatus | null
+  now: Date
   onClose: () => void
 }
 
-/** Details of one event beside the list. Changing signups (mark paid, check in, add a guest) comes with #55. */
-export default function EventPanel({ event, status, onClose }: Props) {
+/** Details of one event beside the list: the event itself here, its guests in Signups. */
+export default function EventPanel({ event, status, now, onClose }: Props) {
   return (
     <SidePanel open={!!event} onClose={onClose} title={event?.name ?? ''}>
-      {event && status && <Details key={event.id} event={event} status={status} />}
+      {event && status && <Details key={event.id} event={event} status={status} now={now} />}
     </SidePanel>
   )
 }
 
-function Details({ event, status }: { event: EventWithTotals; status: EventStatus }) {
+function Details({ event, status, now }: { event: EventWithTotals; status: EventStatus; now: Date }) {
   const router = useRouter()
   const display = useDisplay()
   const deadline = useDeadline(event)
@@ -108,7 +108,7 @@ function Details({ event, status }: { event: EventWithTotals; status: EventStatu
       <p role={message?.isError ? 'alert' : 'status'} className={message ? `text-ui ${message.isError ? 'text-risk' : 'text-ok'}` : 'hidden'}>{message?.text}</p>
 
       {/* Cancelling changes the signups too, so they are loaded again. */}
-      {!isPackage && <Signups key={event.status} event={event} />}
+      {!isPackage && <Signups key={event.status} event={event} now={now} onChanged={() => router.refresh()} />}
 
       {event.notes && (
         <section aria-label="Notes" className="border-t border-line pt-4">
@@ -138,56 +138,5 @@ function Details({ event, status }: { event: EventWithTotals; status: EventStatu
         {event.paid_cents > 0 && <p className="mt-2">{formatMoney(event.paid_cents / 100, 'en')} has already been paid. Refund it by bank transfer; the app doesn’t.</p>}
       </ConfirmDialog>
     </div>
-  )
-}
-
-function Signups({ event }: { event: EventWithTotals }) {
-  const [signups, setSignups] = useState<Signup[] | null | 'loading'>('loading')
-
-  useEffect(() => {
-    let current = true
-    getSignups(supabase, event.id).then((found) => { if (current) setSignups(found) })
-    return () => { current = false }
-  }, [event.id])
-
-  if (signups === 'loading') return <p role="status" className="border-t border-line pt-4 text-ui text-muted">Loading signups…</p>
-  if (!signups) return <p role="alert" className="border-t border-line pt-4 text-ui text-risk">The signups could not be loaded. Please reload the page.</p>
-
-  const active = signups.filter(({ state }) => state === 'held' || state === 'confirmed')
-  const waiting = signups.filter(({ state }) => state === 'waiting')
-  const cancelled = signups.filter(({ state }) => state === 'cancelled')
-  const isFree = event.price_mode === 'free'
-
-  return (
-    <>
-      {event.status !== 'cancelled' && <SignupList title="Signed up" signups={active} isFree={isFree} empty="Nobody yet." />}
-      {waiting.length > 0 && <SignupList title="Waiting list" signups={waiting} isFree={isFree} />}
-      {(cancelled.length > 0 || event.status === 'cancelled') && <SignupList title="Cancelled" signups={cancelled} isFree={isFree} empty="Nobody had signed up." />}
-    </>
-  )
-}
-
-function SignupList({ title, signups, isFree, empty }: { title: string; signups: Signup[]; isFree: boolean; empty?: string }) {
-  return (
-    <section aria-label={title} className="border-t border-line pt-4">
-      <h3 className="text-ui font-semibold text-ink">{title} {signups.length > 0 && <span className="font-normal text-quiet tabular-nums">{signups.length}</span>}</h3>
-      {signups.length === 0 && <p className="mt-1 text-ui text-muted">{empty}</p>}
-      <ul className="mt-1">
-        {signups.map((signup) => {
-          const { label, tone } = signupLabel(signup, isFree)
-          return (
-            <li key={signup.id} className="flex min-h-12 items-center gap-3 border-b border-line py-1.5 last:border-0">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-ui font-medium text-ink">{signup.name}</span>
-                <span className="block text-label text-muted tabular-nums">
-                  {[plural(signup.places, 'place'), signup.amount_cents > 0 && formatMoney(signup.amount_cents / 100, 'en'), signup.reference].filter(Boolean).join(' · ')}
-                </span>
-              </span>
-              <Chip tone={tone}>{label}</Chip>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
   )
 }

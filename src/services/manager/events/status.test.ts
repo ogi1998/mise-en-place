@@ -8,7 +8,7 @@ function event(values: Partial<EventWithTotals> = {}): EventWithTotals {
   return {
     id: 'x', restaurant_id: 'r', name: 'Event', kind: 'standalone', status: 'published', is_public: true,
     date: '2027-01-10', time_start: '19:00:00', time_end: '22:00:00', capacity: 10, signups_closed: false, closes_hours: 24,
-    price_mode: 'free', price_cents: null, weekdays: [], valid_from: null, valid_until: null, daily_limit: null, waiting_list: true, courses: null, notes: null,
+    price_mode: 'free', price_cents: null, weekdays: [], valid_from: null, valid_until: null, daily_limit: null, waiting_list: true, courses: null, notes: null, arrival_times: [], payment_days: 3,
     taken: 0, waiting: 0, paid_cents: 0, unpaid_cents: 0, ...values,
   }
 }
