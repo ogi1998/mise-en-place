@@ -39,6 +39,7 @@ type TimetableShellProps = {
   initialAreaData: AreaData[];
   initialBookings: TimetableBooking[];
   initialEvents: Event[];
+  openId: string | null;
 };
 
 export default function TimetableShell({
@@ -48,6 +49,7 @@ export default function TimetableShell({
   initialAreaData,
   initialBookings,
   initialEvents,
+  openId,
 }: TimetableShellProps) {
   const display = useDisplay()
   const [date, setDate] = useState(initialDate);
@@ -60,7 +62,7 @@ export default function TimetableShell({
   const [dayEvents, setDayEvents] = useState<Event[]>(initialEvents);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedBooking, setSelectedBooking] =
-    useState<TimetableBooking | null>(null);
+    useState<TimetableBooking | null>(() => initialBookings.find((b) => b.id === openId) ?? null);
   const [contextMenu, setContextMenu] = useState<{
     booking: TimetableBooking;
     x: number;

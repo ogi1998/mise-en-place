@@ -16,6 +16,8 @@ type Props = {
   restaurantId: string
   payee: Payee | null
   vouchersEnabled?: boolean
+  /** Marked and scrolled to. */
+  openId: string | null
 }
 
 type DisplayStatus = VoucherStatus | 'expired'
@@ -84,7 +86,12 @@ const TABS: { id: FilterTab; label: string }[] = [
   { id: 'expired', label: 'Expired' },
 ]
 
-export default function VouchersShell({ initialVouchers, restaurantId, payee, vouchersEnabled = false }: Props) {
+// Outside the component: as a ref it then runs once, when the row appears, not on every render.
+function scrollToRow(row: HTMLElement | null) {
+  row?.scrollIntoView({ block: 'center' })
+}
+
+export default function VouchersShell({ initialVouchers, restaurantId, payee, vouchersEnabled = false, openId }: Props) {
   const display = useDisplay()
   const { restaurant } = useAuthStore()
   const restaurantName = restaurant?.name ?? ''
@@ -317,9 +324,10 @@ export default function VouchersShell({ initialVouchers, restaurantId, payee, vo
               return (
                 <div
                   key={voucher.id}
+                  ref={voucher.id === openId ? scrollToRow : undefined}
                   className={`grid grid-cols-[130px_1fr_1fr_1fr_130px_180px] gap-4 px-5 py-3.5 items-center ${
                     idx < filtered.length - 1 ? 'border-b border-[#e8e4dc]' : ''
-                  } ${isLoading ? 'opacity-50' : ''}`}
+                  } ${isLoading ? 'opacity-50' : ''} ${voucher.id === openId ? 'bg-wait-bg' : ''}`}
                 >
                   {/* Code + type */}
                   <div className="min-w-0">

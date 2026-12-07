@@ -1237,6 +1237,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      search_fold: { Args: { value: string }; Returns: string }
+      search_matches: {
+        Args: {
+          haystack: string
+          number?: number
+          phone: string
+          query: string
+        }
+        Returns: boolean
+      }
+      search_phone: { Args: { value: string }; Returns: string }
+      search_restaurant: {
+        Args: { query: string }
+        Returns: {
+          detail: string
+          email: string
+          id: string
+          kind: string
+          number: string
+          on_date: string
+          party_size: number
+          phone: string
+          rank: number
+          starts_at: string
+          status: string
+          title: string
+        }[]
+      }
       take_number: {
         Args: { p_at?: string; p_restaurant_id: string; p_series: string }
         Returns: string
