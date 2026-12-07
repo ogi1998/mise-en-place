@@ -5,7 +5,10 @@ import { getSettings } from '@/services/manager/settings/general/queries'
 
 export default async function GuestPagesPage() {
   const { supabase, restaurantId } = await requireRestaurant()
-  const settings = await getSettings(supabase, restaurantId)
-  if (!settings) return <SettingsLoadError />
-  return <GuestPagesSettings restaurantId={restaurantId} initial={settings} />
+  const [settings, { data: restaurant }] = await Promise.all([
+    getSettings(supabase, restaurantId),
+    supabase.from('restaurants').select('slug').eq('id', restaurantId).single(),
+  ])
+  if (!settings || !restaurant) return <SettingsLoadError />
+  return <GuestPagesSettings restaurantId={restaurantId} slug={restaurant.slug} initial={settings} />
 }

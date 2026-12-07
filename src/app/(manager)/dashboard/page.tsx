@@ -1,6 +1,7 @@
 import BookingsTile from '@/components/manager/dashboard/BookingsTile'
 import EventsTile from '@/components/manager/dashboard/EventsTile'
 import { DateText } from '@/components/manager/layout/Preferences'
+import { PublicPageAction } from '@/components/manager/ui/PublicPage'
 import { Figure } from '@/components/manager/ui/Tile'
 import { addDays, today } from '@/lib/dates'
 import { isModuleEnabled } from '@/lib/modules'
@@ -16,16 +17,18 @@ export default async function DashboardPage() {
   const todayDate = today()
   const hasEvents = isModuleEnabled({ id: restaurantId }, 'events')
 
-  const [{ data: profile }, todayBookings, nextBookings, cancellations, events] = await Promise.all([
+  const [{ data: profile }, todayBookings, nextBookings, cancellations, events, { data: restaurant }] = await Promise.all([
     supabase.from('profiles').select('first_name').eq('restaurant_id', restaurantId).single(),
     getTodayBookings(supabase, restaurantId, todayDate),
     getUpcomingBookings(supabase, restaurantId, addDays(todayDate, 1), addDays(todayDate, 5)),
     getCancellationCount(supabase, restaurantId, todayDate),
     hasEvents ? getEvents(supabase, restaurantId) : null,
+    supabase.from('restaurants').select('slug').eq('id', restaurantId).single(),
   ])
 
   return (
     <div className="mx-auto flex max-w-[1320px] flex-col gap-6">
+      {restaurant && <PublicPageAction slug={restaurant.slug} />}
       <header>
         <p className="text-ui text-muted"><DateText value={todayDate} weekday="long" month="long" year={false} /></p>
         <h1 className="mt-1.5 text-[28px] leading-tight font-semibold tracking-tight text-ink">
