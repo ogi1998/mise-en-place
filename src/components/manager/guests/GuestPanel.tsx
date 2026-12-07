@@ -5,9 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Mail, Phone } from 'lucide-react'
 import { useDisplay } from '@/components/manager/layout/Preferences'
 import { sendChange } from '@/components/manager/send'
-import Button from '@/components/ui/Button'
 import { Chip, FilterChip } from '@/components/ui/Chip'
-import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import SidePanel from '@/components/ui/SidePanel'
 import { useToast } from '@/components/ui/Toast'
 import { today } from '@/lib/dates'
@@ -16,6 +14,7 @@ import { plural } from '@/lib/plural'
 import { birthdayNote } from '@/services/manager/guests/list'
 import { STAFF_TAGS, type Guest, type GuestFields, type StaffTag } from '@/services/manager/guests/types'
 import EditRow, { type SaveField } from './EditRow'
+import GuestData from './GuestData'
 import History from './History'
 import { TAGS, TagChips } from './tags'
 
@@ -45,7 +44,6 @@ function Profile({ guest, showLoyalty, onClose }: Omit<Props, 'guest'> & { guest
   // Counts the saved changes, so each one shows "Saved" again; 0 = nothing to show.
   const [savedCount, setSavedCount] = useState(0)
   const [refreshing, startRefresh] = useTransition()
-  const [asksDelete, setAsksDelete] = useState(false)
   const [error, setError] = useState('')
   const isShown = useRef(true)
   // One change after the other: the first one may create the entry in the book that the next one changes.
@@ -64,14 +62,13 @@ function Profile({ guest, showLoyalty, onClose }: Omit<Props, 'guest'> & { guest
 
   const fields: GuestFields = { ...guest, ...saved }
   const busy = open > 0 || refreshing
-  const staysListed = guest.sources.length > 0
   const sources = new Intl.ListFormat('en-GB').format(guest.sources.map((source) => SOURCES[source]))
   const birthday = birthdayNote(fields.birthday, today())
 
-  function change(method: 'PATCH' | 'DELETE', body?: object): Promise<string | null> {
+  function change(method: 'PATCH' | 'DELETE' | 'POST', body?: object, action = ''): Promise<string | null> {
     const run = queue.current.then(async () => {
       setOpen((count) => count + 1)
-      const result = await sendChange(`/api/manager/guests/${guest.id}`, method, body)
+      const result = await sendChange(`/api/manager/guests/${guest.id}${action}`, method, body)
       setOpen((count) => count - 1)
       if (result.error === undefined) {
         setSavedCount((count) => count + 1)
@@ -95,11 +92,12 @@ function Profile({ guest, showLoyalty, onClose }: Omit<Props, 'guest'> & { guest
     setError(await change('PATCH', { tags: guest.staffTags.includes(tag) ? guest.staffTags.filter((other) => other !== tag) : [...guest.staffTags, tag] }) ?? '')
   }
 
-  async function remove() {
-    const problem = await change('DELETE')
-    setAsksDelete(false)
-    if (problem) setError(problem)
-    else onClose()
+  async function remove(message: string, request: Promise<string | null>) {
+    const problem = await request
+    if (problem) return problem
+    toast({ message })
+    onClose()
+    return null
   }
 
   const row = { onSave: saveField, onLost: (message: string) => toast({ message }) }
@@ -161,16 +159,17 @@ function Profile({ guest, showLoyalty, onClose }: Omit<Props, 'guest'> & { guest
 
       <History guestId={guest.id} />
 
-      {guest.inBook && <Button variant="danger" className="self-start" disabled={busy} onClick={() => setAsksDelete(true)}>Delete guest</Button>}
+      <GuestData
+        guest={{ ...guest, ...saved }}
+        busy={busy}
+        saved={() => queue.current}
+        onErase={(typed) => remove('The guest is erased.', change('POST', { confirm: typed }, '/erase'))}
+        onDelete={() => remove('The guest is deleted.', change('DELETE'))}
+      />
 
       <p role="status" className="pointer-events-none sticky bottom-0 -mt-4 self-center empty:hidden">
         {(open > 0 || savedCount > 0) && <span className="inline-flex h-7 items-center rounded-full bg-ok-bg px-3 text-label font-medium text-ok shadow-raised">{open > 0 ? 'Saving…' : 'Saved'}</span>}
       </p>
-
-      <ConfirmDialog open={asksDelete} onClose={() => setAsksDelete(false)} onConfirm={remove} title={`Delete ${guest.name} from the guest book?`} confirmLabel="Delete guest" danger busy={busy}>
-        Notes, tags and everything else you wrote about them are deleted. It can’t be undone.
-        {staysListed && ` Their ${sources} stay, so they remain in the list.`}
-      </ConfirmDialog>
     </div>
   )
 }

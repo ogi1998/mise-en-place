@@ -11,13 +11,13 @@ type Row = Database['public']['Tables']['event_signups']['Row']
 export type Signup = Pick<
   Row,
   | 'id' | 'event_id' | 'reference' | 'name' | 'email' | 'phone' | 'note' | 'language' | 'places' | 'arrival_time'
-  | 'amount_cents' | 'hold_expires_at' | 'paid_at' | 'checked_in_at' | 'access_token'
+  | 'amount_cents' | 'hold_expires_at' | 'paid_at' | 'checked_in_at' | 'access_token' | 'erased_at'
 > & {
   state: 'held' | 'confirmed' | 'waiting' | 'expired' | 'cancelled'
   payment_method: SignupInput['payment_method']
 }
 
-export const SIGNUP_COLUMNS = 'id, event_id, reference, name, email, phone, note, language, places, arrival_time, amount_cents, hold_expires_at, paid_at, checked_in_at, access_token, state, payment_method'
+export const SIGNUP_COLUMNS = 'id, event_id, reference, name, email, phone, note, language, places, arrival_time, amount_cents, hold_expires_at, paid_at, checked_in_at, access_token, erased_at, state, payment_method'
 
 /** Oldest first, which is also the order of the waiting list; null when they could not be loaded. */
 export async function getSignups(supabase: SupabaseClient<Database>, eventId: string): Promise<Signup[] | null> {

@@ -210,6 +210,7 @@ export type Database = {
           created_at: string
           delay_notified_at: string | null
           end_time: string
+          erased_at: string | null
           guest_id: string | null
           guest_message: string | null
           id: string
@@ -242,6 +243,7 @@ export type Database = {
           created_at?: string
           delay_notified_at?: string | null
           end_time: string
+          erased_at?: string | null
           guest_id?: string | null
           guest_message?: string | null
           id?: string
@@ -273,6 +275,7 @@ export type Database = {
           created_at?: string
           delay_notified_at?: string | null
           end_time?: string
+          erased_at?: string | null
           guest_id?: string | null
           guest_message?: string | null
           id?: string
@@ -326,6 +329,7 @@ export type Database = {
           consent_at: string | null
           created_at: string
           email: string | null
+          erased_at: string | null
           event_id: string
           expiry_handled_at: string | null
           guest_id: string | null
@@ -351,6 +355,7 @@ export type Database = {
           consent_at?: string | null
           created_at?: string
           email?: string | null
+          erased_at?: string | null
           event_id: string
           expiry_handled_at?: string | null
           guest_id?: string | null
@@ -375,6 +380,7 @@ export type Database = {
           consent_at?: string | null
           created_at?: string
           email?: string | null
+          erased_at?: string | null
           event_id?: string
           expiry_handled_at?: string | null
           guest_id?: string | null
@@ -1264,6 +1270,7 @@ export type Database = {
           dedication: string | null
           delivery_address: Json | null
           delivery_type: string
+          erased_at: string | null
           expires_at: string | null
           hotel_addon: boolean
           id: string
@@ -1291,6 +1298,7 @@ export type Database = {
           dedication?: string | null
           delivery_address?: Json | null
           delivery_type?: string
+          erased_at?: string | null
           expires_at?: string | null
           hotel_addon?: boolean
           id?: string
@@ -1317,6 +1325,7 @@ export type Database = {
           dedication?: string | null
           delivery_address?: Json | null
           delivery_type?: string
+          erased_at?: string | null
           expires_at?: string | null
           hotel_addon?: boolean
           id?: string
@@ -1513,11 +1522,34 @@ export type Database = {
         Args: { p_event_id: string; p_restaurant_id: string }
         Returns: string[]
       }
+      clear_old_guest_notes: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      erase_guest: {
+        Args: {
+          p_entry: string
+          p_guests: string[]
+          p_restaurant_id: string
+          p_signups: string[]
+          p_vouchers: string[]
+        }
+        Returns: undefined
+      }
       expire_unpaid_signups: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
       guest_book_data: { Args: Record<PropertyKey, never>; Returns: Json }
+      guest_export: {
+        Args: {
+          p_entry: string
+          p_guests: string[]
+          p_signups: string[]
+          p_vouchers: string[]
+        }
+        Returns: Json
+      }
       is_same_guest: {
         Args: {
           aliases: string[]

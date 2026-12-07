@@ -14,6 +14,8 @@ export type BookingListItem = {
   is_delayed: boolean
   spend_amount: number | null
   allergens: string[] | null
+  /** The guest was erased (#61). */
+  erased_at: string | null
   table_ids: string[]
   service_area: { id: string; name: string } | null
   guests: {

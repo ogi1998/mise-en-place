@@ -8,7 +8,8 @@ import { dateOf } from '@/lib/dates'
 import { openPath } from '@/lib/open-link'
 import { plural } from '@/lib/plural'
 import type { BookingWithJoins } from '@/services/manager/dashboard/types'
-import { formatBookingNumber, guestName } from '@/services/manager/dashboard/utils'
+import { bookingGuestName } from '@/services/manager/bookings/guest-name'
+import { formatBookingNumber } from '@/services/manager/dashboard/utils'
 
 // Cancelled bookings and no-shows are not listed on Home.
 const STATUS: Record<string, { label: string; tone: ChipTone }> = {
@@ -41,7 +42,7 @@ export default function BookingsTile({ which, bookings, openedAt }: Props) {
               key={booking.id}
               href={openPath('/timetable', booking.id, openedAt, dateOf(booking.start_time))}
               when={which === 'today' ? start : display.date(booking.start_time, { year: false })}
-              name={guestName(booking)}
+              name={bookingGuestName(booking)}
               detail={[
                 which === 'today' ? `until ${display.time(booking.end_time)}` : start,
                 plural(booking.party_size, 'guest'),
