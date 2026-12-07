@@ -9,12 +9,15 @@ import { FilterChip } from '@/components/ui/Chip'
 import Segmented from '@/components/ui/Segmented'
 import { dateOf, formatDate } from '@/lib/dates'
 import { formatMoney } from '@/lib/i18n/languages'
-import { eventsInTab, eventStatus, upcomingSummary, type EventTab } from '@/services/manager/events/status'
+import { eventsInTab, eventStatus, eventTab, upcomingSummary, type EventTab } from '@/services/manager/events/status'
 import type { EventKind, EventWithTotals } from '@/services/manager/events/types'
+import EventPanel from './EventPanel'
 import EventRow from './EventRow'
 
 type Props = {
   events: EventWithTotals[]
+  /** Opens in the panel: links from search and Home. */
+  openId: string | null
   /** The server's clock, so the first render is the same in the browser. */
   initialNow: string
 }
@@ -32,10 +35,12 @@ const KINDS: { value: EventKind | 'all'; label: string }[] = [
   { value: 'package', label: 'Packages' },
 ]
 
-export default function EventsShell({ events, initialNow }: Props) {
+export default function EventsShell({ events, openId: initialOpenId, initialNow }: Props) {
   const router = useRouter()
   const [now, setNow] = useState(() => new Date(initialNow))
-  const [tab, setTab] = useState<EventTab>('upcoming')
+  const [openId, setOpenId] = useState(initialOpenId)
+  const open = events.find((event) => event.id === openId) ?? null
+  const [tab, setTab] = useState<EventTab>(() => (open ? eventTab(eventStatus(open, now)) : 'upcoming'))
   const [kind, setKind] = useState<EventKind | 'all'>('all')
 
   // Events move to Closed and Past by themselves, also on a page that stays open.
@@ -77,9 +82,11 @@ export default function EventsShell({ events, initialNow }: Props) {
       {groups.map(({ label, items }) => (
         <section key={label} aria-label={label} className="flex flex-col gap-2">
           <h2 className="text-ui font-semibold text-muted">{label}</h2>
-          {items.map((event) => <EventRow key={event.id} event={event} status={eventStatus(event, now)} />)}
+          {items.map((event) => <EventRow key={event.id} event={event} status={eventStatus(event, now)} onOpen={() => setOpenId(event.id)} />)}
         </section>
       ))}
+
+      <EventPanel event={open} status={open && eventStatus(open, now)} onClose={() => setOpenId(null)} />
     </div>
   )
 }

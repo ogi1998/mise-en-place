@@ -1418,6 +1418,10 @@ export type Database = {
       }
     }
     Functions: {
+      cancel_event: {
+        Args: { p_event_id: string; p_restaurant_id: string }
+        Returns: string[]
+      }
       search_fold: { Args: { value: string }; Returns: string }
       search_matches: {
         Args: {

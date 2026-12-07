@@ -25,8 +25,9 @@ export function useModalDialog(open: boolean, onClose: () => void) {
       onClose()
     },
     // The browser may close it without a cancelable event (second Esc); keep the parent in step.
-    onClose: () => {
-      if (open) onClose()
+    // React also passes on the "close" of a dialog inside this one, e.g. a question in a panel.
+    onClose: (event: SyntheticEvent<HTMLDialogElement>) => {
+      if (open && event.target === event.currentTarget) onClose()
     },
     onMouseDown: (event: MouseEvent<HTMLDialogElement>) => {
       if (event.target === event.currentTarget) onClose()

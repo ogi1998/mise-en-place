@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
 import EventStatusChip from '@/components/manager/events/EventStatusChip'
+import { send, type Answer } from '@/components/manager/events/send'
 import { useDisplay } from '@/components/manager/layout/Preferences'
 import Button from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
@@ -44,22 +45,6 @@ export type SavedEvent = {
 export type CopiedFrom = { id: string; pictures: string[] }
 
 type Props = { initial: EventInput; saved: SavedEvent | null; copyOf?: CopiedFrom; today: string; marks: Record<string, string[]> }
-
-/** Every answer of the event routes that matters here; error is ready to show. */
-type Answer = { id?: string; updated_at: string; pictures: string[]; pictures_lost?: number; error?: undefined } | { error: string }
-
-async function send(path: string, method: string, body?: object): Promise<Answer> {
-  const isFile = body instanceof Blob
-  const response = await fetch(`/api/manager/events${path}`, {
-    method,
-    ...(body && { body: isFile ? body : JSON.stringify(body), headers: { 'content-type': isFile ? body.type : 'application/json' } }),
-  }).catch(() => null)
-  // Signed out: the request was sent on to the login page.
-  if (response?.redirected) return { error: 'Not saved: you are signed out. Sign in again in another tab, then try again here.' }
-  const answer = await response?.json().catch(() => null)
-  if (response?.ok && answer) return answer
-  return { error: answer?.error ?? 'Not saved. Check your connection and try again.' }
-}
 
 export default function EventForm({ initial, saved, copyOf, today, marks }: Props) {
   const router = useRouter()
