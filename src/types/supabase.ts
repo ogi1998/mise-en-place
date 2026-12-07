@@ -535,6 +535,75 @@ export type Database = {
           },
         ]
       }
+      guest_book: {
+        Row: {
+          allergies: string | null
+          birthday: string | null
+          country: string | null
+          created_at: string
+          diet: string | null
+          email: string | null
+          favourite_dish: string | null
+          favourite_wine: string | null
+          id: string
+          language: string | null
+          name: string
+          notes: string | null
+          phone: string | null
+          restaurant_id: string
+          seating: string | null
+          tags: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allergies?: string | null
+          birthday?: string | null
+          country?: string | null
+          created_at?: string
+          diet?: string | null
+          email?: string | null
+          favourite_dish?: string | null
+          favourite_wine?: string | null
+          id?: string
+          language?: string | null
+          name: string
+          notes?: string | null
+          phone?: string | null
+          restaurant_id: string
+          seating?: string | null
+          tags?: string[]
+          updated_at?: string
+        }
+        Update: {
+          allergies?: string | null
+          birthday?: string | null
+          country?: string | null
+          created_at?: string
+          diet?: string | null
+          email?: string | null
+          favourite_dish?: string | null
+          favourite_wine?: string | null
+          id?: string
+          language?: string | null
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          restaurant_id?: string
+          seating?: string | null
+          tags?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_book_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guests: {
         Row: {
           allergens: string[] | null
@@ -1445,6 +1514,8 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      guest_book_data: { Args: Record<PropertyKey, never>; Returns: Json }
+      phone_key: { Args: { value: string }; Returns: string }
       search_fold: { Args: { value: string }; Returns: string }
       search_matches: {
         Args: {

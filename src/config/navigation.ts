@@ -110,7 +110,7 @@ export function isActivePath(pathname: string, href: string): boolean {
  * dark mode. When an issue rebuilds a screen with the design tokens, remove its path here.
  */
 const LIGHT_ONLY_PATHS = [
-  '/timetable', '/calendar', '/bookings', '/floor-plan', '/guests', '/vouchers',
+  '/timetable', '/calendar', '/bookings', '/floor-plan', '/vouchers',
   '/settings/service-areas', '/settings/tables',
   '/settings/special-days', '/settings/rules',
 ]

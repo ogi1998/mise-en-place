@@ -1,94 +1,34 @@
-'use client'
-
-import type { GuestListItem, LoyaltyTier } from '@/services/manager/guests/types'
 import { useDisplay } from '@/components/manager/layout/Preferences'
-import { getInitials } from '@/services/manager/guests/utils'
+import { initials } from '@/services/manager/guests/list'
+import type { Guest } from '@/services/manager/guests/types'
+import { TagChips } from './tags'
 
-type Props = {
-  guest: GuestListItem
-  onClick: () => void
-}
-
-function TierBadge({ tier }: { tier: LoyaltyTier }) {
-  const styles: Record<LoyaltyTier, string> = {
-    bronze: 'bg-amber-50 text-amber-700 border-amber-200',
-    silver: 'bg-slate-100 text-slate-600 border-slate-200',
-    gold: 'bg-yellow-50 text-yellow-700 border-yellow-200',
-    platinum: 'bg-purple-50 text-purple-700 border-purple-200',
-  }
-  return (
-    <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-medium capitalize ${styles[tier]}`}>
-      {tier}
-    </span>
-  )
-}
-
-function formatSpend(amount: number | null): string {
-  if (amount == null) return '—'
-  return `€${amount.toFixed(2)}`
-}
-
-export default function GuestRow({ guest, onClick }: Props) {
+export default function GuestRow({ guest, onOpen }: { guest: Guest; onOpen: () => void }) {
   const display = useDisplay()
-  const initials = getInitials(guest.first_name, guest.last_name)
-
   return (
-    <tr
-      onClick={onClick}
-      className="cursor-pointer border-b border-[#e8e4dc] last:border-0 hover:bg-[#faf9f6] transition-colors"
-    >
-      <td className="px-4 py-3">
+    // The name is the button for keyboards and screen readers; the whole row works for the mouse.
+    <tr onClick={onOpen} className="cursor-pointer border-b border-line hover:bg-hover">
+      <td className="w-full max-w-0 px-2 py-2.5 lg:w-[34%]">
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1a1a18] text-[11px] font-semibold text-[#f5f0e8]">
-            {initials}
-          </div>
-          <div>
-            <p className="text-sm font-medium text-[#1a1a18]">
-              {guest.first_name} {guest.last_name}
-            </p>
-            {guest.company && (
-              <p className="text-[11px] text-[#a09880]">{guest.company}</p>
-            )}
+          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-control text-label font-semibold text-muted">{initials(guest.name)}</span>
+          <div className="min-w-0">
+            <button
+              type="button"
+              onClick={(event) => { event.stopPropagation(); onOpen() }}
+              className="block max-w-full cursor-pointer truncate rounded-chip text-left font-medium text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              {guest.name}
+            </button>
+            <p className="truncate text-label text-quiet">{guest.email ?? guest.phone ?? 'No contact details'}</p>
+            {guest.tags.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1 lg:hidden"><TagChips tags={guest.tags} /></div>}
           </div>
         </div>
       </td>
-      <td className="px-4 py-3">
-        <p className="text-xs text-[#5a5545]">{guest.email ?? '—'}</p>
-        <p className="text-xs text-[#a09880]">{guest.phone ?? '—'}</p>
-      </td>
-      <td className="px-4 py-3">
-        {guest.loyalty_tier ? (
-          <TierBadge tier={guest.loyalty_tier} />
-        ) : (
-          <span className="text-xs text-[#a09880]">—</span>
-        )}
-      </td>
-      <td className="px-4 py-3">
-        {guest.allergens?.length ? (
-          <div className="flex flex-wrap gap-1">
-            {guest.allergens.slice(0, 3).map(a => (
-              <span
-                key={a}
-                className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] text-amber-700"
-              >
-                {a}
-              </span>
-            ))}
-            {guest.allergens.length > 3 && (
-              <span className="text-[10px] text-[#a09880]">+{guest.allergens.length - 3}</span>
-            )}
-          </div>
-        ) : (
-          <span className="text-xs text-[#a09880]">None</span>
-        )}
-      </td>
-      <td className="px-4 py-3 text-xs text-[#5a5545]">
-        {guest.last_visit ? display.date(guest.last_visit) : '—'}
-      </td>
-      <td className="px-4 py-3 text-xs text-[#5a5545]">{guest.total_visits}</td>
-      <td className="px-4 py-3 text-xs text-[#5a5545]">
-        {formatSpend(guest.lifetime_spend)}
-      </td>
+      <td className="hidden px-2 whitespace-nowrap text-muted tabular-nums md:table-cell">{guest.phone ?? '–'}</td>
+      <td className="hidden px-2 text-muted xl:table-cell">{guest.country ?? '–'}</td>
+      <td className="px-2 text-ink tabular-nums">{guest.visits}</td>
+      <td className="hidden px-2 whitespace-nowrap text-muted tabular-nums sm:table-cell">{guest.nextVisit ? `${display.date(guest.nextVisit)}, ${display.time(guest.nextVisit)}` : '–'}</td>
+      <td className="hidden px-2 lg:table-cell"><div className="flex flex-wrap gap-1"><TagChips tags={guest.tags} /></div></td>
     </tr>
   )
 }

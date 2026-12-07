@@ -1,105 +1,164 @@
 'use client'
 
-import { useState, useCallback } from 'react'
-import type { GuestListItem, GuestProfile } from '@/services/manager/guests/types'
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Plus, Search } from 'lucide-react'
+import Button from '@/components/ui/Button'
+import { cn } from '@/components/ui/cn'
+import { FilterChip } from '@/components/ui/Chip'
+import { Input, Select } from '@/components/ui/Field'
+import IconButton from '@/components/ui/IconButton'
+import { plural } from '@/lib/plural'
+import { filterGuests, isInTab, sortGuests, type GuestFilter, type GuestSort, type GuestTab } from '@/services/manager/guests/list'
+import type { Guest, GuestTag } from '@/services/manager/guests/types'
+import AddGuestPanel from './AddGuestPanel'
+import GuestPanel from './GuestPanel'
 import GuestRow from './GuestRow'
-import GuestProfileModal from './GuestProfileModal'
+import { TAGS } from './tags'
 
 type Props = {
-  initialGuests: GuestListItem[]
-  restaurantId: string
+  guests: Guest[]
+  /** Opens in the panel: links from search. Any record of the person will do. */
   openId: string | null
+  showLoyalty: boolean
 }
 
-export default function GuestsShell({ initialGuests, restaurantId, openId }: Props) {
-  const [search, setSearch] = useState('')
-  const [guests, setGuests] = useState(initialGuests)
-  const [selectedId, setSelectedId] = useState(() => initialGuests.find(g => g.id === openId)?.id ?? null)
+const TABS: { value: GuestTab; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'today', label: 'Today' },
+  { value: 'returning', label: 'Returning' },
+  { value: 'first', label: 'First visit' },
+]
 
-  const filtered = guests.filter(g => {
-    const q = search.toLowerCase()
-    return (
-      g.first_name.toLowerCase().includes(q) ||
-      g.last_name.toLowerCase().includes(q) ||
-      g.email?.toLowerCase().includes(q) ||
-      g.phone?.includes(q) ||
-      g.company?.toLowerCase().includes(q)
-    )
-  })
+// Smaller screens leave some out, like the cells in GuestRow.
+const COLUMNS: { label: string; by?: GuestSort['by']; className?: string }[] = [
+  { label: 'Guest', by: 'name' },
+  { label: 'Phone', className: 'hidden md:table-cell' },
+  { label: 'Country', by: 'country', className: 'hidden xl:table-cell' },
+  { label: 'Visits', by: 'visits' },
+  { label: 'Next visit', by: 'next', className: 'hidden sm:table-cell' },
+  { label: 'Tags', className: 'hidden lg:table-cell' },
+]
 
-  const handleUpdated = useCallback((
-    id: string,
-    changes: Partial<Pick<GuestProfile, 'first_name' | 'last_name' | 'loyalty_tier' | 'lifetime_spend' | 'company'>>
-  ) => {
-    setGuests(prev => prev.map(g => g.id === id ? { ...g, ...changes } : g))
-  }, [])
+const NO_FILTER: GuestFilter = { query: '', tag: '', country: '', hasNextVisit: false }
+const PER_PAGE = 50
+
+export default function GuestsShell({ guests, openId: initialOpenId, showLoyalty }: Props) {
+  const router = useRouter()
+  const [openId, setOpenId] = useState(initialOpenId)
+  const [isAdding, setIsAdding] = useState(false)
+  const [tab, setTab] = useState<GuestTab>('all')
+  const [filter, setFilter] = useState(NO_FILTER)
+  const [sort, setSort] = useState<GuestSort>({ by: 'name', descending: false })
+  const [wantedPage, setPage] = useState(0)
+
+  const found = sortGuests(filterGuests(guests, tab, filter), sort)
+  const pages = Math.max(1, Math.ceil(found.length / PER_PAGE))
+  const page = Math.min(wantedPage, pages - 1)
+  const shown = found.slice(page * PER_PAGE, (page + 1) * PER_PAGE)
+  const countries = [...new Set(guests.flatMap((guest) => guest.country ?? []))].sort((a, b) => a.localeCompare(b, 'en'))
+  const isFiltered = !!(filter.query || filter.tag || filter.country || filter.hasNextVisit)
+
+  function changeFilter(change: Partial<GuestFilter>) {
+    setFilter({ ...filter, ...change })
+    setPage(0)
+  }
+
+  function changeSort(by: GuestSort['by']) {
+    setSort({ by, descending: sort.by === by && !sort.descending })
+    setPage(0)
+  }
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-black/6 bg-white px-6 py-4">
+    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[15px] font-semibold text-[#1a1a18]"
-           >
-            Guests
-          </h1>
-          <p className="text-[12px] text-black/40 mt-0.5">{guests.length} total</p>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-ink">Guest book</h1>
+          <p className="mt-1 text-ui text-muted">Everyone who booked, ordered a voucher or signed up, and guests you add.</p>
         </div>
-        <input
-          type="text"
-          placeholder="Search by name, email, phone or company…"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="w-72 px-3 py-2 text-sm border border-[#e8e4dc] rounded-lg bg-white text-[#1a1a18] focus:outline-none focus:border-[#1a1a18] placeholder:text-black/25"
-        />
+        <Button variant="primary" onClick={() => setIsAdding(true)}><Plus size={16} aria-hidden /> Add guest</Button>
+      </header>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label="Groups" className="flex flex-wrap gap-1.5">
+          {TABS.map(({ value, label }) => (
+            <FilterChip key={value} pressed={tab === value} onClick={() => { setTab(value); setPage(0) }}>
+              {label}
+              <span className="text-label text-quiet tabular-nums">{guests.filter((guest) => isInTab(guest, value)).length}</span>
+            </FilterChip>
+          ))}
+        </div>
+        <div className="relative w-full sm:w-72">
+          <Search size={16} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-quiet" />
+          <Input type="search" aria-label="Search guests" placeholder="Name, email or phone" value={filter.query} onChange={(event) => changeFilter({ query: event.target.value })} className="pl-9!" />
+        </div>
       </div>
 
-      {/* List */}
-      <div className="flex-1 overflow-y-auto p-6">
-        {filtered.length === 0 ? (
-          <div className="flex items-center justify-center py-12">
-            <p className="text-sm text-[#a09880]">
-              {search ? 'No guests match your search.' : 'No guests yet.'}
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-hidden rounded-xl border border-[#e8e4dc] bg-white">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-[#e8e4dc] bg-[#faf9f6]">
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#a09880]">Guest</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#a09880]">Contact</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#a09880]">Tier</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#a09880]">Allergens</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#a09880]">Last visit</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#a09880]">Visits</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-[#a09880]">Spend</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(guest => (
-                  <GuestRow
-                    key={guest.id}
-                    guest={guest}
-                    onClick={() => setSelectedId(guest.id)}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+      <div role="group" aria-label="Filters" className="flex flex-wrap items-center gap-2">
+        <Select aria-label="Tag" value={filter.tag} onChange={(event) => changeFilter({ tag: event.target.value as GuestTag | '' })} className="w-auto!">
+          <option value="">Any tag</option>
+          {Object.entries(TAGS).map(([tag, { label }]) => <option key={tag} value={tag}>{label}</option>)}
+        </Select>
+        {countries.length > 0 && (
+          <Select aria-label="Country" value={filter.country} onChange={(event) => changeFilter({ country: event.target.value })} className="w-auto!">
+            <option value="">All countries</option>
+            {countries.map((country) => <option key={country}>{country}</option>)}
+          </Select>
         )}
+        <FilterChip pressed={filter.hasNextVisit} onClick={() => changeFilter({ hasNextVisit: !filter.hasNextVisit })} className="border-line-strong!">Has a coming visit</FilterChip>
+        {isFiltered && <Button onClick={() => changeFilter(NO_FILTER)}>Clear filters</Button>}
       </div>
 
-      {/* Profile modal */}
-      {selectedId && (
-        <GuestProfileModal
-          key={selectedId}
-          guestId={selectedId}
-          restaurantId={restaurantId}
-          onClose={() => setSelectedId(null)}
-          onUpdated={handleUpdated}
-        />
+      {shown.length === 0 ? (
+        <p className="rounded-card border border-dashed border-line-strong p-8 text-center text-ui text-muted">
+          {guests.length === 0 ? 'No guests yet. Add one, or they appear here when they book.' : isFiltered ? 'No guests match.' : 'No guests here.'}
+        </p>
+      ) : (
+        <table className="w-full text-left text-ui">
+          <thead>
+            <tr className="border-b border-line text-label text-muted">
+              {COLUMNS.map(({ label, by, className }) => (
+                <th key={label} scope="col" aria-sort={by && sort.by === by ? (sort.descending ? 'descending' : 'ascending') : undefined} className={cn('px-2 py-1 font-medium', className)}>
+                  {by ? (
+                    <button
+                      type="button"
+                      onClick={() => changeSort(by)}
+                      className={cn('inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-chip whitespace-nowrap hover:text-ink focus-visible:outline-2 focus-visible:outline-accent', sort.by === by && 'text-ink')}
+                    >
+                      {label}
+                      {sort.by === by && (sort.descending ? <ChevronDown size={14} aria-hidden /> : <ChevronUp size={14} aria-hidden />)}
+                    </button>
+                  ) : label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((guest) => <GuestRow key={guest.id} guest={guest} onOpen={() => setOpenId(guest.id)} />)}
+          </tbody>
+        </table>
       )}
+
+      {found.length > 0 && (
+        <footer className="flex items-center justify-between gap-3 text-ui text-muted tabular-nums">
+          <p role="status">{pages > 1 ? `${page * PER_PAGE + 1}–${page * PER_PAGE + shown.length} of ${plural(found.length, 'guest')}` : plural(found.length, 'guest')}</p>
+          {pages > 1 && (
+            <div className="flex gap-1">
+              <IconButton label="Previous page" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft size={18} /></IconButton>
+              <IconButton label="Next page" disabled={page === pages - 1} onClick={() => setPage(page + 1)}><ChevronRight size={18} /></IconButton>
+            </div>
+          )}
+        </footer>
+      )}
+
+      <GuestPanel guest={guests.find((guest) => openId && guest.ids.includes(openId)) ?? null} showLoyalty={showLoyalty} onClose={() => setOpenId(null)} />
+      <AddGuestPanel
+        open={isAdding}
+        countries={countries}
+        onClose={() => setIsAdding(false)}
+        // The new guest opens as soon as the refreshed list has them.
+        onAdded={(id) => { setIsAdding(false); setOpenId(id); router.refresh() }}
+      />
     </div>
   )
 }

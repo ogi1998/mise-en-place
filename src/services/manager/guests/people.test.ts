@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest'
+import { newGuestSchema } from '@/schemas/manager/guests'
+import { filterGuests, initials, isInTab, sortGuests, type GuestFilter } from './list'
+import { joinPeople, phoneKey } from './people'
+import type { BookEntry, Contact, Guest } from './types'
+
+let next = 0
+const contact = (changes: Partial<Contact>): Contact => ({
+  id: `c${next++}`, source: 'booking', name: 'Ana Novak', email: null, phone: null, language: 'sl', allergens: null,
+  visits: 0, last_visit: null, next_visit: null, today: false, no_shows: 0, loyalty_tier: null, spend: null, ...changes,
+})
+const entry = (changes: Partial<BookEntry>): BookEntry => ({
+  id: `b${next++}`, name: 'Ana Novak', email: null, phone: null, country: null, language: null, tags: [], notes: null, allergies: null, ...changes,
+})
+const count = (book: Partial<BookEntry>[], contacts: Partial<Contact>[]) => joinPeople(book.map(entry), contacts.map(contact)).length
+
+describe('is the same person', () => {
+  it('by email, whatever the name', () => expect(count([{ email: 'ana@x.si' }], [{ email: ' Ana@X.si ', name: 'A. Novak' }, { email: 'ana@x.si', source: 'voucher' }])).toBe(1))
+  it('by phone in any notation', () => expect(count([{ phone: '041 123 456' }], [{ phone: '+386 41 123-456', name: 'Ana' }, { phone: '0038641123456', email: 'ana@x.si' }])).toBe(1))
+  it('by exact name when nothing speaks against it', () => {
+    expect(count([{}], [{ name: 'ana  NOVAK', email: 'ana@x.si' }])).toBe(1)
+    expect(count([{ email: 'ana@x.si' }], [{ phone: '041 123 456' }])).toBe(1)
+  })
+  it('in any order: one with both details connects the others', () => {
+    const contacts = [contact({ email: 'ana@x.si', name: 'A' }), contact({ phone: '041 123 456', name: 'B' }), contact({ email: 'ana@x.si', phone: '041123456', name: 'C' })]
+    expect(joinPeople([], contacts)).toHaveLength(1)
+    expect(joinPeople([], [...contacts].reverse())).toHaveLength(1)
+  })
+})
+
+describe('are different people', () => {
+  it('same name, different emails', () => expect(count([{ email: 'ana@x.si' }], [{ email: 'ana@y.si' }])).toBe(2))
+  it('same name, different phones', () => expect(count([], [{ phone: '041 123 456' }, { phone: '041 999 999' }])).toBe(2))
+  it('only a name that fits two', () => expect(count([], [{ email: 'ana@x.si' }, { email: 'ana@y.si' }, { source: 'signup' }])).toBe(3))
+  it('almost the same name', () => expect(count([{ name: 'Ana Novák' }], [{}])).toBe(2))
+  it('two entries in the book, even with one phone', () => {
+    const people = joinPeople([entry({ phone: '041 123 456', name: 'Jan' }), entry({ phone: '041 123 456' })], [contact({ phone: '041123456', visits: 1 })])
+    expect(people.map(({ name, visits }) => [name, visits])).toEqual([['Jan', 0], ['Ana Novak', 1]])
+  })
+})
+
+it('puts a person together', () => {
+  const [ana, ...others] = joinPeople(
+    [entry({ id: 'book', email: 'ana@x.si', country: 'Slovenia', tags: ['vip'], notes: 'Window' })],
+    [
+      contact({ id: 'one', email: 'ana@x.si', phone: '041 123 456', name: 'Anči', visits: 1, last_visit: '2026-11-02', next_visit: '2026-12-24T19:00:00+01:00', allergens: ['Vegan', 'Eggs'], language: 'fr' }),
+      contact({ id: 'two', phone: '+38641123456', visits: 2, last_visit: '2026-11-20', next_visit: '2026-12-20T18:30:00+00:00', today: true, no_shows: 1, spend: 20, language: null }),
+      contact({ id: 'three', source: 'signup', email: 'ana@x.si', language: 'de' }),
+    ],
+  )
+  expect(others).toEqual([])
+  expect(ana).toMatchObject({
+    id: 'book', inBook: true, name: 'Ana Novak', phone: '041 123 456', country: 'Slovenia', language: 'de', notes: 'Window', allergies: 'Eggs',
+    tags: ['arriving', 'returning', 'vip', 'allergy'], staffTags: ['vip'], visits: 3, lastVisit: '2026-11-20', nextVisit: '2026-12-20T18:30:00+00:00', isToday: true, noShows: 1, spend: 20,
+  })
+  expect([...ana.ids].sort()).toEqual(['book', 'one', 'three', 'two'])
+  expect([...ana.sources].sort()).toEqual(['booking', 'signup'])
+})
+
+describe('tags', () => {
+  const tags = (book: Partial<BookEntry>, booked: Partial<Contact> = {}) => joinPeople([entry({ email: 'a@x.si', ...book })], [contact({ email: 'a@x.si', ...booked })])[0].tags
+  it('Allergy comes by itself, once', () => {
+    expect(tags({ allergies: 'Nuts' })).toEqual(['allergy'])
+    expect(tags({ allergies: 'Nuts', tags: ['allergy'] })).toEqual(['allergy'])
+    expect(tags({ allergies: '  ' }, { allergens: ['Vegan'] })).toEqual([])
+  })
+  it('Returning from the second visit on', () => {
+    expect(tags({}, { visits: 1 })).toEqual([])
+    expect(tags({}, { visits: 2 })).toEqual(['returning'])
+  })
+})
+
+it('someone known only from a voucher is not in the book', () => {
+  expect(joinPeople([], [contact({ id: 'v', source: 'voucher', name: ' ', email: 'a@x.si' })])[0]).toMatchObject({ id: 'v', inBook: false, name: 'a@x.si', tags: [] })
+})
+
+it('phone keys', () => {
+  expect(['+386 41 123 456', '041/123-456', '12345', '123456', null].map(phoneKey)).toEqual(['41123456', '41123456', null, '123456', null])
+})
+
+describe('the list', () => {
+  const guest = (name: string, changes: Partial<Guest> = {}): Guest => ({ ...joinPeople([entry({ name })], [])[0], ...changes })
+  const names = (guests: Guest[]) => guests.map(({ name }) => name)
+  const ALL: GuestFilter = { query: '', tag: '', country: '', hasNextVisit: false }
+
+  it('is in Slovenian order', () => {
+    const list = ['Žan', 'Zoran', 'Črt', 'Cene', 'Dane', 'Špela', 'Sara', 'ana'].map((name) => guest(name))
+    expect(names(sortGuests(list, { by: 'name', descending: false }))).toEqual(['ana', 'Cene', 'Črt', 'Dane', 'Sara', 'Špela', 'Zoran', 'Žan'])
+  })
+
+  it('keeps guests without a next visit at the end', () => {
+    const list = [guest('A'), guest('B', { nextVisit: '2026-12-20T18:00:00Z' }), guest('C', { nextVisit: '2026-12-10T18:00:00Z' })]
+    expect(names(sortGuests(list, { by: 'next', descending: false }))).toEqual(['C', 'B', 'A'])
+    expect(names(sortGuests(list, { by: 'next', descending: true }))).toEqual(['B', 'C', 'A'])
+  })
+
+  it('has every guest in Returning or First visit', () => {
+    const tabs = (visits: number) => (['first', 'returning'] as const).filter((tab) => isInTab(guest('A', { visits }), tab))
+    expect([0, 1, 2, 5].map(tabs)).toEqual([['first'], ['first'], ['returning'], ['returning']])
+  })
+
+  it.each([
+    ['crnic', 1], ['ČRNIČ žiga', 1], ['ziga@', 1], ['041 123', 1], ['+386 41 123 456', 1], ['0038641123', 1], ['', 1], ['novak', 0], ['41 999', 0], ['+', 0],
+  ])('search %j finds %i', (query, found) => {
+    expect(filterGuests([guest('Žiga Črnič', { email: 'ziga@x.si', phone: '+386 41 123 456' })], 'all', { ...ALL, query })).toHaveLength(found)
+  })
+
+  it('filters', () => {
+    const list = [guest('A', { tags: ['vip'], country: 'Italy' }), guest('B', { nextVisit: '2026-12-20T18:00:00Z' })]
+    expect(names(filterGuests(list, 'all', { ...ALL, tag: 'vip' }))).toEqual(['A'])
+    expect(names(filterGuests(list, 'all', { ...ALL, country: 'Italy' }))).toEqual(['A'])
+    expect(names(filterGuests(list, 'all', { ...ALL, hasNextVisit: true }))).toEqual(['B'])
+  })
+
+  it('initials', () => expect(['Ana Marija Novak', 'žiga', ''].map(initials)).toEqual(['AM', 'Ž', '']))
+})
+
+describe('add guest', () => {
+  const GUEST = { name: 'Ana', email: 'ana@x.si', phone: '', country: '', allergies: '', notes: '', tags: [] }
+  const valid = (changes: object) => newGuestSchema.safeParse({ ...GUEST, ...changes }).success
+  it('needs a name and an email', () => expect([valid({}), valid({ name: ' ' }), valid({ email: ' ' })]).toEqual([true, false, false]))
+  it.each([[{ email: 'ana' }], [{ phone: 'abc' }], [{ tags: ['returning'] }], [{ restaurant_id: 'x' }], [{ visits: 5 }]])('refuses %j', (changes) => expect(valid(changes)).toBe(false))
+})
