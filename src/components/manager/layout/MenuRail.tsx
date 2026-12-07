@@ -2,9 +2,11 @@ import Link from 'next/link'
 import { PanelLeft } from 'lucide-react'
 import { cn } from '@/components/ui/cn'
 import type { NavSection } from '@/config/navigation'
+import { KIND_PAGES, type SearchKind } from '@/services/manager/search/types'
 import AccountMenu from './AccountMenu'
 import NavIcon from './NavIcon'
 import { railItemClass } from './rail-item-class'
+import Search from './Search'
 
 type Props = {
   navigation: NavSection[]
@@ -13,22 +15,22 @@ type Props = {
   onToggleExpanded: () => void
 }
 
-/**
- * Main menu: a vertical rail on desktop, a row of icons at the top on phones. The space above Home on desktop is the
- * place of the Search button in the design: 40px high, 6px from the top, 18px above Home (#49).
- */
+/** Main menu: a vertical rail on desktop, a row of icons at the top on phones. Search comes first. */
 export default function MenuRail({ navigation, activeKey, expanded, onToggleExpanded }: Props) {
   const labelClass = cn('hidden truncate', expanded && 'md:inline')
   const toggleLabel = expanded ? 'Collapse menu' : 'Expand menu'
+  const pages = navigation.flatMap((section) => section.pages.map((page) => page.href))
+  const searchKinds = (Object.keys(KIND_PAGES) as SearchKind[]).filter((kind) => pages.includes(KIND_PAGES[kind]))
 
   return (
     <nav
       aria-label="Main menu"
       className={cn(
-        'flex shrink-0 items-center gap-1 overflow-x-auto px-3 pt-2 md:flex-col md:overflow-visible md:pt-16 md:pb-3.5',
+        'flex shrink-0 items-center gap-1 overflow-x-auto px-3 pt-2 md:flex-col md:overflow-visible md:pt-1.5 md:pb-3.5',
         expanded ? 'md:w-rail-open md:items-stretch md:px-2.5' : 'md:w-rail md:px-0',
       )}
     >
+      <Search expanded={expanded} labelClass={labelClass} kinds={searchKinds} />
       {navigation.map((section) => {
         const active = section.key === activeKey
         return (

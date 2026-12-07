@@ -14,12 +14,13 @@ type Props = {
   initialEvents: Event[]
   restaurantId: string
   areas: ServiceArea[]
+  openId: string | null
 }
 
-export default function EventsShell({ initialEvents, restaurantId, areas }: Props) {
+export default function EventsShell({ initialEvents, restaurantId, areas, openId }: Props) {
   const [events, setEvents] = useState<Event[]>(initialEvents)
-  const [showModal, setShowModal] = useState(false)
-  const [editing, setEditing] = useState<Event | undefined>(undefined)
+  const [editing, setEditing] = useState(() => initialEvents.find(e => e.id === openId))
+  const [showModal, setShowModal] = useState(!!editing)
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const todayDate = today()

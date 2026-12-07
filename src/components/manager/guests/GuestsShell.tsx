@@ -8,12 +8,13 @@ import GuestProfileModal from './GuestProfileModal'
 type Props = {
   initialGuests: GuestListItem[]
   restaurantId: string
+  openId: string | null
 }
 
-export default function GuestsShell({ initialGuests, restaurantId }: Props) {
+export default function GuestsShell({ initialGuests, restaurantId, openId }: Props) {
   const [search, setSearch] = useState('')
   const [guests, setGuests] = useState(initialGuests)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState(() => initialGuests.find(g => g.id === openId)?.id ?? null)
 
   const filtered = guests.filter(g => {
     const q = search.toLowerCase()

@@ -9,14 +9,12 @@ import { getEventsForDate } from '@/services/manager/events/queries';
 import TimetableShell from '@/components/manager/timetable/TimetableShell';
 import { FALLBACK_SCHEDULE } from '@/services/manager/timetable/types';
 import { today } from '@/lib/dates';
+import { readOpenLink, type OpenLinkParams } from '@/lib/open-link';
 
-type Props = { searchParams: Promise<{ date?: string }> }
-
-export default async function TimetablePage({ searchParams }: Props) {
+export default async function TimetablePage({ searchParams }: { searchParams: OpenLinkParams }) {
   const { supabase, restaurantId } = await requireModule('timetable');
-  const { date: dateParam } = await searchParams
-  const todayDate = today()
-  const initialDate = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : todayDate
+  const { openId, date, key } = await readOpenLink(searchParams);
+  const initialDate = date ?? today();
 
   const areas = await getTimetableAreas(supabase, restaurantId);
   const [bookings, initialEvents] = await Promise.all([
@@ -40,6 +38,8 @@ export default async function TimetablePage({ searchParams }: Props) {
 
   return (
     <TimetableShell
+      key={key}
+      openId={openId}
       restaurantId={restaurantId}
       initialDate={initialDate}
       initialAreas={areas}

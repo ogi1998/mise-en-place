@@ -14,37 +14,42 @@ type Props = {
   restaurantId: string;
   initialDate: string;
   initialBookings: BookingListItem[];
+  openId: string | null;
 };
+
+function toTimetableBooking(b: BookingListItem): TimetableBooking {
+  return {
+    id: b.id,
+    booking_number: b.booking_number,
+    status: b.status,
+    party_size: b.party_size,
+    start_time: b.start_time,
+    end_time: b.end_time,
+    notes: b.notes,
+    internal_notes: b.internal_notes,
+    is_delayed: b.is_delayed,
+    spend_amount: b.spend_amount,
+    allergens: b.allergens,
+    table_ids: b.table_ids,
+    guest_id: null,
+    service_area_id: b.service_area?.id ?? null,
+    guests: b.guests,
+  };
+}
 
 export default function BookingsShell({
   restaurantId,
   initialDate,
   initialBookings,
+  openId,
 }: Props) {
   const { date, bookings, loading, handleDateChange, handleBookingUpdate } =
     useBookings(restaurantId, initialDate, initialBookings);
   const [selectedBooking, setSelectedBooking] =
-    useState<TimetableBooking | null>(null);
-
-  function toTimetableBooking(b: BookingListItem): TimetableBooking {
-    return {
-      id: b.id,
-      booking_number: b.booking_number,
-      status: b.status,
-      party_size: b.party_size,
-      start_time: b.start_time,
-      end_time: b.end_time,
-      notes: b.notes,
-      internal_notes: b.internal_notes,
-      is_delayed: b.is_delayed,
-      spend_amount: b.spend_amount,
-      allergens: b.allergens,
-      table_ids: b.table_ids,
-      guest_id: null,
-      service_area_id: b.service_area?.id ?? null,
-      guests: b.guests,
-    };
-  }
+    useState<TimetableBooking | null>(() => {
+      const opened = initialBookings.find((b) => b.id === openId);
+      return opened ? toTimetableBooking(opened) : null;
+    });
 
   function handleModalUpdate(updated: ModalBooking) {
     handleBookingUpdate({
