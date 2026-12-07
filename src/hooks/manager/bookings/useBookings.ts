@@ -3,7 +3,7 @@
 import { useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { getBookingsForDate } from '@/services/manager/bookings/queries'
-import type { BookingListItem } from '@/services/manager/bookings/types'
+import type { BookingChange, BookingListItem } from '@/services/manager/bookings/types'
 
 export function useBookings(restaurantId: string, initialDate: string, initialBookings: BookingListItem[]) {
   const [date, setDate] = useState(initialDate)
@@ -22,9 +22,9 @@ export function useBookings(restaurantId: string, initialDate: string, initialBo
     await fetchBookings(newDate)
   }
 
-  function handleBookingUpdate(updated: BookingListItem) {
-    setBookings(prev => prev.map(b => b.id === updated.id ? updated : b))
+  function handleBookingChange(change: BookingChange) {
+    setBookings(prev => prev.map(b => b.id === change.id ? { ...b, ...change } : b))
   }
 
-  return { date, bookings, loading, handleDateChange, handleBookingUpdate }
+  return { date, bookings, loading, handleDateChange, handleBookingChange }
 }

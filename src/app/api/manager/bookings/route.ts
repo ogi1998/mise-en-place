@@ -1,49 +1,43 @@
-import { getApiManager } from '@/lib/manager-api'
-import { bookingCreateSchema } from '@/schemas/manager/bookings'
 import { NextRequest, NextResponse } from 'next/server'
+import { bookingTimes, DAY_FULL } from '@/lib/bookings'
+import { getApiManager } from '@/lib/manager-api'
+import { createAdminSupabaseClient } from '@/lib/supabase-admin'
+import { bookingCreateSchema } from '@/schemas/manager/bookings'
+import { dayFullResponse } from '@/services/manager/bookings/day-full'
+import { timeToMinutes } from '@/services/manager/timetable/utils'
 
+const refuse = (error: string, status: number) => NextResponse.json({ error }, { status })
+
+/** A booking added by staff. It starts Confirmed; the database gives it its number. */
 export async function POST(request: NextRequest) {
   const manager = await getApiManager('bookings')
   if (manager.response) return manager.response
   const { supabase, restaurantId } = manager
 
   const parsed = bookingCreateSchema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'Invalid booking data' }, { status: 400 })
-  }
-  const { date, start_time, end_time, party_size, table_id, area_id, guest_id, notes } = parsed.data
+  if (!parsed.success) return refuse('Some of the details are not valid.', 400)
+  const { date, start, minutes, area_id, ...booking } = parsed.data
 
-  const { data: booking, error } = await supabase
+  const times = bookingTimes(date, timeToMinutes(start), minutes)
+  if (!times) return refuse('Bookings last at least 30 minutes and end by 23:59. Please choose an earlier start.', 400)
+
+  // The server's key below can write anything, so both must be this restaurant's. The manager reads only their own guests.
+  const [area, guest] = await Promise.all([
+    supabase.from('service_areas').select('id').eq('id', area_id).eq('restaurant_id', restaurantId).maybeSingle(),
+    booking.guest_id ? supabase.from('guests').select('id').eq('id', booking.guest_id).maybeSingle() : null,
+  ])
+  if (!area.data) return refuse('This area no longer exists.', 400)
+  if (guest && !guest.data) return refuse('This guest no longer exists.', 400)
+
+  const { data, error } = await createAdminSupabaseClient()
     .from('bookings')
-    // booking_number comes from the database, the same counter online bookings use (R-… references: #62).
-    .insert({
-      restaurant_id: restaurantId,
-      service_area_id: area_id,
-      guest_id,
-      status: 'confirmed',
-      source: 'manual',
-      party_size,
-      booking_date: date,
-      start_time,
-      end_time,
-      notes: notes || null,
-      is_delayed: false,
-    })
-    .select('id')
+    .insert({ ...booking, ...times, restaurant_id: restaurantId, service_area_id: area_id, booking_date: date, status: 'confirmed', source: 'manual' })
+    .select('id, booking_number')
     .single()
-
+  if (error?.message.includes(DAY_FULL)) return dayFullResponse(supabase, restaurantId, date, booking.party_size)
   if (error) {
-    console.error('[manager/bookings POST] insert failed:', error)
-    return NextResponse.json({ error: 'Failed to create booking' }, { status: 500 })
+    console.error('[manager/bookings POST]', error)
+    return refuse('Not saved. Please try again.', 500)
   }
-
-  if (table_id) {
-    await supabase.from('booking_tables').insert({
-      booking_id: booking.id,
-      table_id,
-      restaurant_id: restaurantId,
-    })
-  }
-
-  return NextResponse.json({ id: booking.id })
+  return NextResponse.json(data, { status: 201 })
 }

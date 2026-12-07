@@ -1,8 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { LATEST_START, STANDARD_MINUTES } from '@/lib/bookings'
 import { addDays, dayOfWeek, today } from '@/lib/dates'
 import type { Database } from '@/types/supabase'
-import { getBookingRules, getExistingBookings, getSpecialDay, getTablesForArea, getWeeklySchedule } from './queries'
-import { closesTables, eventMinutes, generateRawSlots, getBookingWindows, isTableFree, timeToMinutes } from './utils'
+import { getDayGuests } from '@/services/bookings/guest-limit'
+import { getBookingRules, getSpecialDay, getWeeklySchedule } from './queries'
+import { closesTables, eventMinutes, generateRawSlots, timeToMinutes } from './utils'
 
 type Params = {
   restaurantId: string
@@ -81,21 +83,9 @@ export async function getAvailableSlots(
 
   if (rawSlots.length === 0) return { slots: [] }
 
-  // 5. Check table availability
-  const tables = await getTablesForArea(supabase, serviceAreaId, partySize)
-  if (tables.length === 0) return { slots: [] }
-
-  const existingBookings = await getExistingBookings(supabase, serviceAreaId, date)
-
-  // Build a map of tableId → booking windows
-  const bookingsByTable: Record<string, { startMin: number; endMin: number }[]> = {}
-  for (const booking of existingBookings) {
-    const windows = getBookingWindows([booking], rules.buffer_time)
-    for (const bt of booking.booking_tables) {
-      if (!bookingsByTable[bt.table_id]) bookingsByTable[bt.table_id] = []
-      bookingsByTable[bt.table_id].push(...windows)
-    }
-  }
+  // 5. The whole party must fit under the guest limit. The database checks it again when the booking is saved.
+  const day = await getDayGuests(supabase, restaurantId, date)
+  if (!day || day.guests + partySize > day.limit) return { slots: [] }
 
   // 6. Restaurant events close table booking. Other kinds don't affect tables (#51); #59 shows the event instead.
   const { data: eventRows, error: eventsError } = await supabase
@@ -116,9 +106,8 @@ export async function getAvailableSlots(
 
   const availableSlots = rawSlots.filter(slot => {
     const slotStartMin = timeToMinutes(slot)
-    const slotEndMin = slotStartMin + rules.booking_duration
-    return tables.some(table => isTableFree(table.id, slotStartMin, slotEndMin, bookingsByTable))
-      && !events.some(event => closesTables(event, slotStartMin, slotEndMin))
+    const slotEndMin = slotStartMin + STANDARD_MINUTES
+    return slotStartMin <= LATEST_START && !events.some(event => closesTables(event, slotStartMin, slotEndMin))
   })
 
   return { slots: availableSlots }

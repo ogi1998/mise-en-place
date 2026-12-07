@@ -3,8 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { TimetableTable } from '@/services/manager/timetable/types';
-import { timeToMinutes } from '@/services/manager/timetable/utils';
-import { instantAtMinutes } from '@/lib/dates';
+import type { BookingChanges } from '@/hooks/manager/bookings/useBookingChanges';
+import { AREA_WISHES, AREA_WISH_LABELS, MAX_MINUTES, MIN_MINUTES, STANDARD_MINUTES, TABLE_NOTE_MAX, type AreaWish } from '@/lib/bookings';
 
 type GuestResult = {
 	id: string;
@@ -14,40 +14,39 @@ type GuestResult = {
 };
 
 type Props = {
-	restaurantId: string;
 	table: TimetableTable;
 	areaId: string;
 	date: string;
 	startTime: string;
 	onClose: () => void;
+	add: BookingChanges['add'];
 	onCreated: () => void;
 };
 
-const DURATION_OPTIONS = [
-	{ value: 30, label: '30 min' },
-	{ value: 60, label: '1 hr' },
-	{ value: 90, label: '1 hr 30 min' },
-	{ value: 120, label: '2 hr' },
-	{ value: 180, label: '3 hr' },
-];
+const DURATIONS = Array.from({ length: MAX_MINUTES / 30 }, (_, i) => (i + 1) * 30).filter((minutes) => minutes >= MIN_MINUTES);
+const durationLabel = (minutes: number) => [minutes >= 60 && `${Math.floor(minutes / 60)} h`, minutes % 60 && `${minutes % 60} min`].filter(Boolean).join(' ');
+
+const CONTROL = 'w-full rounded-lg border border-[#e8e4dc] bg-[#faf9f6] px-3 py-2 text-[13px] text-[#1a1a18] focus:outline-none focus:border-[#1a1a18]';
 
 export default function NewBookingModal({
-	restaurantId,
 	table,
 	areaId,
 	date,
 	startTime: initialStartTime,
 	onClose,
+	add,
 	onCreated,
 }: Props) {
 	const [startTime, setStartTime] = useState(initialStartTime);
-	const [duration, setDuration] = useState(90);
+	const [duration, setDuration] = useState(STANDARD_MINUTES);
 	const [partySize, setPartySize] = useState(table.min_seats);
 	const [isWalkIn, setIsWalkIn] = useState(true);
 	const [guestSearch, setGuestSearch] = useState('');
 	const [selectedGuest, setSelectedGuest] = useState<GuestResult | null>(null);
 	const [guestResults, setGuestResults] = useState<GuestResult[]>([]);
 	const [notes, setNotes] = useState('');
+	const [tableNote, setTableNote] = useState(table.name.slice(0, TABLE_NOTE_MAX));
+	const [areaWish, setAreaWish] = useState<AreaWish | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const searchRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -72,39 +71,22 @@ export default function NewBookingModal({
 		setSaving(true);
 		setError(null);
 
-		const startMinutes = timeToMinutes(startTime);
-		const startIso = instantAtMinutes(date, startMinutes).toISOString();
-		const endIso = instantAtMinutes(date, startMinutes + duration).toISOString();
-
-		try {
-			const res = await fetch('/api/manager/bookings', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					date,
-					start_time: startIso,
-					end_time: endIso,
-					party_size: partySize,
-					table_id: table.id,
-					area_id: areaId,
-					guest_id: selectedGuest?.id ?? null,
-					notes: notes || null,
-				}),
-			});
-
-			if (!res.ok) {
-				const body = await res.json();
-				setError(body.error ?? 'Failed to create booking');
-				return;
-			}
-
-			onCreated();
-			onClose();
-		} catch {
-			setError('Failed to create booking');
-		} finally {
-			setSaving(false);
-		}
+		const result = await add({
+			date,
+			start: startTime,
+			minutes: duration,
+			party_size: partySize,
+			table_note: tableNote || null,
+			area_wish: areaWish,
+			area_id: areaId,
+			guest_id: selectedGuest?.id ?? null,
+			notes: notes || null,
+		});
+		setSaving(false);
+		if (!result) return;
+		if (result.error !== undefined) return setError(result.error);
+		onCreated();
+		onClose();
 	}
 
 	return (
@@ -132,6 +114,7 @@ export default function NewBookingModal({
 							<label className='block text-[11px] font-medium text-[#7a7060] mb-1'>Start time</label>
 							<input
 								type='time'
+								required
 								value={startTime}
 								onChange={(e) => setStartTime(e.target.value)}
 								className='w-full rounded-lg border border-[#e8e4dc] bg-[#faf9f6] px-3 py-2 text-[13px] text-[#1a1a18] focus:outline-none focus:border-[#1a1a18]'
@@ -143,8 +126,8 @@ export default function NewBookingModal({
 								value={duration}
 								onChange={(e) => setDuration(Number(e.target.value))}
 								className='w-full rounded-lg border border-[#e8e4dc] bg-[#faf9f6] px-3 py-2 text-[13px] text-[#1a1a18] focus:outline-none focus:border-[#1a1a18]'>
-								{DURATION_OPTIONS.map((opt) => (
-									<option key={opt.value} value={opt.value}>{opt.label}</option>
+								{DURATIONS.map((minutes) => (
+									<option key={minutes} value={minutes}>{durationLabel(minutes)}</option>
 								))}
 							</select>
 						</div>
@@ -155,11 +138,26 @@ export default function NewBookingModal({
 						<input
 							type='number'
 							min={1}
-							max={table.max_seats}
+							max={500}
+							required
 							value={partySize}
 							onChange={(e) => setPartySize(Number(e.target.value))}
 							className='w-full rounded-lg border border-[#e8e4dc] bg-[#faf9f6] px-3 py-2 text-[13px] text-[#1a1a18] focus:outline-none focus:border-[#1a1a18]'
 						/>
+					</div>
+
+					<div className='grid grid-cols-2 gap-3'>
+						<label>
+							<span className='block text-[11px] font-medium text-[#7a7060] mb-1'>Table</span>
+							<input value={tableNote} onChange={(e) => setTableNote(e.target.value)} maxLength={TABLE_NOTE_MAX} placeholder='Optional' className={CONTROL} />
+						</label>
+						<label>
+							<span className='block text-[11px] font-medium text-[#7a7060] mb-1'>Area wish</span>
+							<select value={areaWish ?? ''} onChange={(e) => setAreaWish((e.target.value || null) as AreaWish | null)} className={CONTROL}>
+								<option value=''>No preference</option>
+								{AREA_WISHES.map((wish) => <option key={wish} value={wish}>{AREA_WISH_LABELS[wish]}</option>)}
+							</select>
+						</label>
 					</div>
 
 					<div>
@@ -240,6 +238,7 @@ export default function NewBookingModal({
 							value={notes}
 							onChange={(e) => setNotes(e.target.value)}
 							rows={2}
+							maxLength={1000}
 							placeholder='Optional notes...'
 							className='w-full rounded-lg border border-[#e8e4dc] bg-[#faf9f6] px-3 py-2 text-[13px] text-[#1a1a18] placeholder-[#a09880] focus:outline-none focus:border-[#1a1a18] resize-none'
 						/>

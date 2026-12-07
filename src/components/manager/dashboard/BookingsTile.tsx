@@ -2,22 +2,14 @@
 
 import { CalendarClock, CalendarDays } from 'lucide-react'
 import { useDisplay } from '@/components/manager/layout/Preferences'
+import { STATUS } from '@/components/manager/ui/status'
 import { Tile, TileRow } from '@/components/manager/ui/Tile'
-import { Chip, type ChipTone } from '@/components/ui/Chip'
+import { Chip } from '@/components/ui/Chip'
 import { dateOf } from '@/lib/dates'
 import { openPath } from '@/lib/open-link'
 import { plural } from '@/lib/plural'
 import type { BookingWithJoins } from '@/services/manager/dashboard/types'
 import { bookingGuestName } from '@/services/manager/bookings/guest-name'
-import { formatBookingNumber } from '@/services/manager/dashboard/utils'
-
-// Cancelled bookings and no-shows are not listed on Home.
-const STATUS: Record<string, { label: string; tone: ChipTone }> = {
-  pending: { label: 'Pending', tone: 'wait' },
-  confirmed: { label: 'Confirmed', tone: 'ok' },
-  seated: { label: 'Seated', tone: 'seat' },
-  completed: { label: 'Completed', tone: 'neutral' },
-}
 
 const TILES = {
   today: { title: 'Today’s bookings', icon: CalendarClock, link: { href: '/timetable', label: 'Timetable' }, empty: 'No bookings today.' },
@@ -47,7 +39,7 @@ export default function BookingsTile({ which, bookings, openedAt }: Props) {
                 which === 'today' ? `until ${display.time(booking.end_time)}` : start,
                 plural(booking.party_size, 'guest'),
                 booking.service_areas?.name,
-                formatBookingNumber(booking.booking_number),
+                booking.booking_number,
               ].filter(Boolean).join(' · ')}
               chip={status && <Chip tone={status.tone}>{status.label}</Chip>}
             />

@@ -1,3 +1,4 @@
+import { isAtTable } from '@/lib/bookings';
 import type { FloorPlanTable, FloorPlanBooking, TableStatus, TableWithStatus } from './types';
 
 const UPCOMING_WINDOW_MINUTES = 30;
@@ -5,7 +6,7 @@ const UPCOMING_WINDOW_MINUTES = 30;
 export function getTableStatus(table: FloorPlanTable, bookings: FloorPlanBooking[]): TableWithStatus {
 	const now = new Date();
 
-	const tableBookings = bookings.filter((b) => b.table_ids.includes(table.id));
+	const tableBookings = bookings.filter((b) => isAtTable(b, table));
 
 	const activeBooking = tableBookings.find((b) => {
 		const start = new Date(b.start_time);
@@ -21,7 +22,7 @@ export function getTableStatus(table: FloorPlanTable, bookings: FloorPlanBooking
 	const upcomingBooking = tableBookings.find((b) => {
 		const start = new Date(b.start_time);
 		const minutesUntilStart = (start.getTime() - now.getTime()) / 60_000;
-		return minutesUntilStart > 0 && minutesUntilStart <= UPCOMING_WINDOW_MINUTES;
+		return ['requested', 'confirmed'].includes(b.status) && minutesUntilStart > 0 && minutesUntilStart <= UPCOMING_WINDOW_MINUTES;
 	});
 
 	if (upcomingBooking) {

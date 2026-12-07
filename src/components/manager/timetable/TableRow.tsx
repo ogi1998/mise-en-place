@@ -1,5 +1,5 @@
 import type { TimetableTable, TimetableBooking, DaySchedule } from '@/services/manager/timetable/types';
-import { bookingToStyle, ROW_HEIGHT, timeToMinutes } from '@/services/manager/timetable/utils';
+import { bookingToStyle, ROW_HEIGHT, stackBookings, timeToMinutes } from '@/services/manager/timetable/utils';
 import BookingBlock from '@/components/manager/timetable/BookingBlock';
 
 type TableRowProps = {
@@ -36,9 +36,11 @@ export default function TableRow({
 		onNewBooking(table, areaId, `${h}:${m}`)
 	}
 
+	const { lines, count } = stackBookings(bookings);
+
 	return (
 		<div
-			style={{ height: ROW_HEIGHT, width: totalWidth }}
+			style={{ height: count * ROW_HEIGHT, width: totalWidth }}
 			className='relative border-b border-black/4 last:border-0'
 			onDoubleClick={handleDoubleClick}>
 			{/* Background grid lines every 30min */}
@@ -55,6 +57,7 @@ export default function TableRow({
 					<BookingBlock
 						key={booking.id}
 						booking={booking}
+						line={lines.get(booking.id) ?? 0}
 						left={left}
 						width={width}
 						colWidth={colWidth}

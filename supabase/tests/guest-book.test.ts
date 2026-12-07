@@ -18,7 +18,7 @@ const found = async (query: string, user = MANAGER_A) =>
 beforeAll(async () => {
   database = await migratedDatabase()
   const booking = (restaurant: string, guest: number, days: number, status: string) =>
-    `('${restaurant}', '${restaurant}', '${id(guest)}', '${status}', 'online', 2, (now() AT TIME ZONE 'Europe/Ljubljana')::date + ${days}, now() + interval '${days} days', now() + interval '${days} days 2 hours')`
+    `('${restaurant}', '${restaurant}', '${id(guest)}', '${status}', 'online', 2, (now() AT TIME ZONE 'Europe/Ljubljana')::date + ${days}, ((now() AT TIME ZONE 'Europe/Ljubljana')::date + (${days}) + time '12:00') AT TIME ZONE 'Europe/Ljubljana', ((now() AT TIME ZONE 'Europe/Ljubljana')::date + (${days}) + time '14:00') AT TIME ZONE 'Europe/Ljubljana')`
   await database.db.exec(`
     INSERT INTO auth.users (id, email) VALUES ('${MANAGER_A}', 'a@x.si'), ('${MANAGER_B}', 'b@x.si'), ('${SIGNED_IN_GUEST}', 'ana@x.si');
     INSERT INTO public.restaurants (id, name, slug) VALUES ('${A}', 'A', 'a'), ('${B}', 'B', 'b');
@@ -32,8 +32,8 @@ beforeAll(async () => {
       ('${id(24)}', 'Dora', 'Zvečer', NULL, '031 777 888', NULL);
     INSERT INTO public.bookings (restaurant_id, service_area_id, guest_id, status, source, party_size, booking_date, start_time, end_time) VALUES
       ${[
-        booking(A, 21, -30, 'seated'), booking(A, 21, -20, 'completed'), booking(A, 21, -10, 'confirmed'), booking(A, 21, -9, 'no_show'), booking(A, 21, -8, 'cancelled'), booking(A, 21, -7, 'pending'),
-        booking(A, 21, 3, 'cancelled'), booking(A, 21, 5, 'pending'), booking(A, 21, 9, 'confirmed'), booking(B, 21, -2, 'seated'), booking(B, 22, 1, 'confirmed'), booking(A, 23, 0, 'seated'), booking(A, 24, 0, 'confirmed'),
+        booking(A, 21, -30, 'seated'), booking(A, 21, -20, 'seated'), booking(A, 21, -10, 'confirmed'), booking(A, 21, -9, 'no_show'), booking(A, 21, -8, 'cancelled'), booking(A, 21, -7, 'requested'),
+        booking(A, 21, 3, 'cancelled'), booking(A, 21, 5, 'requested'), booking(A, 21, 9, 'confirmed'), booking(B, 21, -2, 'seated'), booking(B, 22, 1, 'confirmed'), booking(A, 23, 0, 'seated'), booking(A, 24, 0, 'confirmed'),
       ].join(',')};
     INSERT INTO public.vouchers (restaurant_id, type, buyer_name, buyer_email, code, status) VALUES
       ('${A}', 'value', 'Vida Bon', 'Vida@X.si', '1', 'pending'), ('${A}', 'value', 'Vida Bon', 'vida@x.si', '2', 'pending');

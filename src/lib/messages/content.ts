@@ -20,7 +20,7 @@ import type { EmailContent, Row } from './layout'
  */
 
 export type BookingMessageData = {
-  number: string | number
+  number: string
   /** 'YYYY-MM-DD' */
   date: string
   startTime: string
@@ -62,7 +62,7 @@ export function bookingReceived(booking: BookingMessageData, restaurantName: str
       [t.date, formatDate(booking.date, LOCALES[booking.language], LONG_DATE)],
       [t.time, formatTime(booking.startTime)],
       [t.guests, booking.partySize],
-      [t.reference, `#${booking.number}`],
+      [t.reference, booking.number],
     ),
     note: t.booking_not_confirmed,
   }
@@ -154,7 +154,7 @@ export function ownerNewBooking(booking: BookingMessageData, guestInformed: bool
       ['Jezik gosta', LANGUAGE_NAMES[booking.language]],
       ['Alergije in prehrana', booking.allergens.map((a) => sl.allergen_labels[a] ?? sl.dietary_labels[a] ?? a).join(', ')],
       ['Želje', booking.notes],
-      ['Referenca', `#${booking.number}`],
+      ['Referenca', booking.number],
     ),
     note: guestInformed ? undefined : NOT_INFORMED,
     link: appLink(`/timetable?date=${booking.date}`, 'Odpri v aplikaciji'),

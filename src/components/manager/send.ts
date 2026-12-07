@@ -1,5 +1,5 @@
-/** A change through one of our manager routes. `error` is ready to show. A Blob is sent as the file itself. */
-export async function sendChange<T extends object>(url: string, method: string, body?: object): Promise<(T & { error?: undefined }) | { error: string }> {
+/** A change through one of our manager routes. `error` is ready to show, `code` tells special ones apart. A Blob is sent as the file itself. */
+export async function sendChange<T extends object>(url: string, method: string, body?: object): Promise<(T & { error?: undefined }) | { error: string; code?: string }> {
   const isFile = body instanceof Blob
   const response = await fetch(url, {
     method,
@@ -9,5 +9,5 @@ export async function sendChange<T extends object>(url: string, method: string, 
   if (response?.redirected) return { error: 'Not saved: you are signed out. Sign in again in another tab, then try again here.' }
   const answer = await response?.json().catch(() => null)
   if (response?.ok && answer) return answer
-  return { error: answer?.error ?? 'Not saved. Check your connection and try again.' }
+  return { error: answer?.error ?? 'Not saved. Check your connection and try again.', code: answer?.code }
 }

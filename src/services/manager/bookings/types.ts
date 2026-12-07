@@ -1,12 +1,15 @@
-import type { BookingStatus, BookingSource } from '@/types/database'
+import type { AreaWish } from '@/lib/bookings'
+import type { BookingSource, BookingStatus } from '@/types/database'
 
-export type BookingListItem = {
+/** What the booking window needs, on every screen that opens it. */
+export type StaffBooking = {
   id: string
-  booking_number: number
+  /** R-2026-0007 */
+  booking_number: string
   status: BookingStatus
-  source: BookingSource
+  /** Where Undo goes back to. */
+  previous_status: BookingStatus | null
   party_size: number
-  booking_date: string
   start_time: string
   end_time: string
   notes: string | null
@@ -14,14 +17,34 @@ export type BookingListItem = {
   is_delayed: boolean
   spend_amount: number | null
   allergens: string[] | null
+  /** Free text, not tied to a table; see isAtTable(). */
+  table_note: string | null
+  /** null = no preference */
+  area_wish: AreaWish | null
+  /** Staff added it although the day was full. */
+  over_limit: boolean
   /** The guest was erased (#61). */
   erased_at: string | null
-  table_ids: string[]
-  service_area: { id: string; name: string } | null
   guests: {
     first_name: string
     last_name: string
     email: string | null
     phone: string | null
   } | null
+}
+
+export const STAFF_BOOKING_COLUMNS =
+  'id, booking_number, status, previous_status, party_size, start_time, end_time, notes, internal_notes, is_delayed, spend_amount, allergens, table_note, area_wish, over_limit, erased_at, guests(first_name, last_name, email, phone)'
+
+/** What the routes that change a booking answer with. */
+export const BOOKING_CHANGE_COLUMNS = 'id, status, previous_status, start_time, notes, internal_notes, is_delayed, spend_amount, table_note, area_wish, over_limit'
+export type BookingChange = Pick<
+  StaffBooking,
+  'id' | 'status' | 'previous_status' | 'start_time' | 'notes' | 'internal_notes' | 'is_delayed' | 'spend_amount' | 'table_note' | 'area_wish' | 'over_limit'
+>
+
+export type BookingListItem = StaffBooking & {
+  source: BookingSource
+  booking_date: string
+  service_areas: { id: string; name: string } | null
 }

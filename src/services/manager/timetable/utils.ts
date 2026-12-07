@@ -1,4 +1,5 @@
-import type { DaySchedule } from './types'
+import type { DaySchedule, TimetableBooking, TimetableTable } from './types'
+import { holdsPlace, isAtTable } from '@/lib/bookings'
 import { minutesOfDay } from '@/lib/dates'
 
 export const COL_WIDTH = 20   // px per 15min slot (default, kept for backward compat)
@@ -72,4 +73,35 @@ export function nowLineLeft(schedule: DaySchedule, colWidth = 20): number | null
 
   if (nowMinutes < start || nowMinutes > end) return null
   return ((nowMinutes - start) / 15) * colWidth
+}
+
+type Area = { area: { id: string }; tables: TimetableTable[] }
+
+/**
+ * Where each booking is shown: under the id of the table its note names, otherwise under the id of its area ("Unassigned").
+ * A booking of an area that is no longer used goes to the first one, so it never disappears.
+ * Two areas can have a table with the same name; then the one in the booking's own area wins.
+ */
+export function bookingRows(bookings: TimetableBooking[], areas: Area[], usedAreaIds: string[]): Map<string, TimetableBooking[]> {
+  const rows = new Map<string, TimetableBooking[]>()
+  for (const booking of bookings.filter((b) => holdsPlace(b.status))) {
+    const ownFirst = [...areas].sort((a, b) => Number(b.area.id === booking.service_area_id) - Number(a.area.id === booking.service_area_id))
+    const row = ownFirst.flatMap(({ tables }) => tables).find((table) => isAtTable(booking, table))?.id
+      ?? (usedAreaIds.includes(booking.service_area_id) ? booking.service_area_id : areas[0]?.area.id ?? '')
+    rows.set(row, [...(rows.get(row) ?? []), booking])
+  }
+  return rows
+}
+
+/** Bookings of one row that overlap go below each other: the line of each booking, and how many lines the row needs. */
+export function stackBookings(bookings: TimetableBooking[]): { lines: Map<string, number>; count: number } {
+  const ends: number[] = []
+  const lines = new Map<string, number>()
+  for (const booking of [...bookings].sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time))) {
+    const free = ends.findIndex((end) => end <= Date.parse(booking.start_time))
+    const line = free === -1 ? ends.length : free
+    ends[line] = Date.parse(booking.end_time)
+    lines.set(booking.id, line)
+  }
+  return { lines, count: Math.max(1, ends.length) }
 }

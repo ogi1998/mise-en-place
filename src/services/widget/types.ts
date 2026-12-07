@@ -22,20 +22,6 @@ export type WidgetServiceArea = {
   name: string
 }
 
-export type BookingPayload = {
-  restaurant_id: string
-  service_area_id: string
-  guest_id: string | null
-  party_size: number
-  booking_date: string
-  start_time: string
-  end_time: string
-  notes: string | null
-  allergens: string[]
-  status: 'pending'
-  source: 'online'
-}
-
 export type GuestPayload = {
   first_name: string
   last_name: string

@@ -1,3 +1,4 @@
+import { holdsPlace } from '@/lib/bookings'
 import { openPath } from '@/lib/open-link'
 
 export type SearchKind = 'guest' | 'booking' | 'event' | 'signup' | 'voucher'
@@ -33,9 +34,8 @@ export const KIND_PAGES: Record<SearchKind, string> = {
   voucher: '/vouchers',
 }
 
-/** Where a result opens. The timetable doesn't show cancelled bookings and no-shows, the bookings list does. */
+/** Where a result opens. The timetable shows only bookings that hold a place, the bookings list all. */
 export function resultPath(result: Pick<SearchResult, 'kind' | 'id' | 'status' | 'on_date'>, at: number): string {
   if (result.kind !== 'booking') return openPath(KIND_PAGES[result.kind], result.id, at)
-  const hidden = result.status === 'cancelled' || result.status === 'no_show'
-  return openPath(hidden ? '/bookings' : KIND_PAGES.booking, result.id, at, result.on_date)
+  return openPath(holdsPlace(result.status ?? '') ? KIND_PAGES.booking : '/bookings', result.id, at, result.on_date)
 }

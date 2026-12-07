@@ -1,6 +1,8 @@
 'use client';
 
 import { bookingGuestName } from '@/services/manager/bookings/guest-name';
+import { STATUS_LABELS } from '@/services/manager/bookings/utils';
+import { AREA_WISH_LABELS } from '@/lib/bookings';
 import { useState } from 'react';
 import type { TimetableBooking } from '@/services/manager/timetable/types';
 import { bufferTailWidth } from '@/services/manager/timetable/utils';
@@ -9,6 +11,8 @@ import { ROW_HEIGHT } from '@/services/manager/timetable/utils';
 
 type BookingBlockProps = {
 	booking: TimetableBooking;
+	/** Line in the row, when bookings overlap */
+	line: number;
 	left: number;
 	width: number;
 	colWidth: number;
@@ -20,18 +24,16 @@ function blockColors(status: string) {
 	switch (status) {
 		case 'confirmed':
 			return { bg: '#d4e8d0', border: '#5a9e6f', text: '#1a4028' };
-		case 'pending':
+		case 'requested':
 			return { bg: '#fdf0d5', border: '#c9a96e', text: '#5c3d0a' };
 		case 'seated':
 			return { bg: '#d0e4f7', border: '#5a8fbf', text: '#0a2a4a' };
-		case 'completed':
-			return { bg: '#e8e8e8', border: '#999', text: '#444' };
 		default:
 			return { bg: '#f0ece4', border: '#ccc', text: '#666' };
 	}
 }
 
-export default function BookingBlock({ booking, left, width, colWidth, onClick, onContextMenu }: BookingBlockProps) {
+export default function BookingBlock({ booking, line, left, width, colWidth, onClick, onContextMenu }: BookingBlockProps) {
 	const display = useDisplay();
 	const [showTooltip, setShowTooltip] = useState(false);
 	const colors = blockColors(booking.status);
@@ -42,8 +44,8 @@ export default function BookingBlock({ booking, left, width, colWidth, onClick, 
 
 	return (
 		<div
-			className='absolute top-1 flex cursor-pointer select-none'
-			style={{ left, width, height: ROW_HEIGHT - 8 }}
+			className='absolute flex cursor-pointer select-none'
+			style={{ top: line * ROW_HEIGHT + 4, left, width, height: ROW_HEIGHT - 8 }}
 			onClick={onClick}
 			onContextMenu={onContextMenu}
 			onDoubleClick={(e) => e.stopPropagation()}
@@ -80,7 +82,7 @@ export default function BookingBlock({ booking, left, width, colWidth, onClick, 
 					{guestName}
 				</p>
 				<p className='truncate text-[10px] leading-tight opacity-60' style={{ color: colors.text }}>
-					{booking.party_size}p · {display.time(booking.start_time)}
+					{[`${booking.party_size}p`, display.time(booking.start_time), booking.table_note].filter(Boolean).join(' · ')}
 				</p>
 			</div>
 
@@ -111,7 +113,9 @@ export default function BookingBlock({ booking, left, width, colWidth, onClick, 
 					<p className='mt-0.5 text-[11px] text-black/50'>
 						{display.time(booking.start_time)} – {display.time(booking.end_time)}
 					</p>
-					<p className='text-[11px] text-black/50'>{booking.party_size} guests</p>
+					<p className='text-[11px] text-black/50'>{booking.party_size} guests · {STATUS_LABELS[booking.status]}</p>
+					{booking.table_note && <p className='text-[11px] text-black/50'>Table: {booking.table_note}</p>}
+					{booking.area_wish && <p className='text-[11px] text-black/50'>Wish: {AREA_WISH_LABELS[booking.area_wish]}</p>}
 					{booking.is_delayed && <p className='mt-1 text-[11px] font-medium text-red-500'>Delayed</p>}
 					{booking.notes && <p className='mt-1 text-[11px] text-black/40 italic'>{booking.notes}</p>}
 				</div>

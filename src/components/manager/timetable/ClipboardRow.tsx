@@ -1,5 +1,5 @@
 import type { TimetableBooking, DaySchedule } from '@/services/manager/timetable/types';
-import { bookingToStyle, ROW_HEIGHT } from '@/services/manager/timetable/utils';
+import { bookingToStyle, ROW_HEIGHT, stackBookings } from '@/services/manager/timetable/utils';
 import BookingBlock from './BookingBlock';
 
 type ClipboardRowProps = {
@@ -19,9 +19,11 @@ export default function ClipboardRow({
 	onBookingClick,
 	onBookingContextMenu,
 }: ClipboardRowProps) {
+	const { lines, count } = stackBookings(bookings);
+
 	return (
 		<div
-			style={{ width: totalWidth, height: ROW_HEIGHT }}
+			style={{ width: totalWidth, height: count * ROW_HEIGHT }}
 			className='relative border-t border-dashed border-black/10'>
 			<div className='absolute inset-0 bg-black/1' />
 
@@ -31,6 +33,7 @@ export default function ClipboardRow({
 					<BookingBlock
 						key={booking.id}
 						booking={booking}
+						line={lines.get(booking.id) ?? 0}
 						left={left}
 						width={width}
 						colWidth={colWidth}

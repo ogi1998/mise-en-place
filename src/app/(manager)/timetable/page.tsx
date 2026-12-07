@@ -6,6 +6,7 @@ import {
   getTimetableTables
 } from '@/services/manager/timetable/queries';
 import { getEventsForDate } from '@/services/manager/events/queries';
+import { getGuestLimit } from '@/services/bookings/guest-limit';
 import TimetableShell from '@/components/manager/timetable/TimetableShell';
 import { FALLBACK_SCHEDULE } from '@/services/manager/timetable/types';
 import { today } from '@/lib/dates';
@@ -17,9 +18,10 @@ export default async function TimetablePage({ searchParams }: { searchParams: Op
   const initialDate = date ?? today();
 
   const areas = await getTimetableAreas(supabase, restaurantId);
-  const [bookings, initialEvents] = await Promise.all([
+  const [bookings, initialEvents, initialLimit] = await Promise.all([
     areas.length ? getTimetableBookings(supabase, restaurantId, initialDate) : Promise.resolve([]),
     getEventsForDate(supabase, restaurantId, initialDate),
+    getGuestLimit(supabase, restaurantId, initialDate),
   ]);
 
   const initialAreaData = await Promise.all(
@@ -46,6 +48,7 @@ export default async function TimetablePage({ searchParams }: { searchParams: Op
       initialAreaData={initialAreaData}
       initialBookings={bookings}
       initialEvents={initialEvents}
+      initialLimit={initialLimit}
     />
   );
 }

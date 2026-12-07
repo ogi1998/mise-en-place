@@ -10,12 +10,18 @@ let database: Awaited<ReturnType<typeof migratedDatabase>>
 const search = (query: string, user: string | null = MANAGER_A) =>
   database.as<Row>('authenticated', user, 'SELECT * FROM public.search_restaurant($1)', [query])
 const titles = async (query: string, kind: string, user?: string) => (await search(query, user)).filter((row) => row.kind === kind).map((row) => row.title)
-const numbers = async (query: string) => (await search(query)).filter((row) => row.kind === 'booking').map((row) => row.number)
+/** Found bookings by their running number: R-2026-0003 → 3. */
+const numbers = async (query: string, user?: string) => (await search(query, user)).filter((row) => row.kind === 'booking').map((row) => Number(row.number?.split('-')[2]))
+const YEAR = new Intl.DateTimeFormat('en', { timeZone: 'Europe/Ljubljana', year: 'numeric' }).format()
+
+const day = (days: number) => `((now() AT TIME ZONE 'Europe/Ljubljana')::date + (${days}))`
+const at = (days: number, time: string) => `(${day(days)} + time '${time}') AT TIME ZONE 'Europe/Ljubljana'`
 
 beforeAll(async () => {
   database = await migratedDatabase()
-  const booking = (n: number, restaurant: string, guest: number | null, days: number, status = 'confirmed') =>
-    `('${restaurant}', '${restaurant}', ${guest ? `'${id(guest)}'` : 'NULL'}, ${n}, '${status}', 'online', 2, current_date + ${days}, now() + interval '${days} days', now() + interval '${days} days 2 hours')`
+  // They get their numbers in this order, per restaurant.
+  const booking = (restaurant: string, guest: number | null, days: number, status = 'confirmed') =>
+    `('${restaurant}', '${restaurant}', ${guest ? `'${id(guest)}'` : 'NULL'}, '${status}', 'online', 2, ${[`${day(days)}`, at(days, '12:00'), at(days, '14:00')].join(', ')})`
   await database.db.exec(`
     INSERT INTO auth.users (id, email) VALUES ('${MANAGER_A}', 'a@x.si'), ('${MANAGER_B}', 'b@x.si'), ('${SIGNED_IN_GUEST}', 'ana@example.com');
     INSERT INTO public.restaurants (id, name, slug) VALUES ('${A}', 'A', 'a'), ('${B}', 'B', 'b');
@@ -28,8 +34,8 @@ beforeAll(async () => {
       ('${id(23)}', 'Đorđe', 'Strauß', 'dj@example.com', '+43 664 1234567', NULL, NULL),
       ('${id(24)}', 'Berta', 'Drugje', 'berta@example.com', '+386 70 999 888', NULL, NULL),
       ('${id(25)}', 'Nihče', 'Nikoli', 'nobody@example.com', NULL, NULL, NULL);
-    INSERT INTO public.bookings (restaurant_id, service_area_id, guest_id, booking_number, status, source, party_size, booking_date, start_time, end_time) VALUES
-      ${[booking(35, A, 21, 3), booking(135, A, 22, -10), booking(36, A, 22, 1, 'cancelled'), booking(37, A, 22, 20), booking(38, A, 22, -45), booking(39, A, 23, 5), booking(40, A, null, 2), booking(41, B, 24, 2), booking(42, B, 22, 4)].join(',')};
+    INSERT INTO public.bookings (restaurant_id, service_area_id, guest_id, status, source, party_size, booking_date, start_time, end_time) VALUES
+      ${[booking(A, 21, 3), booking(A, 22, -10), booking(A, 22, 1, 'cancelled'), booking(A, 22, 20), booking(A, 22, -45), booking(A, 23, 5), booking(A, null, 2), booking(B, 24, 2), booking(B, 22, 4)].join(',')};
     INSERT INTO public.events (restaurant_id, name, date, time_start, time_end) VALUES
       ('${A}', 'Večer vina', current_date + 9, '18:00', '22:00'), ('${A}', 'Vinska pot', current_date - 9, '18:00', '22:00'), ('${B}', 'Večer drugje', current_date + 9, '18:00', '22:00');
     INSERT INTO public.vouchers (restaurant_id, type, buyer_name, buyer_email, buyer_phone, recipient_name, code, status, expires_at, dedication) VALUES
@@ -62,12 +68,19 @@ describe('finds guests', () => {
 
 describe('finds bookings', () => {
   it('coming ones first, then past; not older than 30 days', async () => {
-    expect(await numbers('novak')).toEqual(['36', '37', '135'])
+    expect(await numbers('novak')).toEqual([3, 4, 2])
   })
 
-  it.each(['35', '#35', '#0035', '0035'])('by exact number: %s', async (query) => expect(await numbers(query)).toEqual(['35']))
+  it.each(['01', '#1', '#0001', '0001', `R-${YEAR}-0001`, `r-${YEAR}-0001`, `${YEAR}-0001`])('by number: %s', async (query) => expect(await numbers(query)).toEqual([1]))
 
-  it('without a guest by number', async () => expect(await numbers('#40')).toEqual(['40']))
+  it('only by the whole number, and never all of a year', async () => {
+    const isNumber = async (word: string) => (await database.db.query<{ found: boolean }>(`SELECT public.is_booking_number($1, 'R-2026-0017') AS found`, [word])).rows[0].found
+    for (const word of ['17', '#17', '0017', 'r-2026-0017']) expect(await isNumber(word), word).toBe(true)
+    for (const word of ['7', '1', '2026', 'r-2026', 'r-', '#', 'r-2026-00']) expect(await isNumber(word), word).toBe(false)
+    expect(await numbers(YEAR)).toEqual([])
+  })
+
+  it('without a guest by number', async () => expect(await numbers('#7')).toEqual([7]))
 })
 
 it('finds events, the next one first', async () => {
@@ -96,7 +109,7 @@ describe('stays inside the restaurant', () => {
     expect(await search('berta')).toEqual([])
     expect((await search('drugje', MANAGER_B)).map((row) => row.kind).sort()).toEqual(['booking', 'event', 'guest', 'voucher'])
     // Ana is a guest of both, but each sees only their own bookings with her.
-    expect((await search('novak', MANAGER_B)).filter((row) => row.kind === 'booking').map((row) => row.number)).toEqual(['42'])
+    expect(await numbers('novak', MANAGER_B)).toEqual([2])
   })
 
   it('for a guest who signed in to book', async () => expect(await search('novak', SIGNED_IN_GUEST)).toEqual([]))

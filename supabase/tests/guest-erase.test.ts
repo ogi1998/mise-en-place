@@ -10,9 +10,9 @@ const TODAY = `(now() AT TIME ZONE 'Europe/Ljubljana')::date`
 let database: Awaited<ReturnType<typeof migratedDatabase>>
 const rows = async (sql: string) => (await database.db.query<Record<string, unknown>>(sql)).rows
 const exec = (sql: string) => database.db.exec(sql)
-const booking = (bookingId: string, restaurant: string, guest: string, days: number, status = 'completed') => `
-  INSERT INTO public.bookings (id, restaurant_id, service_area_id, guest_id, status, party_size, booking_date, start_time, end_time, notes, internal_notes, allergens, spend_amount)
-  VALUES ('${bookingId}', '${restaurant}', '${restaurant}', '${guest}', '${status}', 2, ${TODAY} + (${days}), now() + interval '${days} days', now() + interval '${days} days 2 hours', 'by the window', 'difficult', '{gluten}', 80);`
+const booking = (bookingId: string, restaurant: string, guest: string, days: number, status = 'seated') => `
+  INSERT INTO public.bookings (id, restaurant_id, service_area_id, guest_id, status, party_size, booking_date, start_time, end_time, notes, internal_notes, allergens, spend_amount, table_note, area_wish)
+  VALUES ('${bookingId}', '${restaurant}', '${restaurant}', '${guest}', '${status}', 2, ${TODAY} + (${days}), (${TODAY} + (${days}) + time '12:00') AT TIME ZONE 'Europe/Ljubljana', (${TODAY} + (${days}) + time '14:00') AT TIME ZONE 'Europe/Ljubljana', 'by the window', 'difficult', '{gluten}', 80, 'ana''s corner', 'terrace');`
 const erase = (restaurant = A) =>
   rows(`SELECT public.erase_guest('${restaurant}', '${ENTRY}', '{${ANA}}', '{${VOUCHER}}', '{${SIGNUP}}')`)
 
@@ -48,7 +48,7 @@ describe('erasing a guest', () => {
     await erase()
 
     expect(await rows(`SELECT * FROM public.bookings WHERE id = '${PAST}'`)).toMatchObject([
-      { guest_id: null, notes: null, internal_notes: null, allergens: null, party_size: 2, status: 'completed', spend_amount: '80', erased_at: expect.any(Date) },
+      { guest_id: null, notes: null, internal_notes: null, allergens: null, table_note: null, party_size: 2, status: 'seated', spend_amount: '80', erased_at: expect.any(Date) },
     ])
     expect(await rows('SELECT * FROM public.vouchers')).toMatchObject([
       { buyer_name: 'Erased guest', buyer_email: '', recipient_name: null, dedication: null, delivery_address: null, code: 'V1', status: 'active', amount: '100' },
@@ -97,7 +97,7 @@ describe('erasing a guest', () => {
 
   it.each([
     ['a booking today', booking(AT_B, A, ANA, 0, 'confirmed'), 'guest_has_coming_visit'],
-    ['a coming unconfirmed booking', booking(AT_B, A, ANA, 5, 'pending'), 'guest_has_coming_visit'],
+    ['a coming unconfirmed booking', booking(AT_B, A, ANA, 5, 'requested'), 'guest_has_coming_visit'],
     ['a coming event', `UPDATE public.events SET date = ${TODAY} + 1`, 'guest_has_coming_visit'],
     ['a place on a waiting list', `UPDATE public.events SET date = ${TODAY} + 1; UPDATE public.event_signups SET state = 'waiting'`, 'guest_has_coming_visit'],
     ['an event that ends after midnight', `UPDATE public.events SET date = ${TODAY} - 1, time_end = '01:00'`, 'guest_has_coming_visit'],
@@ -127,7 +127,7 @@ describe('erasing a guest', () => {
     expect(data.book).toEqual([])
     expect(data.contacts.map(({ name }) => name)).toEqual(['Bor Kos'])
     const [{ number }] = await rows(`SELECT booking_number AS number FROM public.bookings WHERE id = '${PAST}'`)
-    const found = await database.as<{ kind: string; id: string; title: string }>('authenticated', MANAGER_A, 'SELECT * FROM public.search_restaurant($1)', [`#${String(number).padStart(4, '0')}`])
+    const found = await database.as<{ kind: string; id: string; title: string }>('authenticated', MANAGER_A, 'SELECT * FROM public.search_restaurant($1)', [number])
     expect(found.find((row) => row.id === PAST)).toMatchObject({ kind: 'booking', title: 'Erased guest' })
   })
 })

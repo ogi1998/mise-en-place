@@ -39,7 +39,7 @@ export default async function DashboardPage() {
       <section aria-label="Today in numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Figure label="Bookings today" value={todayBookings.length} />
         <Figure label="Guests today" value={todayBookings.reduce((sum, booking) => sum + booking.party_size, 0)} />
-        <Figure label="Pending confirmation" value={todayBookings.filter((booking) => booking.status === 'pending').length} />
+        <Figure label="Waiting for your answer" value={todayBookings.filter((booking) => booking.status === 'requested').length} />
         <Figure label="Cancelled or no-show" value={cancellations} />
       </section>
 

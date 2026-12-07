@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { HOLDS_PLACE } from '@/lib/bookings'
 import { monthRange } from '@/lib/dates'
 
 export type DayCount = { bookings: number; covers: number }
@@ -36,7 +37,7 @@ export async function getMonthBookingCounts(
     .eq('restaurant_id', restaurantId)
     .gte('booking_date', from)
     .lte('booking_date', to)
-    .not('status', 'in', '("cancelled","no_show")')
+    .in('status', HOLDS_PLACE)
 
   const result: Record<string, DayCount> = {}
   for (const row of data ?? []) {

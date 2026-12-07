@@ -1,16 +1,38 @@
 import { z } from 'zod'
+import { AREA_WISHES, BOOKING_ACTIONS, MAX_MINUTES, MIN_MINUTES, STANDARD_MINUTES, TABLE_NOTE_MAX } from '@/lib/bookings'
+
+const text = (max: number) => z.string().trim().max(max).nullable().transform((value) => value || null)
+
+/** "Add anyway": staff saw that the day is full. */
+const over_limit = z.boolean().default(false)
+
+const fields = {
+  notes: text(1000),
+  table_note: text(TABLE_NOTE_MAX),
+  area_wish: z.enum(AREA_WISHES).nullable(),
+}
 
 /** Body of POST /api/manager/bookings. */
 export const bookingCreateSchema = z
   .object({
     date: z.iso.date(),
-    // The offset is required: without it the database would read the time as UTC, not Ljubljana time.
-    start_time: z.iso.datetime({ offset: true }),
-    end_time: z.iso.datetime({ offset: true }),
-    party_size: z.number().int().positive(),
-    table_id: z.guid().nullable(),
+    /** On the Ljubljana clock */
+    start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    minutes: z.number().int().min(MIN_MINUTES).max(MAX_MINUTES).default(STANDARD_MINUTES),
+    party_size: z.number().int().min(1).max(500),
     area_id: z.guid(),
     guest_id: z.guid().nullable(),
-    notes: z.string().nullable(),
+    over_limit,
+    ...fields,
   })
   .strict()
+
+/** Body of PATCH /api/manager/bookings/[id]: only what changes. The status has its own route. */
+export const bookingChangeSchema = z
+  .object({ ...fields, internal_notes: text(5000), is_delayed: z.boolean(), spend_amount: z.number().min(0).max(1_000_000).nullable() })
+  .partial()
+  .strict()
+  .refine((change) => Object.keys(change).length > 0)
+
+/** Body of POST /api/manager/bookings/[id]/status. */
+export const bookingActionSchema = z.object({ action: z.enum(BOOKING_ACTIONS), over_limit }).strict()
