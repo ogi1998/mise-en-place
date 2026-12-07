@@ -63,33 +63,6 @@ export function generateRawSlots({
   return slots
 }
 
-type BookingWindow = {
-  startMin: number
-  endMin: number
-}
-
-export function getBookingWindows(
-  bookings: { start_time: string; end_time: string }[],
-  bufferTime: number
-): BookingWindow[] {
-  return bookings.map(b => {
-    const startMin = minutesOfDay(b.start_time)
-    // From the length, so a booking that ends after midnight still blocks the evening.
-    const duration = (Date.parse(b.end_time) - Date.parse(b.start_time)) / 60_000
-    return { startMin, endMin: startMin + duration + bufferTime }
-  })
-}
-
-export function isTableFree(
-  tableId: string,
-  slotStartMin: number,
-  slotEndMin: number,
-  bookingsByTable: Record<string, BookingWindow[]>
-): boolean {
-  const windows = bookingsByTable[tableId] ?? []
-  return !windows.some(w => slotStartMin < w.endMin && slotEndMin > w.startMin)
-}
-
 /** A published restaurant event closes normal table booking: the whole day, or the bookings that overlap with it. */
 export function closesTables(event: { span: string; startMin: number; endMin: number }, slotStartMin: number, slotEndMin: number): boolean {
   return event.span === 'day' || (slotStartMin < event.endMin && slotEndMin > event.startMin)

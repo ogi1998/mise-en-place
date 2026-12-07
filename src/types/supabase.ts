@@ -201,8 +201,9 @@ export type Database = {
       bookings: {
         Row: {
           allergens: string[] | null
+          area_wish: string | null
           booking_date: string
-          booking_number: number
+          booking_number: string
           cancellation_reason: string | null
           cancelled_at: string | null
           company_name: string | null
@@ -220,7 +221,9 @@ export type Database = {
           language: string
           marks: Json | null
           notes: string | null
+          over_limit: boolean
           party_size: number
+          previous_status: string | null
           reminder_sent_at: string | null
           restaurant_id: string
           service_area_id: string
@@ -228,14 +231,16 @@ export type Database = {
           spend_amount: number | null
           start_time: string
           status: string
+          table_note: string | null
           updated_at: string
           voucher_id: string | null
         }
         ComputedFields: never
         Insert: {
           allergens?: string[] | null
+          area_wish?: string | null
           booking_date: string
-          booking_number?: number
+          booking_number?: string
           cancellation_reason?: string | null
           cancelled_at?: string | null
           company_name?: string | null
@@ -253,7 +258,9 @@ export type Database = {
           language?: string
           marks?: Json | null
           notes?: string | null
+          over_limit?: boolean
           party_size: number
+          previous_status?: string | null
           reminder_sent_at?: string | null
           restaurant_id: string
           service_area_id: string
@@ -261,13 +268,15 @@ export type Database = {
           spend_amount?: number | null
           start_time: string
           status?: string
+          table_note?: string | null
           updated_at?: string
           voucher_id?: string | null
         }
         Update: {
           allergens?: string[] | null
+          area_wish?: string | null
           booking_date?: string
-          booking_number?: number
+          booking_number?: string
           cancellation_reason?: string | null
           cancelled_at?: string | null
           company_name?: string | null
@@ -285,7 +294,9 @@ export type Database = {
           language?: string
           marks?: Json | null
           notes?: string | null
+          over_limit?: boolean
           party_size?: number
+          previous_status?: string | null
           reminder_sent_at?: string | null
           restaurant_id?: string
           service_area_id?: string
@@ -293,6 +304,7 @@ export type Database = {
           spend_amount?: number | null
           start_time?: string
           status?: string
+          table_note?: string | null
           updated_at?: string
           voucher_id?: string | null
         }
@@ -613,6 +625,33 @@ export type Database = {
           },
         ]
       }
+      guest_limits: {
+        Row: {
+          date: string
+          guests: number
+          restaurant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          date: string
+          guests: number
+          restaurant_id: string
+        }
+        Update: {
+          date?: string
+          guests?: number
+          restaurant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_limits_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guests: {
         Row: {
           allergens: string[] | null
@@ -873,6 +912,7 @@ export type Database = {
           currency: string | null
           default_language: string | null
           email: string | null
+          guest_limit: number
           hide_closed_days: boolean | null
           id: string
           is_active: boolean
@@ -910,6 +950,7 @@ export type Database = {
           currency?: string | null
           default_language?: string | null
           email?: string | null
+          guest_limit?: number
           hide_closed_days?: boolean | null
           id?: string
           is_active?: boolean
@@ -946,6 +987,7 @@ export type Database = {
           currency?: string | null
           default_language?: string | null
           email?: string | null
+          guest_limit?: number
           hide_closed_days?: boolean | null
           id?: string
           is_active?: boolean
@@ -1550,6 +1592,10 @@ export type Database = {
         }
         Returns: Json
       }
+      is_booking_number: {
+        Args: { number: string; word: string }
+        Returns: boolean
+      }
       is_same_guest: {
         Args: {
           aliases: string[]
@@ -1567,7 +1613,7 @@ export type Database = {
       search_matches: {
         Args: {
           haystack: string
-          number?: number
+          number?: string
           phone: string
           query: string
         }

@@ -1,6 +1,6 @@
 export type BookingWithJoins = {
   id: string
-  booking_number: number
+  booking_number: string
   status: string
   party_size: number
   start_time: string

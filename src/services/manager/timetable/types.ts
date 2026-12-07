@@ -1,4 +1,4 @@
-import type { BookingStatus } from '@/types/database'
+import type { StaffBooking } from '@/services/manager/bookings/types'
 
 export type TimetableArea = {
   id: string
@@ -15,29 +15,9 @@ export type TimetableTable = {
   sort_order: number
 }
 
-export type TimetableBooking = {
-  id: string
-  booking_number: number
-  status: BookingStatus
-  party_size: number
-  start_time: string
-  end_time: string
-  notes: string | null
-  internal_notes: string | null
-  is_delayed: boolean
-  spend_amount: number | null
-  allergens?: string[] | null | undefined
-  /** The guest was erased (#61). */
-  erased_at?: string | null
-  table_ids: string[]
-  guest_id?: string | null
-  service_area_id?: string | null
-  guests: {
-    first_name: string
-    last_name: string
-    email: string | null
-    phone: string | null
-  } | null
+export type TimetableBooking = StaffBooking & {
+  guest_id: string | null
+  service_area_id: string
 }
 
 export type DaySchedule = {

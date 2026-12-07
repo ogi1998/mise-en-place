@@ -43,7 +43,7 @@ export default function History({ guestId }: { guestId: string }) {
             key={booking.id}
             href={resultPath({ kind: 'booking', id: booking.id, status: booking.status, on_date: booking.date }, 1)}
             title={`${display.date(booking.date, { weekday: 'short' })}, ${display.time(booking.start)}`}
-            detail={[plural(booking.guests, 'guest'), booking.area, `#${booking.number}`, booking.notes]}
+            detail={[plural(booking.guests, 'guest'), booking.area, booking.number, booking.notes]}
             status={STATUS[booking.status]}
           />
         ))}

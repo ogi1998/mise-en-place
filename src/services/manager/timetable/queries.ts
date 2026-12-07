@@ -1,7 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { TimetableArea, TimetableTable, TimetableBooking, DaySchedule } from './types';
 import { FALLBACK_SCHEDULE, CLOSED_SCHEDULE } from './types';
+import { HOLDS_PLACE } from '@/lib/bookings';
 import { dayOfWeek } from '@/lib/dates';
+import { STAFF_BOOKING_COLUMNS } from '@/services/manager/bookings/types';
 
 export async function getTimetableAreas(supabase: SupabaseClient, restaurantId: string): Promise<TimetableArea[]> {
 	const { data } = await supabase
@@ -35,43 +37,16 @@ export async function getTimetableBookings(
 	restaurantId: string,
 	date: string
 ): Promise<TimetableBooking[]> {
-	// Fetch bookings for the date
-	const { data: bookings } = await supabase
+	const { data, error } = await supabase
 		.from('bookings')
-		.select(
-			`
-      id, booking_number, status, party_size,
-      start_time, end_time, notes, internal_notes, is_delayed, spend_amount, allergens,
-      guest_id, service_area_id, erased_at,
-      guests(first_name, last_name, email, phone)
-    `
-		)
+		.select(`${STAFF_BOOKING_COLUMNS}, guest_id, service_area_id`)
 		.eq('restaurant_id', restaurantId)
 		.eq('booking_date', date)
-		.not('status', 'in', '("cancelled","no_show")');
+		.in('status', HOLDS_PLACE)
+		.order('start_time');
 
-	if (!bookings?.length) return [];
-
-	// Fetch table assignments for these bookings
-	const bookingIds = bookings.map((b) => b.id);
-	const { data: bookingTables } = await supabase
-		.from('booking_tables')
-		.select('booking_id, table_id')
-		.in('booking_id', bookingIds);
-
-	// Map table_ids onto each booking
-	const tableMap = (bookingTables ?? []).reduce<Record<string, string[]>>((acc, row) => {
-		if (!acc[row.booking_id]) acc[row.booking_id] = [];
-		acc[row.booking_id].push(row.table_id);
-		return acc;
-	}, {});
-
-	return bookings.map((b) => ({
-		...(b as unknown as Omit<TimetableBooking, 'table_ids' | 'guest_id' | 'service_area_id'>),
-		table_ids: tableMap[b.id] ?? [],
-		guest_id: (b as unknown as { guest_id: string | null }).guest_id ?? null,
-		service_area_id: (b as unknown as { service_area_id: string | null }).service_area_id ?? null,
-	}));
+	if (error) console.error('[getTimetableBookings]', error);
+	return (data ?? []) as unknown as TimetableBooking[];
 }
 
 export async function getDaySchedule(

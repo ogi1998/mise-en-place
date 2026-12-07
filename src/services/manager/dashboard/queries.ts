@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { HOLDS_PLACE } from '@/lib/bookings'
 import type { BookingWithJoins } from './types'
 
 const BOOKING_SELECT = `
@@ -17,7 +18,7 @@ export async function getTodayBookings(
     .select(BOOKING_SELECT)
     .eq('restaurant_id', restaurantId)
     .eq('booking_date', todayDate)
-    .not('status', 'in', '("cancelled","no_show")')
+    .in('status', HOLDS_PLACE)
     .order('start_time', { ascending: true })
 
   return (data ?? []) as unknown as BookingWithJoins[]
@@ -35,7 +36,7 @@ export async function getUpcomingBookings(
     .eq('restaurant_id', restaurantId)
     .gte('booking_date', from)
     .lte('booking_date', to)
-    .not('status', 'in', '("cancelled","no_show")')
+    .in('status', HOLDS_PLACE)
     .order('start_time', { ascending: true })
     .limit(8)
 

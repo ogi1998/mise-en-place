@@ -20,6 +20,9 @@ import { computeTableStatuses } from "@/services/manager/floor-plan/utils";
 import AreaTabs from "@/components/manager/ui/AreaTabs";
 import FloorPlanCanvas from "./FloorPlanCanvas";
 import BookingModal from "@/components/manager/ui/BookingModal";
+import { useBookingChanges } from "@/hooks/manager/bookings/useBookingChanges";
+import { holdsPlace } from "@/lib/bookings";
+import type { BookingChange } from "@/services/manager/bookings/types";
 import { today } from "@/lib/dates";
 
 const LEGEND: { status: TableStatus; label: string; fill: string; stroke: string }[] = [
@@ -52,8 +55,8 @@ export default function FloorPlanShell({
   const [selectedTable, setSelectedTable] = useState<TableWithStatus | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
 
-  const tablesWithStatus = computeTableStatuses(tables, bookings);
-  const unassignedBookings = bookings.filter((b) => b.table_ids.length === 0);
+  const tablesWithStatus = computeTableStatuses(tables, bookings.filter((b) => holdsPlace(b.status)));
+  const unassignedBookings = bookings.filter((b) => !b.table_note);
 
   const fetchData = useCallback(
     async (areaId: string) => {
@@ -81,19 +84,14 @@ export default function FloorPlanShell({
     return () => clearInterval(interval);
   }, [activeAreaId, fetchData]);
 
-  const handleBookingUpdate = useCallback(
-    (updatedBooking: FloorPlanBooking) => {
-      setBookings((prev) =>
-        prev.map((b) => (b.id === updatedBooking.id ? updatedBooking : b)),
-      );
-      if (selectedTable) {
-        setSelectedTable((prev) =>
-          prev ? { ...prev, currentBooking: updatedBooking } : null,
-        );
-      }
-    },
-    [selectedTable],
-  );
+  const handleBookingChange = useCallback((change: BookingChange) => {
+    setBookings((prev) => prev.map((b) => (b.id === change.id ? { ...b, ...change } : b)));
+    setSelectedTable((prev) =>
+      prev?.currentBooking?.id === change.id ? { ...prev, currentBooking: { ...prev.currentBooking, ...change } } : prev,
+    );
+  }, []);
+
+  const changes = useBookingChanges(handleBookingChange);
 
   const handleUnplace = useCallback(async (tableId: string) => {
     await clearTablePosition(supabase, tableId);
@@ -190,12 +188,14 @@ export default function FloorPlanShell({
         )}
       </div>
 
+      {changes.dialog}
       {selectedTable && !isEditMode && (
         <BookingModal
+          key={selectedTable.id}
           restaurantId={restaurantId}
           onClose={() => setSelectedTable(null)}
           booking={selectedTable.currentBooking ?? undefined}
-          onUpdate={handleBookingUpdate}
+          changes={changes}
           table={selectedTable}
           unassignedBookings={unassignedBookings}
           onAssigned={handleAssigned}

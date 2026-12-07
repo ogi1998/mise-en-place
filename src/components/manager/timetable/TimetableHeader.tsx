@@ -2,17 +2,21 @@
 
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react'
 import { useDisplay } from '@/components/manager/layout/Preferences'
+import GuestMeter from '@/components/manager/ui/GuestMeter'
 import { addDays, today } from '@/lib/dates'
 
 type TimetableHeaderProps = {
   date: string
   onDateChange: (date: string) => void
+  /** Guests of the day and the most it may have; without a limit nothing is shown. */
+  guests?: number
+  limit?: number | null
   specialDayLabel?: string
   isClosed?: boolean
   eventNames?: string[]
 }
 
-export default function TimetableHeader({ date, onDateChange, specialDayLabel, isClosed, eventNames }: TimetableHeaderProps) {
+export default function TimetableHeader({ date, onDateChange, guests = 0, limit = null, specialDayLabel, isClosed, eventNames }: TimetableHeaderProps) {
   const display = useDisplay()
 
   return (
@@ -60,6 +64,8 @@ export default function TimetableHeader({ date, onDateChange, specialDayLabel, i
           Today
         </button>
       )}
+
+      {limit !== null && <GuestMeter guests={guests} limit={limit} />}
     </div>
   )
 }

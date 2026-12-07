@@ -200,7 +200,7 @@ function ResultRow({ id, result, icon: Icon, active, onHover, onChoose }: RowPro
         result.on_date && display.date(result.on_date, { weekday: 'short' }),
         result.starts_at && display.time(result.starts_at),
         `${result.party_size} ${result.party_size === 1 ? 'guest' : 'guests'}`,
-        `#${result.number}`,
+        result.number,
       ].filter(Boolean).join(' · '),
     },
     event: { title: result.title, detail: result.on_date ? display.date(result.on_date, { weekday: 'short' }) : '' },

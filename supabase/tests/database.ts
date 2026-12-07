@@ -1,8 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 
-/** An in-memory Postgres with every real migration, so tests run against the real tables and RLS policies. */
-export async function migratedDatabase() {
+/**
+ * An in-memory Postgres with every real migration, so tests run against the real tables and RLS policies.
+ * `before`: stops before this file, to test what a migration does to existing data.
+ */
+export async function migratedDatabase({ before = '~' } = {}) {
   const db = new PGlite()
   // What Supabase brings along.
   await db.exec(`
@@ -18,7 +21,7 @@ export async function migratedDatabase() {
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;
   `)
   const folder = new URL('../migrations/', import.meta.url)
-  for (const file of readdirSync(folder).filter((name) => name.endsWith('.sql')).sort()) {
+  for (const file of readdirSync(folder).filter((name) => name.endsWith('.sql') && name < before).sort()) {
     await db.exec(`BEGIN; ${readFileSync(new URL(file, folder), 'utf8')}\n; COMMIT;`).catch((error) => {
       throw new Error(`${file}: ${error.message}`)
     })

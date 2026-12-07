@@ -1,3 +1,5 @@
+import type { AreaWish } from '@/lib/bookings'
+import type { BookingStatus } from '@/types/database'
 import type { Language } from './languages'
 
 type Words<Key extends string> = Record<Key, string>
@@ -11,12 +13,13 @@ type Texts = {
   sections: Words<'guest_book' | 'contact_details' | 'bookings' | 'vouchers' | 'event_signups' | 'messages_sent'>
   fields: Words<
     | 'name' | 'email' | 'phone' | 'country' | 'language' | 'tags' | 'staff_notes' | 'allergies' | 'diet' | 'dish' | 'wine' | 'seating' | 'birthday' | 'aliases'
-    | 'company' | 'position' | 'tax_id' | 'marketing' | 'saved' | 'changed' | 'date' | 'time' | 'guests' | 'area' | 'status' | 'number' | 'source'
+    | 'company' | 'position' | 'tax_id' | 'marketing' | 'saved' | 'changed' | 'date' | 'time' | 'guests' | 'area' | 'area_wish' | 'table' | 'status' | 'number' | 'source'
     | 'guest_note' | 'message' | 'spend' | 'reason' | 'confirmed' | 'cancelled' | 'item' | 'wines' | 'delivery' | 'address' | 'recipient' | 'dedication'
     | 'issued' | 'valid_until' | 'redeemed' | 'places' | 'amount' | 'payment' | 'paid' | 'held_until' | 'checked_in' | 'consent' | 'sent_to' | 'sent'
   >
   tags: Words<'vip' | 'allergy' | 'business' | 'local'>
-  booking_status: Words<'pending' | 'confirmed' | 'seated' | 'completed' | 'cancelled' | 'no_show'>
+  booking_status: Words<BookingStatus>
+  area_wish: Words<AreaWish>
   source: Words<'online' | 'walk_in' | 'phone' | 'manual'>
   voucher_status: Words<'pending' | 'active' | 'redeemed' | 'expired'>
   delivery: Words<'digital' | 'physical' | 'print'>
@@ -35,12 +38,13 @@ export const GUEST_DATA_TEXTS: Record<Language, Texts> = {
     sections: { guest_book: 'Zapis v knjigi gostov', contact_details: 'Podatki, ki ste jih vpisali ob rezervaciji', bookings: 'Rezervacije miz', vouchers: 'Darilni boni', event_signups: 'Prijave na dogodke', messages_sent: 'Poslana sporočila' },
     fields: {
       name: 'Ime', email: 'E-pošta', phone: 'Telefon', country: 'Država', language: 'Jezik', tags: 'Oznake', staff_notes: 'Opombe osebja', allergies: 'Alergije', diet: 'Prehrana', dish: 'Najljubša jed', wine: 'Najljubše vino', seating: 'Želje glede mize', birthday: 'Rojstni dan', aliases: 'Prejšnji podatki',
-      company: 'Podjetje', position: 'Položaj v podjetju', tax_id: 'Davčna številka', marketing: 'Soglasje za oglaševanje', saved: 'Shranjeno', changed: 'Nazadnje spremenjeno', date: 'Datum', time: 'Ura', guests: 'Število gostov', area: 'Prostor', status: 'Stanje', number: 'Številka', source: 'Način rezervacije',
+      company: 'Podjetje', position: 'Položaj v podjetju', tax_id: 'Davčna številka', marketing: 'Soglasje za oglaševanje', saved: 'Shranjeno', changed: 'Nazadnje spremenjeno', date: 'Datum', time: 'Ura', guests: 'Število gostov', area: 'Prostor', area_wish: 'Želeni prostor', table: 'Miza', status: 'Stanje', number: 'Številka', source: 'Način rezervacije',
       guest_note: 'Opomba', message: 'Sporočilo', spend: 'Poraba', reason: 'Razlog odpovedi', confirmed: 'Potrjeno', cancelled: 'Odpovedano', item: 'Bon', wines: 'Število vin', delivery: 'Dostava', address: 'Naslov', recipient: 'Prejemnik', dedication: 'Posvetilo',
       issued: 'Izdano', valid_until: 'Velja do', redeemed: 'Unovčeno', places: 'Število mest', amount: 'Znesek', payment: 'Plačilo', paid: 'Plačano', held_until: 'Mesto držimo do', checked_in: 'Prihod', consent: 'Soglasje', sent_to: 'Poslano na', sent: 'Poslano',
     },
     tags: { vip: 'VIP', allergy: 'Alergija', business: 'Poslovni gost', local: 'Domačin' },
-    booking_status: { pending: 'Čaka na potrditev', confirmed: 'Potrjeno', seated: 'Gost je prišel', completed: 'Zaključeno', cancelled: 'Odpovedano', no_show: 'Gost ni prišel' },
+    booking_status: { requested: 'Čaka na potrditev', confirmed: 'Potrjeno', seated: 'Gost je prišel', cancelled: 'Odpovedano', no_show: 'Gost ni prišel', declined: 'Zavrnjeno' },
+    area_wish: { inside: 'Notri', terrace: 'Terasa' },
     source: { online: 'Na spletu', walk_in: 'Brez rezervacije', phone: 'Po telefonu', manual: 'Vpisalo osebje' },
     voucher_status: { pending: 'Čaka na plačilo', active: 'Veljaven', redeemed: 'Unovčen', expired: 'Potekel' },
     delivery: { digital: 'Po e-pošti', physical: 'Po pošti', print: 'Za tisk doma' },
@@ -56,12 +60,13 @@ export const GUEST_DATA_TEXTS: Record<Language, Texts> = {
     sections: { guest_book: 'Entry in the guest book', contact_details: 'Details you gave when booking', bookings: 'Table bookings', vouchers: 'Gift vouchers', event_signups: 'Event sign-ups', messages_sent: 'Messages sent' },
     fields: {
       name: 'Name', email: 'Email', phone: 'Phone', country: 'Country', language: 'Language', tags: 'Tags', staff_notes: 'Staff notes', allergies: 'Allergies', diet: 'Diet', dish: 'Favourite dish', wine: 'Favourite wine', seating: 'Seating wishes', birthday: 'Birthday', aliases: 'Earlier details',
-      company: 'Company', position: 'Position', tax_id: 'Tax number', marketing: 'Consent to marketing', saved: 'Saved', changed: 'Last changed', date: 'Date', time: 'Time', guests: 'Guests', area: 'Area', status: 'Status', number: 'Number', source: 'Booked',
+      company: 'Company', position: 'Position', tax_id: 'Tax number', marketing: 'Consent to marketing', saved: 'Saved', changed: 'Last changed', date: 'Date', time: 'Time', guests: 'Guests', area: 'Area', area_wish: 'Preferred area', table: 'Table', status: 'Status', number: 'Number', source: 'Booked',
       guest_note: 'Note', message: 'Message', spend: 'Spend', reason: 'Reason for cancelling', confirmed: 'Confirmed', cancelled: 'Cancelled', item: 'Voucher', wines: 'Number of wines', delivery: 'Delivery', address: 'Address', recipient: 'Recipient', dedication: 'Dedication',
       issued: 'Issued', valid_until: 'Valid until', redeemed: 'Redeemed', places: 'Places', amount: 'Amount', payment: 'Payment', paid: 'Paid', held_until: 'Place held until', checked_in: 'Arrived', consent: 'Consent given', sent_to: 'Sent to', sent: 'Sent',
     },
     tags: { vip: 'VIP', allergy: 'Allergy', business: 'Business guest', local: 'Local' },
-    booking_status: { pending: 'Awaiting confirmation', confirmed: 'Confirmed', seated: 'Arrived', completed: 'Completed', cancelled: 'Cancelled', no_show: 'Did not arrive' },
+    booking_status: { requested: 'Awaiting confirmation', confirmed: 'Confirmed', seated: 'Arrived', cancelled: 'Cancelled', no_show: 'Did not arrive', declined: 'Declined' },
+    area_wish: { inside: 'Inside', terrace: 'Terrace' },
     source: { online: 'Online', walk_in: 'Without a booking', phone: 'By phone', manual: 'Entered by staff' },
     voucher_status: { pending: 'Awaiting payment', active: 'Valid', redeemed: 'Redeemed', expired: 'Expired' },
     delivery: { digital: 'By email', physical: 'By post', print: 'To print at home' },
@@ -77,12 +82,13 @@ export const GUEST_DATA_TEXTS: Record<Language, Texts> = {
     sections: { guest_book: 'Scheda nel registro degli ospiti', contact_details: 'Dati forniti al momento della prenotazione', bookings: 'Prenotazioni di tavoli', vouchers: 'Buoni regalo', event_signups: 'Iscrizioni agli eventi', messages_sent: 'Messaggi inviati' },
     fields: {
       name: 'Nome', email: 'E-mail', phone: 'Telefono', country: 'Paese', language: 'Lingua', tags: 'Etichette', staff_notes: 'Note del personale', allergies: 'Allergie', diet: 'Dieta', dish: 'Piatto preferito', wine: 'Vino preferito', seating: 'Preferenze per il tavolo', birthday: 'Data di nascita', aliases: 'Dati precedenti',
-      company: 'Azienda', position: 'Posizione', tax_id: 'Codice fiscale / partita IVA', marketing: 'Consenso al marketing', saved: 'Salvato', changed: 'Ultima modifica', date: 'Data', time: 'Ora', guests: 'Ospiti', area: 'Sala', status: 'Stato', number: 'Numero', source: 'Modalità di prenotazione',
+      company: 'Azienda', position: 'Posizione', tax_id: 'Codice fiscale / partita IVA', marketing: 'Consenso al marketing', saved: 'Salvato', changed: 'Ultima modifica', date: 'Data', time: 'Ora', guests: 'Ospiti', area: 'Sala', area_wish: 'Area preferita', table: 'Tavolo', status: 'Stato', number: 'Numero', source: 'Modalità di prenotazione',
       guest_note: 'Nota', message: 'Messaggio', spend: 'Spesa', reason: 'Motivo della cancellazione', confirmed: 'Confermato', cancelled: 'Annullato', item: 'Buono', wines: 'Numero di vini', delivery: 'Consegna', address: 'Indirizzo', recipient: 'Destinatario', dedication: 'Dedica',
       issued: 'Emesso', valid_until: 'Valido fino al', redeemed: 'Utilizzato', places: 'Posti', amount: 'Importo', payment: 'Pagamento', paid: 'Pagato', held_until: 'Posto riservato fino al', checked_in: 'Arrivo', consent: 'Consenso', sent_to: 'Inviato a', sent: 'Inviato',
     },
     tags: { vip: 'VIP', allergy: 'Allergia', business: 'Cliente business', local: 'Del posto' },
-    booking_status: { pending: 'In attesa di conferma', confirmed: 'Confermata', seated: 'Ospite arrivato', completed: 'Conclusa', cancelled: 'Annullata', no_show: 'Ospite non arrivato' },
+    booking_status: { requested: 'In attesa di conferma', confirmed: 'Confermata', seated: 'Ospite arrivato', cancelled: 'Annullata', no_show: 'Ospite non arrivato', declined: 'Rifiutata' },
+    area_wish: { inside: 'All’interno', terrace: 'Terrazza' },
     source: { online: 'Online', walk_in: 'Senza prenotazione', phone: 'Per telefono', manual: 'Inserita dal personale' },
     voucher_status: { pending: 'In attesa di pagamento', active: 'Valido', redeemed: 'Utilizzato', expired: 'Scaduto' },
     delivery: { digital: 'Per e-mail', physical: 'Per posta', print: 'Da stampare a casa' },
@@ -98,12 +104,13 @@ export const GUEST_DATA_TEXTS: Record<Language, Texts> = {
     sections: { guest_book: 'Eintrag im Gästebuch', contact_details: 'Ihre Angaben bei der Reservierung', bookings: 'Tischreservierungen', vouchers: 'Geschenkgutscheine', event_signups: 'Anmeldungen zu Veranstaltungen', messages_sent: 'Gesendete Nachrichten' },
     fields: {
       name: 'Name', email: 'E-Mail', phone: 'Telefon', country: 'Land', language: 'Sprache', tags: 'Markierungen', staff_notes: 'Notizen des Personals', allergies: 'Allergien', diet: 'Ernährung', dish: 'Lieblingsgericht', wine: 'Lieblingswein', seating: 'Wünsche zum Tisch', birthday: 'Geburtstag', aliases: 'Frühere Angaben',
-      company: 'Firma', position: 'Position', tax_id: 'Steuernummer', marketing: 'Einwilligung in Werbung', saved: 'Gespeichert', changed: 'Zuletzt geändert', date: 'Datum', time: 'Uhrzeit', guests: 'Gäste', area: 'Bereich', status: 'Status', number: 'Nummer', source: 'Art der Reservierung',
+      company: 'Firma', position: 'Position', tax_id: 'Steuernummer', marketing: 'Einwilligung in Werbung', saved: 'Gespeichert', changed: 'Zuletzt geändert', date: 'Datum', time: 'Uhrzeit', guests: 'Gäste', area: 'Bereich', area_wish: 'Gewünschter Bereich', table: 'Tisch', status: 'Status', number: 'Nummer', source: 'Art der Reservierung',
       guest_note: 'Anmerkung', message: 'Nachricht', spend: 'Ausgaben', reason: 'Grund der Stornierung', confirmed: 'Bestätigt', cancelled: 'Storniert', item: 'Gutschein', wines: 'Anzahl der Weine', delivery: 'Lieferung', address: 'Adresse', recipient: 'Beschenkte Person', dedication: 'Widmung',
       issued: 'Ausgestellt', valid_until: 'Gültig bis', redeemed: 'Eingelöst', places: 'Plätze', amount: 'Betrag', payment: 'Zahlung', paid: 'Bezahlt', held_until: 'Platz reserviert bis', checked_in: 'Ankunft', consent: 'Einwilligung', sent_to: 'Gesendet an', sent: 'Gesendet',
     },
     tags: { vip: 'VIP', allergy: 'Allergie', business: 'Geschäftskunde', local: 'Aus der Umgebung' },
-    booking_status: { pending: 'Wartet auf Bestätigung', confirmed: 'Bestätigt', seated: 'Gast ist gekommen', completed: 'Abgeschlossen', cancelled: 'Storniert', no_show: 'Gast ist nicht gekommen' },
+    booking_status: { requested: 'Wartet auf Bestätigung', confirmed: 'Bestätigt', seated: 'Gast ist gekommen', cancelled: 'Storniert', no_show: 'Gast ist nicht gekommen', declined: 'Abgelehnt' },
+    area_wish: { inside: 'Innen', terrace: 'Terrasse' },
     source: { online: 'Online', walk_in: 'Ohne Reservierung', phone: 'Telefonisch', manual: 'Vom Personal eingetragen' },
     voucher_status: { pending: 'Wartet auf Zahlung', active: 'Gültig', redeemed: 'Eingelöst', expired: 'Abgelaufen' },
     delivery: { digital: 'Per E-Mail', physical: 'Per Post', print: 'Zum Ausdrucken' },

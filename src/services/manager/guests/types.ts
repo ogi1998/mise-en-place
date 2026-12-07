@@ -81,7 +81,7 @@ export type Guest = GuestFields & {
 
 /** The lists in the profile, newest first. */
 export type GuestHistory = {
-  bookings: { id: string; number: number; date: string; start: string; guests: number; status: string; area: string | null; notes: string | null }[]
+  bookings: { id: string; number: string; date: string; start: string; guests: number; status: string; area: string | null; notes: string | null }[]
   vouchers: { id: string; code: string; title: string; amount: number | null; status: string; created_at: string }[]
   signups: { id: string; event_id: string; reference: string; event: string; date: string | null; places: number; label: string; tone: 'neutral' | 'ok' | 'wait' | 'seat' | 'info' | 'risk' }[]
 }

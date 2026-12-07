@@ -4,11 +4,10 @@ import { useState } from "react";
 import { useBookings } from "@/hooks/manager/bookings/useBookings";
 import TimetableHeader from "@/components/manager/timetable/TimetableHeader";
 import BookingRow from "./BookingRow";
-import BookingModal, {
-  type ModalBooking,
-} from "@/components/manager/ui/BookingModal";
+import BookingModal from "@/components/manager/ui/BookingModal";
+import { useBookingChanges } from "@/hooks/manager/bookings/useBookingChanges";
+import { holdsPlace } from "@/lib/bookings";
 import type { BookingListItem } from "@/services/manager/bookings/types";
-import type { TimetableBooking } from "@/services/manager/timetable/types";
 
 type Props = {
   restaurantId: string;
@@ -17,58 +16,20 @@ type Props = {
   openId: string | null;
 };
 
-function toTimetableBooking(b: BookingListItem): TimetableBooking {
-  return {
-    id: b.id,
-    booking_number: b.booking_number,
-    status: b.status,
-    party_size: b.party_size,
-    start_time: b.start_time,
-    end_time: b.end_time,
-    notes: b.notes,
-    internal_notes: b.internal_notes,
-    is_delayed: b.is_delayed,
-    spend_amount: b.spend_amount,
-    allergens: b.allergens,
-    table_ids: b.table_ids,
-    guest_id: null,
-    service_area_id: b.service_area?.id ?? null,
-    guests: b.guests,
-    erased_at: b.erased_at,
-  };
-}
-
 export default function BookingsShell({
   restaurantId,
   initialDate,
   initialBookings,
   openId,
 }: Props) {
-  const { date, bookings, loading, handleDateChange, handleBookingUpdate } =
+  const { date, bookings, loading, handleDateChange, handleBookingChange } =
     useBookings(restaurantId, initialDate, initialBookings);
-  const [selectedBooking, setSelectedBooking] =
-    useState<TimetableBooking | null>(() => {
-      const opened = initialBookings.find((b) => b.id === openId);
-      return opened ? toTimetableBooking(opened) : null;
-    });
+  const changes = useBookingChanges(handleBookingChange);
+  const [selectedId, setSelectedId] = useState(openId);
+  const selectedBooking = bookings.find((b) => b.id === selectedId);
 
-  function handleModalUpdate(updated: ModalBooking) {
-    handleBookingUpdate({
-      ...bookings.find((b) => b.id === updated.id)!,
-      status: updated.status,
-      notes: updated.notes,
-      internal_notes: updated.internal_notes,
-      is_delayed: updated.is_delayed,
-    });
-    setSelectedBooking(updated as TimetableBooking);
-  }
-
-  const activeBookings = bookings.filter(
-    (b) => !["cancelled", "no_show"].includes(b.status),
-  );
-  const cancelledBookings = bookings.filter((b) =>
-    ["cancelled", "no_show"].includes(b.status),
-  );
+  const activeBookings = bookings.filter((b) => holdsPlace(b.status));
+  const otherBookings = bookings.filter((b) => !holdsPlace(b.status));
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -121,9 +82,7 @@ export default function BookingsShell({
                         <BookingRow
                           key={booking.id}
                           booking={booking}
-                          onClick={() =>
-                            setSelectedBooking(toTimetableBooking(booking))
-                          }
+                          onClick={() => setSelectedId(booking.id)}
                         />
                       ))}
                     </tbody>
@@ -132,22 +91,20 @@ export default function BookingsShell({
               </div>
             )}
 
-            {/* Cancelled / no-show */}
-            {cancelledBookings.length > 0 && (
+            {/* Without a place */}
+            {otherBookings.length > 0 && (
               <div>
                 <p className="text-xs font-medium uppercase tracking-widest text-[#a09880] mb-3">
-                  Cancelled & No-shows
+                  Cancelled, declined & no-shows
                 </p>
                 <div className="overflow-hidden rounded-xl border border-[#e8e4dc] bg-white opacity-60">
                   <table className="w-full">
                     <tbody>
-                      {cancelledBookings.map((booking) => (
+                      {otherBookings.map((booking) => (
                         <BookingRow
                           key={booking.id}
                           booking={booking}
-                          onClick={() =>
-                            setSelectedBooking(toTimetableBooking(booking))
-                          }
+                          onClick={() => setSelectedId(booking.id)}
                         />
                       ))}
                     </tbody>
@@ -159,11 +116,13 @@ export default function BookingsShell({
         )}
       </div>
 
+      {changes.dialog}
       {selectedBooking && (
         <BookingModal
+          key={selectedBooking.id}
           booking={selectedBooking}
-          onClose={() => setSelectedBooking(null)}
-          onUpdate={handleModalUpdate}
+          onClose={() => setSelectedId(null)}
+          changes={changes}
           restaurantId={restaurantId}
         />
       )}

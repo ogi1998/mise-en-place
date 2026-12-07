@@ -7,6 +7,7 @@ import {
 	gridWidth,
 	nowLineLeft,
 	ROW_HEIGHT,
+	stackBookings,
 	HEADER_HEIGHT,
 	ZOOM_LEVELS,
 } from '@/services/manager/timetable/utils';
@@ -18,7 +19,8 @@ import { today } from '@/lib/dates';
 
 type TimetableGridProps = {
 	tables: TimetableTable[];
-	bookings: TimetableBooking[];
+	/** By table id, and by area id for those without a table: bookingRows() */
+	rows: Map<string, TimetableBooking[]>;
 	schedule: DaySchedule;
 	date: string;
 	areaId: string;
@@ -31,7 +33,7 @@ type TimetableGridProps = {
 
 export default function TimetableGrid({
 	tables,
-	bookings,
+	rows,
 	schedule,
 	date,
 	areaId,
@@ -112,8 +114,9 @@ export default function TimetableGrid({
 		return () => el.removeEventListener('wheel', handleWheel);
 	}, []);
 
-	const assignedBookings = bookings.filter((b) => b.table_ids.length > 0);
-	const unassignedBookings = bookings.filter((b) => b.table_ids.length === 0);
+	const bookingsIn = (row: string) => rows.get(row) ?? [];
+	const rowHeight = (row: string) => stackBookings(bookingsIn(row)).count * ROW_HEIGHT;
+	const unassignedBookings = bookingsIn(areaId);
 
 	if (schedule.is_closed) {
 		return (
@@ -132,7 +135,7 @@ export default function TimetableGrid({
 					{tables.map((table) => (
 						<div
 							key={table.id}
-							style={{ height: ROW_HEIGHT }}
+							style={{ height: rowHeight(table.id) }}
 							className='flex items-center border-b border-black/4 px-3 last:border-0'>
 							<div>
 								<p className='text-[12px] font-medium text-[#1a1a18]'>{table.name}</p>
@@ -143,7 +146,7 @@ export default function TimetableGrid({
 
 					{unassignedBookings.length > 0 && (
 						<div
-							style={{ height: ROW_HEIGHT }}
+							style={{ height: rowHeight(areaId) }}
 							className='flex items-center border-t border-dashed border-black/10 px-3'>
 							<p className='text-[10px] uppercase tracking-wider text-black/30'>Unassigned</p>
 						</div>
@@ -167,12 +170,11 @@ export default function TimetableGrid({
 
 						<div className='relative'>
 							{tables.map((table) => {
-								const tableBookings = assignedBookings.filter((b) => b.table_ids.includes(table.id));
 								return (
 									<TableRow
 										key={table.id}
 										table={table}
-										bookings={tableBookings}
+										bookings={bookingsIn(table.id)}
 										schedule={schedule}
 										totalWidth={totalWidth}
 										colWidth={colWidth}
@@ -185,7 +187,7 @@ export default function TimetableGrid({
 								);
 							})}
 
-							{nowLeft !== null && <NowLine left={nowLeft} height={tables.length * ROW_HEIGHT} />}
+							{nowLeft !== null && <NowLine left={nowLeft} height={tables.reduce((sum, table) => sum + rowHeight(table.id), 0)} />}
 						</div>
 
 						{unassignedBookings.length > 0 && (

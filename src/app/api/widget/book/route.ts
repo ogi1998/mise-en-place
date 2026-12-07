@@ -1,23 +1,13 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase-admin";
 import { getWidgetUser } from "@/lib/widget-auth";
-import {
-  createGuest,
-  createBooking,
-  getBookingRules,
-  getTablesForArea,
-  getExistingBookings,
-} from "@/services/widget/queries";
+import { createGuest, createBooking } from "@/services/widget/queries";
 import { bookingRequestSchema } from "@/schemas/guest/booking";
 import { getAvailableSlots } from "@/services/widget/availability";
 import { enabledLanguages, pickLanguage } from "@/lib/i18n/languages";
 import { notifyNewBooking } from "@/lib/messages/notify";
-import {
-  getBookingWindows,
-  isTableFree,
-  timeToMinutes,
-} from "@/services/widget/utils";
-import { instantAtMinutes } from "@/lib/dates";
+import { timeToMinutes } from "@/services/widget/utils";
+import { bookingTimes, STANDARD_MINUTES } from "@/lib/bookings";
 
 export async function POST(req: NextRequest) {
   const parsed = bookingRequestSchema.safeParse(await req.json().catch(() => null));
@@ -53,7 +43,7 @@ export async function POST(req: NextRequest) {
   // (same areas the widget lists in getActiveServiceAreas).
   const { data: area } = await supabase
     .from("service_areas")
-    .select("id, restaurants!inner(is_active)")
+    .select("id, is_indoor, restaurants!inner(is_active)")
     .eq("id", service_area_id)
     .eq("restaurant_id", restaurant_id)
     .eq("is_active", true)
@@ -74,52 +64,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Slot not available" }, { status: 409 });
   }
 
-  const rules = await getBookingRules(supabase, service_area_id);
-  if (!rules)
-    return NextResponse.json({ error: "Rules not found" }, { status: 400 });
-
-  const startMin = timeToMinutes(slot_time);
-  const startISO = instantAtMinutes(booking_date, startMin).toISOString();
-  const endISO = instantAtMinutes(
-    booking_date,
-    startMin + rules.booking_duration,
-  ).toISOString();
-
-  const tables = await getTablesForArea(supabase, service_area_id, party_size);
-  if (tables.length === 0) {
-    return NextResponse.json(
-      { error: "No tables available for this party size" },
-      { status: 409 },
-    );
-  }
-
-  const existingBookings = await getExistingBookings(
-    supabase,
-    service_area_id,
-    booking_date,
-  );
-  const bookingsByTable: Record<
-    string,
-    { startMin: number; endMin: number }[]
-  > = {};
-  for (const booking of existingBookings) {
-    const windows = getBookingWindows([booking], rules.buffer_time);
-    for (const bt of booking.booking_tables) {
-      if (!bookingsByTable[bt.table_id]) bookingsByTable[bt.table_id] = [];
-      bookingsByTable[bt.table_id].push(...windows);
-    }
-  }
-
-  const slotEndMin = startMin + rules.booking_duration;
-  const freeTable = tables.find((t) =>
-    isTableFree(t.id, startMin, slotEndMin, bookingsByTable),
-  );
-  if (!freeTable) {
-    return NextResponse.json(
-      { error: "Slot no longer available" },
-      { status: 409 },
-    );
-  }
+  const times = bookingTimes(booking_date, timeToMinutes(slot_time), STANDARD_MINUTES);
+  if (!times) return NextResponse.json({ error: "Slot not available" }, { status: 409 });
 
   const guest = await createGuest(supabase, {
     first_name,
@@ -145,32 +91,29 @@ export async function POST(req: NextRequest) {
     requestedLanguage,
   );
 
-  const booking = await createBooking(supabase, {
+  const { data: booking, isFull } = await createBooking(supabase, {
     restaurant_id,
     service_area_id,
     guest_id: guest.id,
     party_size,
     booking_date,
-    start_time: startISO,
-    end_time: endISO,
+    ...times,
     notes,
     allergens,
-    status: "pending",
+    status: "requested",
+    // Until guests are asked (#66), the area they picked is their wish.
+    area_wish: area.is_indoor ? "inside" : "terrace",
     source: "online",
     language,
   });
 
+  // Someone else took the last places since the check above.
+  if (isFull) return NextResponse.json({ error: "Day is full" }, { status: 409 });
   if (!booking)
     return NextResponse.json(
       { error: "Failed to create booking" },
       { status: 500 },
     );
-
-  await supabase.from("booking_tables").insert({
-    booking_id: booking.id,
-    table_id: freeTable.id,
-    restaurant_id,
-  });
 
   after(() => notifyNewBooking(booking.id));
 

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Language } from "@/lib/i18n/languages";
 import type { WidgetRestaurant, WidgetServiceArea, WidgetEvent } from "./types";
+import { DAY_FULL, type AreaWish } from "@/lib/bookings";
 import { today } from "@/lib/dates";
 
 export async function getRestaurantBySlug(
@@ -82,46 +83,11 @@ export async function getBookingRules(
   const { data } = await supabase
     .from("booking_rules")
     .select(
-      "booking_duration, buffer_time, min_time_before_slot, booking_before_closing, future_booking_window, min_guests, max_guests_online",
+      "min_time_before_slot, booking_before_closing, future_booking_window, min_guests, max_guests_online",
     )
     .eq("service_area_id", serviceAreaId)
     .single();
   return data;
-}
-
-export async function getTablesForArea(
-  supabase: SupabaseClient,
-  serviceAreaId: string,
-  partySize: number,
-) {
-  const { data } = await supabase
-    .from("tables")
-    .select("id, min_seats, max_seats")
-    .eq("service_area_id", serviceAreaId)
-    .eq("is_active", true)
-    .eq("is_active_online", true)
-    .lte("min_seats", partySize)
-    .gte("max_seats", partySize);
-  return (data ?? []) as { id: string; min_seats: number; max_seats: number }[];
-}
-
-export async function getExistingBookings(
-  supabase: SupabaseClient,
-  serviceAreaId: string,
-  date: string,
-) {
-  const { data } = await supabase
-    .from("bookings")
-    .select("id, start_time, end_time, booking_tables(table_id)")
-    .eq("service_area_id", serviceAreaId)
-    .eq("booking_date", date)
-    .not("status", "in", '("cancelled","no_show")');
-  return (data ?? []) as {
-    id: string;
-    start_time: string;
-    end_time: string;
-    booking_tables: { table_id: string }[];
-  }[];
 }
 
 export async function createGuest(
@@ -208,15 +174,18 @@ export async function createBooking(
     end_time: string;
     notes: string | null;
     allergens: string[];
-    status: "pending";
+    status: "requested";
+    area_wish: AreaWish;
     source: "online";
     language: Language;
   },
-): Promise<{ id: string; booking_number: string } | null> {
-  const { data } = await supabase
+): Promise<{ data: { id: string } | null; isFull: boolean }> {
+  const { data, error } = await supabase
     .from("bookings")
     .insert(payload)
-    .select("id, booking_number")
+    .select("id")
     .single();
-  return data;
+  const isFull = !!error?.message.includes(DAY_FULL);
+  if (error && !isFull) console.error("[createBooking]", error);
+  return { data, isFull };
 }

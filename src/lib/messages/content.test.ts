@@ -5,7 +5,7 @@ import { bookingReceived, greetingName, ownerNewBooking, ownerVoucherOrdered, ow
 import { renderEmail, type EmailContent } from './layout'
 
 const BOOKING: BookingMessageData = {
-  number: 31, date: '2026-12-07', startTime: '2026-12-07T18:30:00+00:00', partySize: 2, area: 'Terasa',
+  number: 'R-2026-0031', date: '2026-12-07', startTime: '2026-12-07T18:30:00+00:00', partySize: 2, area: 'Terasa',
   firstName: 'Ana', lastName: 'TYPEDlast', email: 'ana@example.com', phone: '+386 40 111 222',
   notes: 'TYPEDnotes <b>x</b>', allergens: ['Gluten'], language: 'sl',
 }

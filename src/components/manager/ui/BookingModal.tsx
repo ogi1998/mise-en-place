@@ -2,60 +2,36 @@
 
 import { useState } from "react";
 import { X, Phone, Mail, AlertTriangle, Users } from "lucide-react";
-import { supabase } from "@/lib/supabase";
-import type { TimetableBooking } from "@/services/manager/timetable/types";
-import type {
-  FloorPlanBooking,
-  FloorPlanTable,
-} from "@/services/manager/floor-plan/types";
-import { useDisplay } from '@/components/manager/layout/Preferences';
-import { hasCapacityMismatch } from "@/services/manager/floor-plan/utils";
-import { bookingGuestName } from '@/services/manager/bookings/guest-name';
-import type { BookingStatus } from "@/types/database";
 import CapacityWarning from "@/components/manager/floor-plan/CapacityWarning";
-
-export type ModalBooking = TimetableBooking | FloorPlanBooking;
+import { useDisplay } from "@/components/manager/layout/Preferences";
+import { ACTION_LABELS, type BookingChanges } from "@/hooks/manager/bookings/useBookingChanges";
+import { AREA_WISHES, AREA_WISH_LABELS, bookingActions, TABLE_NOTE_MAX, type AreaWish, type BookingAction } from "@/lib/bookings";
+import { isFieldEnabled } from "@/lib/modules";
+import { bookingGuestName } from "@/services/manager/bookings/guest-name";
+import type { StaffBooking } from "@/services/manager/bookings/types";
+import { STATUS_COLORS, STATUS_LABELS } from "@/services/manager/bookings/utils";
+import type { FloorPlanTable } from "@/services/manager/floor-plan/types";
+import { hasCapacityMismatch } from "@/services/manager/floor-plan/utils";
 
 type BookingModalProps = {
   onClose: () => void;
   restaurantId: string;
-  booking?: ModalBooking;
-  onUpdate?: (updated: ModalBooking) => void;
+  booking?: StaffBooking;
+  /** The screen's, so Undo and its question still work when this window is closed. */
+  changes: BookingChanges;
   table?: FloorPlanTable;
-  unassignedBookings?: FloorPlanBooking[];
+  unassignedBookings?: StaffBooking[];
   onAssigned?: () => void;
 };
 
-const STATUSES: { value: BookingStatus; label: string }[] = [
-  { value: "pending", label: "Pending" },
-  { value: "confirmed", label: "Confirmed" },
-  { value: "seated", label: "Seated" },
-  { value: "completed", label: "Completed" },
-  { value: "cancelled", label: "Cancelled" },
-];
-
-function statusColors(status: string) {
-  switch (status) {
-    case "confirmed":
-      return "bg-[#d4e8d0] text-[#2a5c24]";
-    case "pending":
-      return "bg-[#fdf0d5] text-[#7a5c1a]";
-    case "seated":
-      return "bg-[#d0e4f7] text-[#1a3d6b]";
-    case "completed":
-      return "bg-[#e8e8e8] text-[#444]";
-    case "cancelled":
-      return "bg-[#f7d5d5] text-[#6b1a1a]";
-    default:
-      return "bg-black/6 text-black/50";
-  }
-}
+const LABEL = "mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-black/35";
+const CONTROL = "w-full rounded-xl border border-black/8 bg-black/2 px-3 py-2.5 text-[13px] text-[#1a1a18] placeholder-black/25 outline-none focus:border-black/20 focus:bg-white";
 
 export default function BookingModal({
   onClose,
   restaurantId,
   booking,
-  onUpdate,
+  changes: { act, save },
   table,
   unassignedBookings,
   onAssigned,
@@ -64,9 +40,10 @@ export default function BookingModal({
   const isFloorPlanMode = !!table;
   const isOccupied = !!booking;
 
-  const [status, setStatus] = useState<BookingStatus>(
-    (booking?.status as BookingStatus) ?? "pending",
-  );
+  const hasSpend = isFieldEnabled({ id: restaurantId }, "loyalty_and_spend");
+
+  const [tableNote, setTableNote] = useState(booking?.table_note ?? "");
+  const [areaWish, setAreaWish] = useState<AreaWish | null>(booking?.area_wish ?? null);
   const [notes, setNotes] = useState(booking?.notes ?? "");
   const [internalNotes, setInternalNotes] = useState(
     booking?.internal_notes ?? "",
@@ -76,15 +53,15 @@ export default function BookingModal({
     booking?.spend_amount != null ? String(booking.spend_amount) : ''
   );
   const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [asksToDecline, setAsksToDecline] = useState(false);
   const [activeTab, setActiveTab] = useState<"details" | "notes">("details");
   const [selectedBookingId, setSelectedBookingId] = useState("");
   const [isAssigning, setIsAssigning] = useState(false);
 
   const guestName = booking ? bookingGuestName(booking) : "Walk-in";
 
-  const bookingNumber = booking
-    ? `#${String(booking.booking_number).padStart(4, "0")}`
-    : "";
+  const bookingNumber = booking?.booking_number ?? "";
 
   const selectedUnassigned = unassignedBookings?.find(
     (b) => b.id === selectedBookingId,
@@ -97,58 +74,36 @@ export default function BookingModal({
   async function handleSave() {
     if (!booking) return;
     setIsSaving(true);
-    try {
-      const { data } = await supabase
-        .from("bookings")
-        .update({
-          status,
-          notes: notes || null,
-          internal_notes: internalNotes || null,
-          is_delayed: isDelayed,
-          spend_amount: spendAmount !== '' ? parseFloat(spendAmount) : null,
-          ...(status === "confirmed"
-            ? { confirmed_at: new Date().toISOString() }
-            : {}),
-          ...(status === "cancelled"
-            ? { cancelled_at: new Date().toISOString() }
-            : {}),
-        })
-        .eq("id", booking.id)
-        .eq("restaurant_id", restaurantId)
-        .select(
-          `
-					id, booking_number, status, party_size,
-					start_time, end_time, notes, internal_notes, is_delayed, spend_amount, erased_at,
-					guests(first_name, last_name, email, phone)
-				`,
-        )
-        .single();
+    const problem = await save(booking.id, {
+      notes: notes || null,
+      internal_notes: internalNotes || null,
+      is_delayed: isDelayed,
+      table_note: tableNote || null,
+      area_wish: areaWish,
+      ...(hasSpend && { spend_amount: spendAmount !== "" ? parseFloat(spendAmount) : null }),
+    });
+    setIsSaving(false);
+    setError(problem);
+    if (!problem) onClose();
+  }
 
-      if (data) {
-        onUpdate?.({
-          ...(data as unknown as ModalBooking),
-          table_ids: booking.table_ids,
-        });
-        onClose();
-      }
-    } finally {
-      setIsSaving(false);
-    }
+  /** Saved at once; notes being written stay as they are. Declining is final, so it asks first. */
+  async function handleAction(action: BookingAction) {
+    if (!booking) return;
+    if (action === "decline" && !asksToDecline) return setAsksToDecline(true);
+    setAsksToDecline(false);
+    setIsSaving(true);
+    await act(booking.id, action);
+    setIsSaving(false);
   }
 
   async function handleAssign() {
     if (!selectedBookingId || !table) return;
     setIsAssigning(true);
-    try {
-      await supabase.from("booking_tables").insert({
-        booking_id: selectedBookingId,
-        table_id: table.id,
-        restaurant_id: restaurantId,
-      });
-      onAssigned?.();
-    } finally {
-      setIsAssigning(false);
-    }
+    const problem = await save(selectedBookingId, { table_note: table.name.slice(0, TABLE_NOTE_MAX) });
+    setIsAssigning(false);
+    setError(problem);
+    if (!problem) onAssigned?.();
   }
 
   function renderHeader() {
@@ -220,8 +175,7 @@ export default function BookingModal({
                         {name}
                       </p>
                       <p className="text-[11px] text-black/40">
-                        {time} · {b.party_size} guests · #
-                        {String(b.booking_number).padStart(4, "0")}
+                        {time} · {b.party_size} guests · {b.booking_number}
                       </p>
                     </button>
                   );
@@ -293,25 +247,50 @@ export default function BookingModal({
                 </div>
               )}
 
-              <div>
-                <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-black/35">
-                  Status
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {STATUSES.map((s) => (
-                    <button
-                      key={s.value}
-                      onClick={() => setStatus(s.value)}
-                      className={`rounded-full px-3 py-1 text-[11px] font-medium transition-all ${
-                        status === s.value
-                          ? statusColors(s.value)
-                          : "bg-black/4 text-black/40 hover:bg-black/8"
-                      }`}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
+              {booking && (
+                <div>
+                  <p className={LABEL}>Status</p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className={`mr-1 rounded-full border px-3 py-1 text-[11px] font-medium ${STATUS_COLORS[booking.status]}`}>
+                      {STATUS_LABELS[booking.status]}
+                    </span>
+                    {bookingActions(booking).map((action) => (
+                      <button
+                        key={action}
+                        type="button"
+                        onClick={() => handleAction(action)}
+                        disabled={isSaving}
+                        className={`rounded-full border border-black/10 px-3 py-1 text-[11px] font-medium transition-colors hover:bg-black/5 disabled:opacity-40 ${
+                          action === "decline" || action === "cancel" ? "text-red-600" : "text-[#1a1a18]"
+                        }`}
+                      >
+                        {action === "decline" && asksToDecline ? "Yes, decline" : ACTION_LABELS[action]}
+                      </button>
+                    ))}
+                  </div>
+                  {booking.over_limit && <p className="mt-1.5 text-[11px] font-medium text-amber-700">Added over the guest limit</p>}
+                  {asksToDecline && <p role="status" className="mt-1.5 text-[11px] text-black/50">Declining can’t be undone.</p>}
                 </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <label>
+                  <span className={LABEL}>Table</span>
+                  <input
+                    value={tableNote}
+                    onChange={(e) => setTableNote(e.target.value)}
+                    maxLength={TABLE_NOTE_MAX}
+                    placeholder="e.g. T4"
+                    className={CONTROL}
+                  />
+                </label>
+                <label>
+                  <span className={LABEL}>Area wish</span>
+                  <select value={areaWish ?? ""} onChange={(e) => setAreaWish((e.target.value || null) as AreaWish | null)} className={CONTROL}>
+                    <option value="">No preference</option>
+                    {AREA_WISHES.map((wish) => <option key={wish} value={wish}>{AREA_WISH_LABELS[wish]}</option>)}
+                  </select>
+                </label>
               </div>
 
               <div className="flex items-center justify-between rounded-xl border border-black/6 px-3 py-2.5">
@@ -335,20 +314,20 @@ export default function BookingModal({
                 </button>
               </div>
 
-              <div>
-                <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-black/35">
-                  Spend
-                </p>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="0.00"
-                  value={spendAmount}
-                  onChange={(e) => setSpendAmount(e.target.value)}
-                  className="w-full rounded-xl border border-black/8 bg-black/2 px-3 py-2.5 text-[13px] text-[#1a1a18] placeholder-black/25 outline-none focus:border-black/20 focus:bg-white"
-                />
-              </div>
+              {hasSpend && (
+                <label className="block">
+                  <span className={LABEL}>Spend</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={spendAmount}
+                    onChange={(e) => setSpendAmount(e.target.value)}
+                    className={CONTROL}
+                  />
+                </label>
+              )}
 
               {booking?.guests && (
                 <div>
@@ -378,8 +357,7 @@ export default function BookingModal({
                 </div>
               )}
 
-              {booking && "allergens" in booking &&
-                (booking.allergens?.length ?? 0) > 0 && (
+              {booking && (booking.allergens?.length ?? 0) > 0 && (
                   <div>
                     <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-black/35">
                       Allergens
@@ -411,6 +389,7 @@ export default function BookingModal({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={3}
+                  maxLength={1000}
                   placeholder="Notes from guest..."
                   className="w-full resize-none rounded-xl border border-black/8 bg-black/2 px-3 py-2.5 text-[13px] text-[#1a1a18] placeholder-black/25 outline-none focus:border-black/20 focus:bg-white"
                 />
@@ -423,6 +402,7 @@ export default function BookingModal({
                   value={internalNotes}
                   onChange={(e) => setInternalNotes(e.target.value)}
                   rows={3}
+                  maxLength={5000}
                   placeholder="Internal notes (not visible to guest)..."
                   className="w-full resize-none rounded-xl border border-black/8 bg-black/2 px-3 py-2.5 text-[13px] text-[#1a1a18] placeholder-black/25 outline-none focus:border-black/20 focus:bg-white"
                 />
@@ -436,7 +416,7 @@ export default function BookingModal({
             onClick={onClose}
             className="rounded-lg px-4 py-2 text-[12px] text-black/40 transition-colors hover:bg-black/5 hover:text-black/70"
           >
-            Cancel
+            Close
           </button>
           <button
             onClick={handleSave}
@@ -469,6 +449,7 @@ export default function BookingModal({
         {isFloorPlanMode && !isOccupied
           ? renderAssignMode()
           : renderBookingContent()}
+        {error && <p role="alert" className="px-5 pb-3 text-[12px] text-red-600">{error}</p>}
       </div>
     </>
   );

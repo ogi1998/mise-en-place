@@ -1,4 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { HOLDS_PLACE } from '@/lib/bookings'
+import { STAFF_BOOKING_COLUMNS } from '@/services/manager/bookings/types'
 import type { FloorPlanTable, FloorPlanBooking } from './types'
 
 export async function getFloorPlanTables(
@@ -22,38 +24,15 @@ export async function getFloorPlanBookings(
   restaurantId: string,
   date: string
 ): Promise<FloorPlanBooking[]> {
-  const { data: bookings } = await supabase
+  const { data, error } = await supabase
     .from('bookings')
-    .select(`
-      id, booking_number, status, party_size,
-      start_time, end_time, notes, internal_notes, is_delayed,
-      guests(first_name, last_name, email, phone)
-    `)
+    .select(STAFF_BOOKING_COLUMNS)
     .eq('restaurant_id', restaurantId)
     .eq('booking_date', date)
-    .not('status', 'in', '("cancelled","no_show","completed")')
+    .in('status', HOLDS_PLACE)
 
-  if (!bookings?.length) return []
-
-  const bookingIds = bookings.map((b) => b.id)
-  const { data: bookingTables } = await supabase
-    .from('booking_tables')
-    .select('booking_id, table_id')
-    .in('booking_id', bookingIds)
-
-  const tableMap = (bookingTables ?? []).reduce<Record<string, string[]>>(
-    (acc, row) => {
-      if (!acc[row.booking_id]) acc[row.booking_id] = []
-      acc[row.booking_id].push(row.table_id)
-      return acc
-    },
-    {}
-  )
-
-  return bookings.map((b) => ({
-    ...(b as unknown as Omit<FloorPlanBooking, 'table_ids'>),
-    table_ids: tableMap[b.id] ?? [],
-  }))
+  if (error) console.error('[getFloorPlanBookings]', error)
+  return (data ?? []) as unknown as FloorPlanBooking[]
 }
 
 export async function updateTablePosition(
@@ -77,15 +56,4 @@ export async function clearTablePosition(
     .from('tables')
     .update({ floor_plan_x: null, floor_plan_y: null, floor_plan_rotation: null })
     .eq('id', tableId)
-}
-
-export async function assignBookingToTable(
-  supabase: SupabaseClient,
-  bookingId: string,
-  tableId: string,
-  restaurantId: string
-): Promise<void> {
-  await supabase
-    .from('booking_tables')
-    .insert({ booking_id: bookingId, table_id: tableId, restaurant_id: restaurantId })
 }

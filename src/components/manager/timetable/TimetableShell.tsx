@@ -17,13 +17,19 @@ import { getEventsForDate } from "@/services/manager/events/queries";
 import type { Event } from "@/services/manager/events/types";
 
 import { FALLBACK_SCHEDULE } from "@/services/manager/timetable/types";
-import { ZOOM_LEVELS, DEFAULT_ZOOM_INDEX } from "@/services/manager/timetable/utils";
+import { bookingRows, ZOOM_LEVELS, DEFAULT_ZOOM_INDEX } from "@/services/manager/timetable/utils";
 import { useDisplay } from '@/components/manager/layout/Preferences'
 import TimetableHeader from "@/components/manager/timetable/TimetableHeader";
 import AreaTabs from "@/components/manager/ui/AreaTabs";
 import TimetableGrid from "@/components/manager/timetable/TimetableGrid";
 import BookingModal from "@/components/manager/ui/BookingModal";
-import BookingContextMenu from "@/components/manager/timetable/BookingContextMenu";
+import BookingContextMenu, { type MenuAction } from "@/components/manager/timetable/BookingContextMenu";
+import { useToast } from "@/components/ui/Toast";
+import { useBookingChanges } from "@/hooks/manager/bookings/useBookingChanges";
+import { guestsOf } from "@/lib/bookings";
+import { formatTime } from "@/lib/dates";
+import { getGuestLimit } from "@/services/bookings/guest-limit";
+import type { BookingChange } from "@/services/manager/bookings/types";
 import NewBookingModal from "@/components/manager/timetable/NewBookingModal";
 
 export type AreaData = {
@@ -39,6 +45,8 @@ type TimetableShellProps = {
   initialAreaData: AreaData[];
   initialBookings: TimetableBooking[];
   initialEvents: Event[];
+  /** null = couldn't be loaded */
+  initialLimit: number | null;
   openId: string | null;
 };
 
@@ -49,9 +57,11 @@ export default function TimetableShell({
   initialAreaData,
   initialBookings,
   initialEvents,
+  initialLimit,
   openId,
 }: TimetableShellProps) {
   const display = useDisplay()
+  const toast = useToast()
   const [date, setDate] = useState(initialDate);
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
   const [activeAreaIds, setActiveAreaIds] = useState<string[]>(
@@ -60,9 +70,10 @@ export default function TimetableShell({
   const [areaData, setAreaData] = useState<AreaData[]>(initialAreaData);
   const [bookings, setBookings] = useState(initialBookings);
   const [dayEvents, setDayEvents] = useState<Event[]>(initialEvents);
+  const [limit, setLimit] = useState(initialLimit);
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedBooking, setSelectedBooking] =
-    useState<TimetableBooking | null>(() => initialBookings.find((b) => b.id === openId) ?? null);
+  const [selectedId, setSelectedId] = useState(openId);
+  const selectedBooking = bookings.find((b) => b.id === selectedId);
   const [contextMenu, setContextMenu] = useState<{
     booking: TimetableBooking;
     x: number;
@@ -78,9 +89,10 @@ export default function TimetableShell({
     async (newDate: string, areaIds: string[]) => {
       setIsLoading(true);
       try {
-        const [newBookings, newEvents, ...areaResults] = await Promise.all([
+        const [newBookings, newEvents, newLimit, ...areaResults] = await Promise.all([
           getTimetableBookings(supabase, restaurantId, newDate),
           getEventsForDate(supabase, restaurantId, newDate),
+          getGuestLimit(supabase, restaurantId, newDate),
           ...areaIds.map((areaId) =>
             Promise.all([
               getTimetableTables(supabase, restaurantId, areaId),
@@ -91,6 +103,7 @@ export default function TimetableShell({
 
         setBookings(newBookings as TimetableBooking[]);
         setDayEvents(newEvents as Event[]);
+        setLimit(newLimit);
         setAreaData(
           areaIds.map((areaId, i) => {
             const [tables, schedule] = areaResults[i] as [
@@ -127,89 +140,48 @@ export default function TimetableShell({
     [date, fetchData],
   );
 
-  const handleBookingUpdate = useCallback((updated: TimetableBooking) => {
-    setBookings((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
-    setSelectedBooking(updated);
+  const handleBookingChange = useCallback((change: BookingChange) => {
+    setBookings((prev) => prev.map((b) => (b.id === change.id ? { ...b, ...change } : b)));
   }, []);
+  const changes = useBookingChanges(handleBookingChange);
 
-  const handleContextMenuAction = useCallback(
-    async (action: 'edit' | 'duplicate' | 'cancel' | 'no_show' | 'unassign', booking: TimetableBooking) => {
-      setContextMenu(null);
+  async function handleContextMenuAction(action: MenuAction, booking: TimetableBooking) {
+    setContextMenu(null);
+    if (action === 'edit') return setSelectedId(booking.id);
+    if (action === 'clear_table') {
+      const error = await changes.save(booking.id, { table_note: null });
+      return toast({ message: error ?? 'Table removed.' });
+    }
+    if (action !== 'duplicate') return changes.act(booking.id, action);
 
-      if (action === 'edit') {
-        setSelectedBooking(booking);
-        return;
-      }
-
-      if (action === 'cancel') {
-        const { error } = await supabase
-          .from('bookings')
-          .update({ status: 'cancelled', cancelled_at: new Date().toISOString() })
-          .eq('id', booking.id);
-        if (!error) {
-          setBookings((prev) => prev.map((b) =>
-            b.id === booking.id ? { ...b, status: 'cancelled' as const } : b
-          ));
-        }
-        return;
-      }
-
-      if (action === 'no_show') {
-        const { error } = await supabase
-          .from('bookings')
-          .update({ status: 'no_show' })
-          .eq('id', booking.id);
-        if (!error) {
-          setBookings((prev) => prev.map((b) =>
-            b.id === booking.id ? { ...b, status: 'no_show' as const } : b
-          ));
-        }
-        return;
-      }
-
-      if (action === 'unassign') {
-        const { error } = await supabase
-          .from('booking_tables')
-          .delete()
-          .eq('booking_id', booking.id);
-        if (!error) {
-          setBookings((prev) => prev.map((b) =>
-            b.id === booking.id ? { ...b, table_ids: [] } : b
-          ));
-        }
-        return;
-      }
-
-      if (action === 'duplicate') {
-        await fetch('/api/manager/bookings', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            date,
-            start_time: booking.start_time,
-            end_time: booking.end_time,
-            party_size: booking.party_size,
-            table_id: booking.table_ids[0] ?? null,
-            area_id: booking.service_area_id,
-            guest_id: booking.guest_id,
-            notes: booking.notes,
-          }),
-        });
-        fetchData(date, activeAreaIds);
-      }
-    },
-    [date, activeAreaIds, fetchData],
-  );
+    const copy = await changes.add({
+      date,
+      start: formatTime(booking.start_time),
+      minutes: (Date.parse(booking.end_time) - Date.parse(booking.start_time)) / 60_000,
+      party_size: booking.party_size,
+      table_note: booking.table_note,
+      area_wish: booking.area_wish,
+      area_id: booking.service_area_id,
+      guest_id: booking.guest_id,
+      notes: booking.notes,
+    });
+    if (!copy) return;
+    toast({ message: copy.error ?? `Copied as ${copy.booking_number}.` });
+    if (copy.error === undefined) fetchData(date, activeAreaIds);
+  }
 
   const visibleAreaData = areaData.filter((ad) =>
     activeAreaIds.includes(ad.area.id),
   );
+  const rows = bookingRows(bookings, visibleAreaData, initialAreas.map((a) => a.id));
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <TimetableHeader
         date={date}
         onDateChange={handleDateChange}
+        guests={guestsOf(bookings)}
+        limit={limit}
         specialDayLabel={areaData[0]?.schedule.special_day_label}
         isClosed={areaData[0]?.schedule.is_closed}
         eventNames={dayEvents.map((e) => {
@@ -244,13 +216,13 @@ export default function TimetableShell({
             )}
             <TimetableGrid
               tables={tables}
-              bookings={bookings}
+              rows={rows}
               schedule={schedule}
               date={date}
               areaId={area.id}
               zoomIndex={zoomIndex}
               onZoomChange={(updater) => setZoomIndex(updater)}
-              onBookingClick={setSelectedBooking}
+              onBookingClick={(booking) => setSelectedId(booking.id)}
               onBookingContextMenu={(booking, x, y) =>
                 setContextMenu({ booking, x, y })
               }
@@ -263,11 +235,13 @@ export default function TimetableShell({
         })}
       </div>
 
+      {changes.dialog}
       {selectedBooking && (
         <BookingModal
+          key={selectedBooking.id}
           booking={selectedBooking}
-          onClose={() => setSelectedBooking(null)}
-          onUpdate={handleBookingUpdate}
+          onClose={() => setSelectedId(null)}
+          changes={changes}
           restaurantId={restaurantId}
         />
       )}
@@ -284,12 +258,12 @@ export default function TimetableShell({
 
       {newBooking && (
         <NewBookingModal
-          restaurantId={restaurantId}
           table={newBooking.table}
           areaId={newBooking.areaId}
           date={date}
           startTime={newBooking.startTime}
           onClose={() => setNewBooking(null)}
+          add={changes.add}
           onCreated={() => fetchData(date, activeAreaIds)}
         />
       )}
