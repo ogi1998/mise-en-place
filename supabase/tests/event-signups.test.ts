@@ -131,6 +131,41 @@ describe('signups', () => {
   })
 })
 
+describe('cancelling an event', () => {
+  const cancel = (restaurant = A) => sql<{ cancel_event: string }>(`SELECT public.cancel_event('${restaurant}', '${EVENT}')`)
+  const states = async () => (await sql<{ state: string }>('SELECT state FROM public.event_signups ORDER BY reference')).map((row) => row.state)
+
+  it('cancels every active signup, keeps who has paid, and tells which ones', async () => {
+    for (const state of ['held', 'confirmed', 'waiting', 'expired', 'cancelled']) await signUp({ state })
+    await sql(`UPDATE public.event_signups SET paid_at = now() WHERE state = 'confirmed'`)
+    expect(await cancel()).toHaveLength(3)
+    expect(await states()).toEqual(['cancelled', 'cancelled', 'cancelled', 'expired', 'cancelled'])
+    expect(await sql('SELECT 1 FROM public.event_signups WHERE paid_at IS NOT NULL')).toHaveLength(1)
+    expect(await sql(`SELECT status FROM public.events WHERE id = '${EVENT}'`)).toEqual([{ status: 'cancelled' }])
+  })
+
+  it('works once, and only for the own restaurant', async () => {
+    await signUp()
+    await expect(cancel(B)).rejects.toThrow('event_cancelled')
+    expect(await states()).toEqual(['confirmed'])
+    await cancel()
+    await expect(cancel()).rejects.toThrow('event_cancelled')
+  })
+
+  it('refuses signups afterwards, new ones and old ones that come back', async () => {
+    const { id: signup } = await signUp()
+    await cancel()
+    for (const state of ['held', 'confirmed', 'waiting']) await expect(signUp({ state })).rejects.toThrow('event_cancelled')
+    await expect(sql(`UPDATE public.event_signups SET state = 'confirmed' WHERE id = '${signup}'`)).rejects.toThrow('event_cancelled')
+  })
+
+  it('is only for the server', async () => {
+    for (const role of ['anon', 'authenticated'] as const) {
+      await expect(database.as(role, MANAGER_A, `SELECT public.cancel_event('${A}', '${EVENT}')`)).rejects.toThrow('permission denied')
+    }
+  })
+})
+
 describe('who sees what', () => {
   const names = (role: 'anon' | 'authenticated', user: string | null) =>
     database.as<{ name: string }>(role, user, 'SELECT name FROM public.events ORDER BY name').then((rows) => rows.map((row) => row.name))

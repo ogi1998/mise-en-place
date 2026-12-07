@@ -5,7 +5,7 @@ import { eventUpdateSchema, missingToPublish } from '@/schemas/manager/events'
 import { eventRow } from '@/services/manager/events/form'
 import { deletePictures } from '@/services/manager/events/picture-files'
 import { EVENT_CHANGED, eventErrorMessage, getEvent } from '@/services/manager/events/queries'
-import { isEventLocked } from '@/services/manager/events/status'
+import { eventStatus, isEventLocked } from '@/services/manager/events/status'
 
 type Context = { params: Promise<{ id: string }> }
 
@@ -47,6 +47,38 @@ export async function PUT(request: NextRequest, { params }: Context) {
     return NextResponse.json({ error: message }, { status: error.code === 'P0001' ? 409 : 500 })
   }
   if (!data) return NextResponse.json({ error: EVENT_CHANGED }, { status: 409 })
+  return NextResponse.json(data)
+}
+
+const closeSchema = z.object({ signups_closed: z.boolean() }).strict()
+
+/** Closes or reopens sign-ups. Leaves updated_at alone: the form doesn't save this, so an open form stays valid. */
+export async function PATCH(request: NextRequest, { params }: Context) {
+  const { id } = await params
+  const manager = await getApiManager('events')
+  if (manager.response) return manager.response
+  const { supabase, restaurantId } = manager
+
+  const parsed = closeSchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success || !z.guid().safeParse(id).success) {
+    return NextResponse.json({ error: 'Some of the details are not valid.' }, { status: 400 })
+  }
+  const event = await getEvent(supabase, restaurantId, id)
+  if (!event || event.kind === 'package') return NextResponse.json({ error: 'This event no longer exists.' }, { status: 404 })
+  if (['past', 'cancelled'].includes(eventStatus(event, new Date()))) {
+    return NextResponse.json({ error: 'This event is already over or cancelled.' }, { status: 409 })
+  }
+
+  const { data, error } = await supabase
+    .from('events')
+    .update(parsed.data)
+    .eq('id', id)
+    .eq('restaurant_id', restaurantId)
+    .neq('status', 'cancelled')
+    .select('id')
+    .maybeSingle()
+  if (error) return NextResponse.json({ error: eventErrorMessage(error) }, { status: 500 })
+  if (!data) return NextResponse.json({ error: 'This event is already over or cancelled.' }, { status: 409 })
   return NextResponse.json(data)
 }
 

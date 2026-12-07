@@ -1,46 +1,35 @@
 'use client'
 
-import Link from 'next/link'
 import { Package } from 'lucide-react'
 import { useDisplay } from '@/components/manager/layout/Preferences'
 import { Meter } from '@/components/manager/ui/Tile'
-import { Chip, type ChipTone } from '@/components/ui/Chip'
+import { Chip } from '@/components/ui/Chip'
 import { formatDate } from '@/lib/dates'
 import { formatMoney } from '@/lib/i18n/languages'
 import { plural } from '@/lib/plural'
 import type { EventStatus } from '@/services/manager/events/status'
-import type { EventKind, EventWithTotals } from '@/services/manager/events/types'
+import type { EventWithTotals } from '@/services/manager/events/types'
 import EventStatusChip from './EventStatusChip'
+import { KINDS, packageDays } from './labels'
 
-const KIND: Record<EventKind, { label: string; tone: ChipTone }> = {
-  restaurant: { label: 'Restaurant event', tone: 'seat' },
-  standalone: { label: 'Event on its own', tone: 'info' },
-  package: { label: 'Package', tone: 'neutral' },
-}
+type Props = { event: EventWithTotals; status: EventStatus; onOpen: () => void }
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-
-type Props = { event: EventWithTotals; status: EventStatus }
-
-export default function EventRow({ event, status }: Props) {
+export default function EventRow({ event, status, onOpen }: Props) {
   const display = useDisplay()
   const isPackage = event.kind === 'package'
 
   const details = isPackage
-    ? [
-        event.weekdays.map((day) => WEEKDAYS[day - 1]).join(', '),
-        event.valid_from && event.valid_until && `${display.date(event.valid_from)} – ${display.date(event.valid_until)}`,
-        event.daily_limit && `up to ${event.daily_limit} a day`,
-      ]
+    ? [packageDays(event, display)]
     : [
         event.time_start && event.time_end ? `${display.time(event.time_start)}–${display.time(event.time_end)}` : 'No time yet',
         event.waiting > 0 && `${event.waiting} on the waiting list`,
       ]
 
   return (
-    <Link
-      href={`/events/${event.id}`}
-      className="flex items-center gap-3.5 rounded-card bg-surface p-3 text-left transition-colors hover:bg-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-full cursor-pointer items-center gap-3.5 rounded-card bg-surface p-3 text-left transition-colors hover:bg-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       <span className="flex h-[60px] w-14 shrink-0 flex-col items-center justify-center rounded-control bg-control leading-tight">
         {event.date && (
@@ -55,7 +44,7 @@ export default function EventRow({ event, status }: Props) {
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="min-w-0 text-title font-semibold tracking-tight break-words text-ink">{event.name}</span>
-          <Chip tone={KIND[event.kind].tone}>{KIND[event.kind].label}</Chip>
+          <Chip tone={KINDS[event.kind].tone}>{KINDS[event.kind].label}</Chip>
           <EventStatusChip status={status} />
           {!event.is_public && <Chip>Private</Chip>}
         </span>
@@ -71,7 +60,7 @@ export default function EventRow({ event, status }: Props) {
       </span>
 
       <Price event={event} />
-    </Link>
+    </button>
   )
 }
 
