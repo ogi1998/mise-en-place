@@ -86,7 +86,7 @@ export default function EventsShell({ events, openId: initialOpenId, initialNow 
         </section>
       ))}
 
-      <EventPanel event={open} status={open && eventStatus(open, now)} onClose={() => setOpenId(null)} />
+      <EventPanel event={open} status={open && eventStatus(open, now)} now={now} onClose={() => setOpenId(null)} />
     </div>
   )
 }

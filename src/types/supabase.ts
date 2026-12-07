@@ -1422,6 +1422,10 @@ export type Database = {
         Args: { p_event_id: string; p_restaurant_id: string }
         Returns: string[]
       }
+      expire_unpaid_signups: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       search_fold: { Args: { value: string }; Returns: string }
       search_matches: {
         Args: {

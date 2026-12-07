@@ -10,7 +10,8 @@ type StatusFields = Pick<
   'kind' | 'status' | 'date' | 'time_start' | 'time_end' | 'valid_until' | 'capacity' | 'signups_closed' | 'closes_hours' | 'taken'
 >
 
-function period(event: StatusFields): { start: Date | null; end: Date | null } {
+/** When it starts and ends; empty for what isn't set. A package has no start, it ends with its last day. */
+export function eventPeriod(event: Pick<StatusFields, 'kind' | 'date' | 'time_start' | 'time_end' | 'valid_until'>): { start: Date | null; end: Date | null } {
   if (event.kind === 'package') return { start: null, end: event.valid_until ? dayEnd(event.valid_until) : null }
   const minutes = eventMinutes(event.time_start, event.time_end)
   if (!event.date || !minutes) return { start: null, end: event.date ? dayEnd(event.date) : null }
@@ -19,7 +20,7 @@ function period(event: StatusFields): { start: Date | null; end: Date | null } {
 
 /** Never stored, always worked out. The first match wins, so the order of the lines is the rule (#52). */
 export function eventStatus(event: StatusFields, now: Date): EventStatus {
-  const { start, end } = period(event)
+  const { start, end } = eventPeriod(event)
   if (event.status === 'cancelled') return 'cancelled'
   if (end && end <= now) return 'past'
   if (event.status === 'draft') return 'draft'
