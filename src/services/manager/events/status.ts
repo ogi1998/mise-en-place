@@ -28,6 +28,11 @@ export function eventStatus(event: StatusFields, now: Date): EventStatus {
   return 'open'
 }
 
+/** Can't be changed any more. A draft whose day has passed can: it only needs a new date. */
+export function isEventLocked(event: StatusFields, now: Date): boolean {
+  return event.status === 'cancelled' || (event.status === 'published' && eventStatus(event, now) === 'past')
+}
+
 export function eventTab(status: EventStatus): EventTab {
   if (status === 'draft') return 'drafts'
   return status === 'past' || status === 'cancelled' ? 'past' : 'upcoming'

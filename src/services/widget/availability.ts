@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { addDays, dayOfWeek, instantAtMinutes, today } from '@/lib/dates'
+import { addDays, dayOfWeek, today } from '@/lib/dates'
 import type { Database } from '@/types/supabase'
 import { getBookingRules, getExistingBookings, getSpecialDay, getTablesForArea, getWeeklySchedule } from './queries'
-import { eventMinutes, generateRawSlots, getBookingWindows, isTableFree, timeToMinutes } from './utils'
+import { closesTables, eventMinutes, generateRawSlots, getBookingWindows, isTableFree, timeToMinutes } from './utils'
 
 type Params = {
   restaurantId: string
@@ -97,57 +97,28 @@ export async function getAvailableSlots(
     }
   }
 
-  // 6. Restaurant events of this date and how full they are. Other kinds don't affect tables (#51).
-  const { data: eventRows } = await supabase
+  // 6. Restaurant events close table booking. Other kinds don't affect tables (#51); #59 shows the event instead.
+  const { data: eventRows, error: eventsError } = await supabase
     .from('events')
-    .select('id, time_start, time_end, capacity, locked_area_ids')
+    .select('span, time_start, time_end')
     .eq('restaurant_id', restaurantId)
     .eq('date', date)
     .eq('kind', 'restaurant')
     .eq('status', 'published')
-  const dayEvents = (eventRows ?? []).flatMap((event) => {
-    const minutes = eventMinutes(event.time_start, event.time_end)
-    return minutes ? [{ ...event, ...minutes }] : []
+  if (eventsError) {
+    console.error('[getAvailableSlots] events:', eventsError)
+    return { slots: [] }
+  }
+  const events = eventRows.flatMap(({ span, time_start, time_end }) => {
+    const minutes = eventMinutes(time_start, time_end)
+    return minutes ? [{ span, ...minutes }] : []
   })
 
-  const eventCapacityUsed: Record<string, number> = {}
-  for (const event of dayEvents) {
-    if (event.capacity === null) continue
-    const { data: overlapping } = await supabase
-      .from('bookings')
-      .select('party_size')
-      .eq('restaurant_id', restaurantId)
-      .eq('booking_date', date)
-      .not('status', 'in', '("cancelled","no_show")')
-      .lt('start_time', instantAtMinutes(date, event.endMin).toISOString())
-      .gt('end_time', instantAtMinutes(date, event.startMin).toISOString())
-    eventCapacityUsed[event.id] = (overlapping ?? []).reduce(
-      (sum: number, b: { party_size: number }) => sum + b.party_size,
-      0,
-    )
-  }
-
-  // For each slot check table availability + event constraints
   const availableSlots = rawSlots.filter(slot => {
     const slotStartMin = timeToMinutes(slot)
     const slotEndMin = slotStartMin + rules.booking_duration
-
-    if (!tables.some(table => isTableFree(table.id, slotStartMin, slotEndMin, bookingsByTable))) {
-      return false
-    }
-
-    for (const event of dayEvents) {
-      if (slotStartMin >= event.endMin || slotEndMin <= event.startMin) continue
-
-      if ((event.locked_area_ids ?? []).includes(serviceAreaId)) return false
-
-      if (event.capacity !== null) {
-        const used = eventCapacityUsed[event.id] ?? 0
-        if (used + partySize > event.capacity) return false
-      }
-    }
-
-    return true
+    return tables.some(table => isTableFree(table.id, slotStartMin, slotEndMin, bookingsByTable))
+      && !events.some(event => closesTables(event, slotStartMin, slotEndMin))
   })
 
   return { slots: availableSlots }

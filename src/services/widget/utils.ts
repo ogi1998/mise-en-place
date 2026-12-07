@@ -90,6 +90,11 @@ export function isTableFree(
   return !windows.some(w => slotStartMin < w.endMin && slotEndMin > w.startMin)
 }
 
+/** A published restaurant event closes normal table booking: the whole day, or the bookings that overlap with it. */
+export function closesTables(event: { span: string; startMin: number; endMin: number }, slotStartMin: number, slotEndMin: number): boolean {
+  return event.span === 'day' || (slotStartMin < event.endMin && slotEndMin > event.startMin)
+}
+
 /** An event's start and end in minutes of its day. An end before the start is on the next day: 19:00–01:00. */
 export function eventMinutes(start: string | null, end: string | null): { startMin: number; endMin: number } | null {
   if (!start || !end) return null

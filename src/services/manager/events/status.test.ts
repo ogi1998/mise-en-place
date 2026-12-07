@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { eventsInTab, eventStatus, upcomingSummary } from './status'
+import { eventsInTab, eventStatus, isEventLocked, upcomingSummary } from './status'
 import type { EventWithTotals } from './types'
 
 const NOW = new Date('2026-12-31T12:00:00+01:00')
 
 function event(values: Partial<EventWithTotals> = {}): EventWithTotals {
   return {
-    id: 'x', restaurant_id: 'r', name: 'Event', cover_image: null, kind: 'standalone', status: 'published', is_public: true, locked_area_ids: [],
+    id: 'x', restaurant_id: 'r', name: 'Event', cover_image: null, kind: 'standalone', status: 'published', is_public: true,
     date: '2027-01-10', time_start: '19:00:00', time_end: '22:00:00', capacity: 10, signups_closed: false, closes_hours: 24,
     price_mode: 'free', price_cents: null, weekdays: [], valid_from: null, valid_until: null, daily_limit: null,
     taken: 0, waiting: 0, paid_cents: 0, unpaid_cents: 0, ...values,
@@ -40,6 +40,11 @@ describe('status', () => {
     expect(eventStatus(party, new Date('2027-01-01T00:59:00+01:00'))).toBe('closed')
     expect(eventStatus(party, new Date('2027-01-01T01:00:00+01:00'))).toBe('past')
   })
+})
+
+it('cancelled and past events are locked, a draft never is', () => {
+  const locked = (values: Partial<EventWithTotals>) => isEventLocked(event(values), NOW)
+  expect([locked({}), locked({ date: '2026-12-30' }), locked({ status: 'cancelled' }), locked({ status: 'draft', date: '2026-12-30' })]).toEqual([false, true, true, false])
 })
 
 const EVENTS = [

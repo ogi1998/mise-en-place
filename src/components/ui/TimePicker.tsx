@@ -10,6 +10,9 @@ type Props = {
   theme?: 'manager' | 'widget'
   hasError?: boolean
   step?: number
+  id?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: boolean
 }
 
 function generateTimes(step = 15): string[] {
@@ -32,6 +35,7 @@ export default function TimePicker({
   theme = 'manager',
   hasError,
   step = 15,
+  ...control
 }: Props) {
   const display = useDisplay()
   const times = step === 30 ? TIMES_30 : TIMES_15
@@ -44,6 +48,7 @@ export default function TimePicker({
   return (
     <div className="relative">
       <select
+        {...control}
         // The database gives 10:00:00, the options are 10:00.
         value={value.slice(0, 5)}
         onChange={e => onChange(e.target.value)}
