@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addDays, today } from '@/lib/dates'
 import { eventSchema, missingToPublish, type EventInput } from '@/schemas/manager/events'
 import type { Database } from '@/types/supabase'
-import { changeKind, chosenArrivals, eventFormValues, eventRow, newEvent, parsePrice, possibleArrivals, receiptLine } from './form'
+import { changeKind, chosenArrivals, copiedEvent, eventFormValues, eventRow, newEvent, parsePrice, possibleArrivals, receiptLine } from './form'
 
 const TODAY = today()
 const event = (changes: Partial<EventInput> = {}, kind: EventInput['kind'] = 'standalone'): EventInput => ({ ...newEvent(kind, TODAY), name: 'Večer', ...changes })
@@ -67,6 +67,15 @@ describe('saving', () => {
     const row = { ...eventRow(before), time_start: '19:00:00', time_end: '01:00:00', arrival_times: ['19:00:00', '20:00:00'] }
     expect(eventFormValues(row as unknown as Database['public']['Tables']['events']['Row'])).toEqual(before)
   })
+})
+
+it('a copy can be saved, but needs a new date to be published', () => {
+  const copy = copiedEvent(event({ price_cents: 4500, date: '2020-01-01' }))
+  expect(copy).toMatchObject({ name: 'Večer', price_cents: 4500, time_start: '19:00', date: null })
+  expect(eventSchema.safeParse(copy).success).toBe(true)
+  expect(missingToPublish(copy)).toEqual(['the date'])
+  const pack = copiedEvent(event({ weekdays: [4], valid_from: '2020-01-01', valid_until: '2020-02-01', daily_limit: 3, price_cents: 100 }, 'package'))
+  expect(missingToPublish(pack)).toEqual(['the first and last day'])
 })
 
 it('changing the kind keeps what staff typed', () => {

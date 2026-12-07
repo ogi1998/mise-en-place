@@ -28,7 +28,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         isLocked: isEventLocked(event, now),
         taken: event.taken,
         waiting: event.waiting,
-        picture: event.pictures[0] ?? event.cover_image,
+        pictures: event.pictures,
       }}
       today={today()}
       marks={marks}

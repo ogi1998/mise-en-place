@@ -90,6 +90,9 @@ export function missingToPublish(event: EventInput): string[] {
   ].filter((part) => part !== false)
 }
 
-/** Body of the save routes. `updated_at` is the version the form was opened with. */
-export const eventCreateSchema = z.object({ event: eventSchema, publish: z.boolean() }).strict()
-export const eventUpdateSchema = eventCreateSchema.extend({ updated_at: z.string().min(1) })
+/** Bodies of the save routes. */
+const saveSchema = z.object({ event: eventSchema, publish: z.boolean() }).strict()
+/** `copy_of`: the event this one was duplicated from; its pictures are copied. */
+export const eventCreateSchema = saveSchema.extend({ copy_of: z.guid().optional() })
+/** `updated_at`: the version the form was opened with. */
+export const eventUpdateSchema = saveSchema.extend({ updated_at: z.string().min(1) })

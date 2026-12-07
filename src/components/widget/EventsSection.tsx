@@ -38,9 +38,9 @@ export default function EventsSection({ events, onBookEvent, language }: Props) 
             key={event.id}
             className="bg-white rounded-2xl border border-[#e8e4dc] overflow-hidden shadow-sm"
           >
-            {event.cover_image && (
+            {event.pictures[0] && (
               <div className="h-36 w-full overflow-hidden">
-                <img src={event.cover_image} alt={event.name} className="w-full h-full object-cover" />
+                <img src={event.pictures[0]} alt={event.name} className="w-full h-full object-cover" />
               </div>
             )}
             <div className="flex items-center justify-between px-4 py-3 gap-3">

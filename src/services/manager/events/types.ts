@@ -7,7 +7,7 @@ export type EventKind = 'restaurant' | 'standalone' | 'package'
 /** Date and times are empty for packages and unfinished drafts. */
 export type Event = Pick<
   Row,
-  | 'id' | 'restaurant_id' | 'name' | 'cover_image' | 'date' | 'time_start' | 'time_end' | 'capacity' | 'is_public'
+  | 'id' | 'restaurant_id' | 'name' | 'date' | 'time_start' | 'time_end' | 'capacity' | 'is_public'
   | 'signups_closed' | 'closes_hours' | 'price_cents' | 'weekdays' | 'valid_from' | 'valid_until' | 'daily_limit'
 > & {
   kind: EventKind
