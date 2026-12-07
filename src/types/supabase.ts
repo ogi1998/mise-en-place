@@ -317,52 +317,207 @@ export type Database = {
           },
         ]
       }
-      events: {
+      event_signups: {
         Row: {
-          capacity: number | null
-          cover_image: string | null
+          amount_cents: number
+          arrival_time: string | null
+          checked_in_at: string | null
+          consent_at: string | null
           created_at: string
-          custom_fields: Json | null
-          date: string
+          email: string | null
+          event_id: string
+          guest_id: string | null
+          hold_expires_at: string | null
           id: string
-          is_public: boolean
-          locked_area_ids: string[] | null
+          language: string
           name: string
+          note: string | null
+          paid_at: string | null
+          payment_method: string
+          phone: string | null
+          places: number
+          reference: string
           restaurant_id: string
-          time_end: string
-          time_start: string
-          updated_at: string
+          state: string
         }
         ComputedFields: never
         Insert: {
-          capacity?: number | null
-          cover_image?: string | null
+          amount_cents: number
+          arrival_time?: string | null
+          checked_in_at?: string | null
+          consent_at?: string | null
           created_at?: string
-          custom_fields?: Json | null
-          date: string
+          email?: string | null
+          event_id: string
+          guest_id?: string | null
+          hold_expires_at?: string | null
           id?: string
-          is_public?: boolean
-          locked_area_ids?: string[] | null
+          language?: string
           name: string
+          note?: string | null
+          paid_at?: string | null
+          payment_method: string
+          phone?: string | null
+          places: number
+          reference: string
           restaurant_id: string
-          time_end: string
-          time_start: string
-          updated_at?: string
+          state: string
         }
         Update: {
+          amount_cents?: number
+          arrival_time?: string | null
+          checked_in_at?: string | null
+          consent_at?: string | null
+          created_at?: string
+          email?: string | null
+          event_id?: string
+          guest_id?: string | null
+          hold_expires_at?: string | null
+          id?: string
+          language?: string
+          name?: string
+          note?: string | null
+          paid_at?: string | null
+          payment_method?: string
+          phone?: string | null
+          places?: number
+          reference?: string
+          restaurant_id?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_signups_event_id_restaurant_id_fkey"
+            columns: ["event_id", "restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id", "restaurant_id"]
+          },
+          {
+            foreignKeyName: "event_signups_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_signups_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          arrival_times: string[]
+          capacity: number | null
+          closes_hours: number
+          courses: number | null
+          cover_image: string | null
+          created_at: string
+          custom_fields: Json | null
+          daily_limit: number | null
+          date: string | null
+          id: string
+          is_public: boolean
+          kind: string
+          locked_area_ids: string[] | null
+          max_places: number
+          min_places: number
+          name: string
+          notes: string | null
+          payment_days: number
+          pictures: string[]
+          price_cents: number | null
+          price_mode: string
+          restaurant_id: string
+          signups_closed: boolean
+          span: string
+          status: string
+          texts: NonNullable<Json>
+          time_end: string | null
+          time_start: string | null
+          updated_at: string
+          valid_from: string | null
+          valid_until: string | null
+          vat_rate: number
+          waiting_list: boolean
+          weekdays: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          arrival_times?: string[]
           capacity?: number | null
+          closes_hours?: number
+          courses?: number | null
           cover_image?: string | null
           created_at?: string
           custom_fields?: Json | null
-          date?: string
+          daily_limit?: number | null
+          date?: string | null
           id?: string
           is_public?: boolean
+          kind?: string
           locked_area_ids?: string[] | null
-          name?: string
-          restaurant_id?: string
-          time_end?: string
-          time_start?: string
+          max_places?: number
+          min_places?: number
+          name: string
+          notes?: string | null
+          payment_days?: number
+          pictures?: string[]
+          price_cents?: number | null
+          price_mode?: string
+          restaurant_id: string
+          signups_closed?: boolean
+          span?: string
+          status?: string
+          texts?: NonNullable<Json>
+          time_end?: string | null
+          time_start?: string | null
           updated_at?: string
+          valid_from?: string | null
+          valid_until?: string | null
+          vat_rate?: number
+          waiting_list?: boolean
+          weekdays?: number[]
+        }
+        Update: {
+          arrival_times?: string[]
+          capacity?: number | null
+          closes_hours?: number
+          courses?: number | null
+          cover_image?: string | null
+          created_at?: string
+          custom_fields?: Json | null
+          daily_limit?: number | null
+          date?: string | null
+          id?: string
+          is_public?: boolean
+          kind?: string
+          locked_area_ids?: string[] | null
+          max_places?: number
+          min_places?: number
+          name?: string
+          notes?: string | null
+          payment_days?: number
+          pictures?: string[]
+          price_cents?: number | null
+          price_mode?: string
+          restaurant_id?: string
+          signups_closed?: boolean
+          span?: string
+          status?: string
+          texts?: NonNullable<Json>
+          time_end?: string | null
+          time_start?: string | null
+          updated_at?: string
+          valid_from?: string | null
+          valid_until?: string | null
+          vat_rate?: number
+          waiting_list?: boolean
+          weekdays?: number[]
         }
         Relationships: [
           {

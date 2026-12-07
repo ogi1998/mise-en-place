@@ -103,7 +103,6 @@ export default function EventModal({ restaurantId, event, areas, onClose, onSave
 
     const payload = {
       ...data,
-      capacity: Number.isNaN(data.capacity as number) ? null : data.capacity,
       cover_image: coverImage,
     }
 
@@ -199,7 +198,7 @@ export default function EventModal({ restaurantId, event, areas, onClose, onSave
 
           <Field label="Max capacity (optional)" error={errors.capacity?.message}>
             <input
-              {...register('capacity', { valueAsNumber: true })}
+              {...register('capacity', { setValueAs: (value) => (value === '' || value === null ? null : Number(value)) })}
               type="number"
               min={1}
               placeholder="No limit"

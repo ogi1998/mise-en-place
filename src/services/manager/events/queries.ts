@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Event } from './types'
-import { monthRange } from '@/lib/dates'
 
 const SELECT = 'id, restaurant_id, name, cover_image, date, time_start, time_end, capacity, is_public, locked_area_ids, created_at, updated_at'
 
@@ -28,27 +27,10 @@ export async function getEventsForDate(
     .select(SELECT)
     .eq('restaurant_id', restaurantId)
     .eq('date', date)
+    .eq('status', 'published')
     .order('time_start', { ascending: true })
 
   return (data ?? []) as Event[]
-}
-
-export async function getMonthEvents(
-  supabase: SupabaseClient,
-  restaurantId: string,
-  year: number,
-  month: number
-): Promise<string[]> {
-  const { from, to } = monthRange(year, month)
-
-  const { data } = await supabase
-    .from('events')
-    .select('date')
-    .eq('restaurant_id', restaurantId)
-    .gte('date', from)
-    .lte('date', to)
-
-  return (data ?? []).map(r => r.date as string)
 }
 
 export async function createEvent(

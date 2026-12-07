@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { CalendarClock, Search as SearchIcon, Sparkles, Ticket, User, X, type LucideIcon } from 'lucide-react'
+import { CalendarClock, Search as SearchIcon, Sparkles, Ticket, User, UserCheck, X, type LucideIcon } from 'lucide-react'
 import { Chip, type ChipTone } from '@/components/ui/Chip'
 import { cn } from '@/components/ui/cn'
 import IconButton from '@/components/ui/IconButton'
@@ -17,10 +17,14 @@ const GROUPS: { kind: SearchKind; label: string; icon: LucideIcon }[] = [
   { kind: 'guest', label: 'Guests', icon: User },
   { kind: 'booking', label: 'Bookings', icon: CalendarClock },
   { kind: 'event', label: 'Events', icon: Sparkles },
+  { kind: 'signup', label: 'Event signups', icon: UserCheck },
   { kind: 'voucher', label: 'Vouchers', icon: Ticket },
 ]
 
 const STATUS: Record<string, { label: string; tone: ChipTone }> = {
+  draft: { label: 'Draft', tone: 'neutral' },
+  held: { label: 'Awaiting payment', tone: 'wait' },
+  waiting: { label: 'Waiting list', tone: 'wait' },
   pending: { label: 'Pending', tone: 'wait' },
   confirmed: { label: 'Confirmed', tone: 'ok' },
   active: { label: 'Active', tone: 'ok' },
@@ -177,7 +181,7 @@ function SearchWindow({ kinds, onClose }: { kinds: SearchKind[]; onClose: () => 
                 <p aria-hidden className="px-3 pt-3 pb-1 text-label font-medium text-quiet">{label}</p>
                 {rows.map(({ result, index }) => (
                   <ResultRow
-                    key={result.id}
+                    key={index}
                     id={`${listId}-${index}`}
                     result={result}
                     icon={icon}
@@ -214,6 +218,15 @@ function ResultRow({ id, result, icon: Icon, active, onHover, onChoose }: RowPro
       ].filter(Boolean).join(' · '),
     },
     event: { title: result.title, detail: result.on_date ? display.date(result.on_date, { weekday: 'short' }) : '' },
+    signup: {
+      title: result.title,
+      detail: [
+        result.detail,
+        result.on_date && display.date(result.on_date, { weekday: 'short' }),
+        `${result.party_size} ${result.party_size === 1 ? 'place' : 'places'}`,
+        result.number,
+      ].filter(Boolean).join(' · '),
+    },
     voucher: { title: `${result.number} · ${result.title}`, detail: [result.detail && `For ${result.detail}`, contact].filter(Boolean).join(' · ') },
   }[result.kind]
 
