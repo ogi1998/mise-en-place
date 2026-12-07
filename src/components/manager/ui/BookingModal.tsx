@@ -10,6 +10,7 @@ import type {
 } from "@/services/manager/floor-plan/types";
 import { useDisplay } from '@/components/manager/layout/Preferences';
 import { hasCapacityMismatch } from "@/services/manager/floor-plan/utils";
+import { bookingGuestName } from '@/services/manager/bookings/guest-name';
 import type { BookingStatus } from "@/types/database";
 import CapacityWarning from "@/components/manager/floor-plan/CapacityWarning";
 
@@ -79,9 +80,7 @@ export default function BookingModal({
   const [selectedBookingId, setSelectedBookingId] = useState("");
   const [isAssigning, setIsAssigning] = useState(false);
 
-  const guestName = booking?.guests
-    ? `${booking.guests.first_name} ${booking.guests.last_name}`
-    : "Walk-in";
+  const guestName = booking ? bookingGuestName(booking) : "Walk-in";
 
   const bookingNumber = booking
     ? `#${String(booking.booking_number).padStart(4, "0")}`
@@ -119,7 +118,7 @@ export default function BookingModal({
         .select(
           `
 					id, booking_number, status, party_size,
-					start_time, end_time, notes, internal_notes, is_delayed, spend_amount,
+					start_time, end_time, notes, internal_notes, is_delayed, spend_amount, erased_at,
 					guests(first_name, last_name, email, phone)
 				`,
         )
@@ -205,9 +204,7 @@ export default function BookingModal({
               </p>
               <div className="space-y-1.5">
                 {bookings.map((b) => {
-                  const name = b.guests
-                    ? `${b.guests.first_name} ${b.guests.last_name}`
-                    : "Walk-in";
+                  const name = bookingGuestName(b);
                   const time = display.time(b.start_time);
                   return (
                     <button

@@ -42,7 +42,7 @@ export async function getTimetableBookings(
 			`
       id, booking_number, status, party_size,
       start_time, end_time, notes, internal_notes, is_delayed, spend_amount, allergens,
-      guest_id, service_area_id,
+      guest_id, service_area_id, erased_at,
       guests(first_name, last_name, email, phone)
     `
 		)

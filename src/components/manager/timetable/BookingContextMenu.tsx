@@ -1,5 +1,6 @@
 'use client';
 
+import { bookingGuestName } from '@/services/manager/bookings/guest-name';
 import { useEffect, useRef } from 'react';
 import type { TimetableBooking } from '@/services/manager/timetable/types';
 
@@ -34,9 +35,7 @@ export default function BookingContextMenu({ x, y, booking, onAction, onClose }:
 		onClose();
 	}
 
-	const guestName = booking.guests
-		? `${booking.guests.first_name} ${booking.guests.last_name}`
-		: 'Walk-in';
+	const guestName = bookingGuestName(booking);
 
 	return (
 		<div

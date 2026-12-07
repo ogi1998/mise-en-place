@@ -34,6 +34,7 @@ function toTimetableBooking(b: BookingListItem): TimetableBooking {
     guest_id: null,
     service_area_id: b.service_area?.id ?? null,
     guests: b.guests,
+    erased_at: b.erased_at,
   };
 }
 

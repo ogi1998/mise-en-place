@@ -1,5 +1,6 @@
 'use client';
 
+import { bookingGuestName } from '@/services/manager/bookings/guest-name';
 import { useState } from 'react';
 import type { TimetableBooking } from '@/services/manager/timetable/types';
 import { bufferTailWidth } from '@/services/manager/timetable/utils';
@@ -37,7 +38,7 @@ export default function BookingBlock({ booking, left, width, colWidth, onClick, 
 	const tailWidth = bufferTailWidth(colWidth);
 	const mainWidth = Math.max(0, width - tailWidth);
 
-	const guestName = booking.guests ? `${booking.guests.first_name} ${booking.guests.last_name}` : 'Walk-in';
+	const guestName = bookingGuestName(booking);
 
 	return (
 		<div

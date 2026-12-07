@@ -1,6 +1,7 @@
 'use client'
 
 import type { BookingListItem } from '@/services/manager/bookings/types'
+import { bookingGuestName } from '@/services/manager/bookings/guest-name'
 import { STATUS_LABELS, STATUS_COLORS } from '@/services/manager/bookings/utils'
 import { useDisplay } from '@/components/manager/layout/Preferences'
 
@@ -11,9 +12,6 @@ type Props = {
 
 export default function BookingRow({ booking, onClick }: Props) {
   const display = useDisplay()
-  const guestName = booking.guests
-    ? `${booking.guests.first_name} ${booking.guests.last_name}`
-    : 'Walk-in'
 
   return (
     <tr
@@ -24,7 +22,7 @@ export default function BookingRow({ booking, onClick }: Props) {
         #{String(booking.booking_number).padStart(4, '0')}
       </td>
       <td className="px-4 py-3">
-        <p className="text-sm font-medium text-[#1a1a18]">{guestName}</p>
+        <p className="text-sm font-medium text-[#1a1a18]">{bookingGuestName(booking)}</p>
         {booking.guests?.email && (
           <p className="text-xs text-[#a09880]">{booking.guests.email}</p>
         )}

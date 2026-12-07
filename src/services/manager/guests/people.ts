@@ -103,6 +103,28 @@ export function aliasesFor({ entry, contacts }: Person, current: Identity): stri
 export const recordIds = ({ contacts }: Person, source: Contact['source']) =>
   contacts.filter((contact) => contact.source === source).flatMap((contact) => contact.records ?? [contact.id])
 
+/** The person's records, as erase_guest() and guest_export() in the database take them. */
+export const personRecords = (person: Person) => ({
+  // The generated types don't know that it may be null: then there is no entry in the book.
+  p_entry: (person.entry?.id ?? null) as string,
+  p_guests: recordIds(person, 'booking'),
+  p_vouchers: recordIds(person, 'voucher'),
+  p_signups: recordIds(person, 'signup'),
+})
+
+type Contactable = Pick<Guest, 'name' | 'email' | 'phone'>
+
+/** What staff type before a guest is erased: the email, else the phone, else the name. */
+export function eraseConfirmation({ name, email, phone }: Contactable): { what: 'email' | 'phone number' | 'name'; value: string } {
+  if (email) return { what: 'email', value: email }
+  return phoneKey(phone) ? { what: 'phone number', value: phone! } : { what: 'name', value: name }
+}
+
+export function confirmsErase(guest: Contactable, typed: string): boolean {
+  const { what, value } = eraseConfirmation(guest)
+  return what === 'phone number' ? phoneKey(typed) === phoneKey(value) : nameKey(typed) === nameKey(value)
+}
+
 const first = <T>(values: (T | null | undefined | '')[]): T | null => values.find((value): value is T => !!value) ?? null
 const toLanguage = (value: string | null) => LANGUAGES.find((language): language is Language => language === value) ?? null
 

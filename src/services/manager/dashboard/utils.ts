@@ -1,4 +1,3 @@
-import type { BookingWithJoins } from './types'
 import { minutesOfDay } from '@/lib/dates'
 
 export function formatBookingNumber(n: number) {
@@ -10,10 +9,4 @@ export function getGreeting() {
   if (hour < 12) return 'morning'
   if (hour < 17) return 'afternoon'
   return 'evening'
-}
-
-export function guestName(booking: BookingWithJoins) {
-  return booking.guests
-    ? `${booking.guests.first_name} ${booking.guests.last_name}`
-    : 'Walk-in'
 }

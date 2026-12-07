@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { BookingWithJoins } from './types'
 
 const BOOKING_SELECT = `
-  id, booking_number, status, party_size, start_time, end_time, notes,
+  id, booking_number, status, party_size, start_time, end_time, notes, erased_at,
   guests(first_name, last_name),
   service_areas(name)
 `

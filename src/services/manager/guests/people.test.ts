@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { guestChangeSchema, newGuestSchema } from '@/schemas/manager/guests'
 import { birthdayNote, filterGuests, initials, isInTab, sortGuests, type GuestFilter } from './list'
-import { aliasesFor, joinPeople as join, phoneKey, recordIds, toGuest } from './people'
+import { aliasesFor, confirmsErase, eraseConfirmation, joinPeople as join, personRecords, phoneKey, recordIds, toGuest } from './people'
 import type { BookEntry, Contact, Guest } from './types'
 
 const joinPeople = (book: BookEntry[], contacts: Contact[]) => join(book, contacts).map(toGuest)
@@ -192,4 +192,29 @@ describe('add guest', () => {
   const valid = (changes: object) => newGuestSchema.safeParse({ ...GUEST, ...changes }).success
   it('needs a name and an email', () => expect([valid({}), valid({ name: ' ' }), valid({ email: ' ' })]).toEqual([true, false, false]))
   it.each([[{ email: 'ana' }], [{ phone: 'abc' }], [{ tags: ['returning'] }], [{ restaurant_id: 'x' }], [{ visits: 5 }]])('refuses %j', (changes) => expect(valid(changes)).toBe(false))
+})
+
+describe('erasing a guest', () => {
+  const ana = { name: 'Ana Novak', email: 'ana@x.si', phone: '041 123 456' }
+  it('asks for the email, else the phone, else the name', () => {
+    expect(eraseConfirmation(ana)).toEqual({ what: 'email', value: 'ana@x.si' })
+    expect(eraseConfirmation({ ...ana, email: null })).toEqual({ what: 'phone number', value: '041 123 456' })
+    expect(eraseConfirmation({ ...ana, email: null, phone: '12' })).toEqual({ what: 'name', value: 'Ana Novak' })
+  })
+  it('accepts only that', () => {
+    expect(confirmsErase(ana, ' ANA@x.si ')).toBe(true)
+    for (const typed of ['', 'ana@x.s', 'Ana Novak', '041 123 456']) expect(confirmsErase(ana, typed)).toBe(false)
+    expect(confirmsErase({ ...ana, email: null }, '+386 41 123 456')).toBe(true)
+    for (const typed of ['', '12', 'Ana Novak']) expect(confirmsErase({ ...ana, email: null }, typed)).toBe(false)
+    expect(confirmsErase({ name: 'Ana Novak', email: null, phone: null }, '')).toBe(false)
+  })
+  it('takes every record of the person and nobody else’s', () => {
+    const people = join([entry({ id: 'book', email: 'ana@x.si' })], [
+      contact({ id: 'g1', email: 'ana@x.si' }), contact({ id: 'v1', source: 'voucher', records: ['v1', 'v2'], email: 'ana@x.si' }),
+      contact({ id: 's1', source: 'signup', records: ['s1'], email: 'ana@x.si' }), contact({ id: 'g2', email: 'ana@y.si' }),
+    ])
+    expect(people.map(personRecords)).toEqual([
+      { p_entry: 'book', p_guests: ['g1'], p_vouchers: ['v1', 'v2'], p_signups: ['s1'] }, { p_entry: null, p_guests: ['g2'], p_vouchers: [], p_signups: [] },
+    ])
+  })
 })

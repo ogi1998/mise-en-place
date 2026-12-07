@@ -157,7 +157,7 @@ function SignupRow({ signup, isFree, actions, busy, onAction }: RowProps) {
             {signup.note && <Detail label="Note" value={signup.note} />}
           </dl>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={copyLink}>Copy guest link</Button>
+            {!signup.erased_at && <Button onClick={copyLink}>Copy guest link</Button>}
             {actions.includes('mark_paid') && <Button disabled={busy} onClick={() => onAction('mark_paid')}>Mark paid</Button>}
             {actions.includes('paid_too_late') && <Button disabled={busy} onClick={() => onAction('paid_too_late')}>Payment arrived too late</Button>}
             {actions.includes('cancel') && <Button variant="danger" disabled={busy} onClick={() => onAction('cancel')}>Cancel this signup</Button>}

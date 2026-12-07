@@ -44,5 +44,8 @@ export const guestFieldSchemas = {
   notes: text(5000).transform(orNull),
 }
 
+/** Erase guest: what staff typed to confirm, see confirmsErase(). */
+export const eraseGuestSchema = z.object({ confirm: z.string().max(300) }).strict()
+
 /** A change to a guest: one or more fields, or the tags. */
 export const guestChangeSchema = z.object({ ...guestFieldSchemas, tags }).partial().strict().refine((change) => Object.keys(change).length > 0)

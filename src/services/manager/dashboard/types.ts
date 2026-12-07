@@ -6,6 +6,7 @@ export type BookingWithJoins = {
   start_time: string
   end_time: string
   notes: string | null
+  erased_at: string | null
   guests: { first_name: string; last_name: string } | null
   service_areas: { name: string } | null
 }

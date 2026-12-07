@@ -27,6 +27,8 @@ export type TimetableBooking = {
   is_delayed: boolean
   spend_amount: number | null
   allergens?: string[] | null | undefined
+  /** The guest was erased (#61). */
+  erased_at?: string | null
   table_ids: string[]
   guest_id?: string | null
   service_area_id?: string | null
