@@ -1,0 +1,14 @@
+import { expect, it } from 'vitest'
+import { instantAtMinutes } from '@/lib/dates'
+import { eventMinutes } from './utils'
+
+it.each([
+  ['18:00:00', '22:30:00', { startMin: 1080, endMin: 1350 }],
+  ['19:00', '01:00', { startMin: 1140, endMin: 1500 }],
+  ['19:00', '00:00', { startMin: 1140, endMin: 1440 }],
+  [null, '22:00', null],
+])('event from %s to %s', (start, end, minutes) => expect(eventMinutes(start, end)).toEqual(minutes))
+
+it('an end after midnight is on the next day', () => {
+  expect(instantAtMinutes('2026-12-31', 1500).toISOString()).toBe('2027-01-01T00:00:00.000Z')
+})

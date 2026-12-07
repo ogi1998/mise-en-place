@@ -1,15 +1,16 @@
 import { openPath } from '@/lib/open-link'
 
-export type SearchKind = 'guest' | 'booking' | 'event' | 'voucher'
+export type SearchKind = 'guest' | 'booking' | 'event' | 'signup' | 'voucher'
 
 /** A row of search_restaurant() in the database. Which fields are filled depends on the kind. */
 export type SearchResult = {
   kind: SearchKind
   rank: number
+  /** Of a signup: its event, which is what opens. */
   id: string
   /** Guest, event or buyer; empty for a booking without a guest. */
   title: string
-  /** Voucher: who it is for. */
+  /** Voucher: who it is for. Signup: the event. */
   detail: string | null
   number: string | null
   email: string | null
@@ -28,6 +29,7 @@ export const KIND_PAGES: Record<SearchKind, string> = {
   guest: '/guests',
   booking: '/timetable',
   event: '/events',
+  signup: '/events',
   voucher: '/vouchers',
 }
 

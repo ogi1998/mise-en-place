@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { addDays, dayOfWeek, instantAt, today } from '@/lib/dates'
+import { addDays, dayOfWeek, instantAtMinutes, today } from '@/lib/dates'
 import type { Database } from '@/types/supabase'
 import { getBookingRules, getExistingBookings, getSpecialDay, getTablesForArea, getWeeklySchedule } from './queries'
-import { generateRawSlots, getBookingWindows, isTableFree, timeToMinutes } from './utils'
+import { eventMinutes, generateRawSlots, getBookingWindows, isTableFree, timeToMinutes } from './utils'
 
 type Params = {
   restaurantId: string
@@ -97,15 +97,21 @@ export async function getAvailableSlots(
     }
   }
 
-  // 6. Fetch events for this date and pre-compute capacity usage
-  const { data: dayEvents } = await supabase
+  // 6. Restaurant events of this date and how full they are. Other kinds don't affect tables (#51).
+  const { data: eventRows } = await supabase
     .from('events')
     .select('id, time_start, time_end, capacity, locked_area_ids')
     .eq('restaurant_id', restaurantId)
     .eq('date', date)
+    .eq('kind', 'restaurant')
+    .eq('status', 'published')
+  const dayEvents = (eventRows ?? []).flatMap((event) => {
+    const minutes = eventMinutes(event.time_start, event.time_end)
+    return minutes ? [{ ...event, ...minutes }] : []
+  })
 
   const eventCapacityUsed: Record<string, number> = {}
-  for (const event of dayEvents ?? []) {
+  for (const event of dayEvents) {
     if (event.capacity === null) continue
     const { data: overlapping } = await supabase
       .from('bookings')
@@ -113,8 +119,8 @@ export async function getAvailableSlots(
       .eq('restaurant_id', restaurantId)
       .eq('booking_date', date)
       .not('status', 'in', '("cancelled","no_show")')
-      .lt('start_time', instantAt(date, event.time_end).toISOString())
-      .gt('end_time', instantAt(date, event.time_start).toISOString())
+      .lt('start_time', instantAtMinutes(date, event.endMin).toISOString())
+      .gt('end_time', instantAtMinutes(date, event.startMin).toISOString())
     eventCapacityUsed[event.id] = (overlapping ?? []).reduce(
       (sum: number, b: { party_size: number }) => sum + b.party_size,
       0,
@@ -130,10 +136,8 @@ export async function getAvailableSlots(
       return false
     }
 
-    for (const event of dayEvents ?? []) {
-      const eventStartMin = timeToMinutes(event.time_start.slice(0, 5))
-      const eventEndMin = timeToMinutes(event.time_end.slice(0, 5))
-      if (slotStartMin >= eventEndMin || slotEndMin <= eventStartMin) continue
+    for (const event of dayEvents) {
+      if (slotStartMin >= event.endMin || slotEndMin <= event.startMin) continue
 
       if ((event.locked_area_ids ?? []).includes(serviceAreaId)) return false
 

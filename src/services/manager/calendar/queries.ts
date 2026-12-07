@@ -15,6 +15,7 @@ export async function getMonthEventDates(
     .from('events')
     .select('date')
     .eq('restaurant_id', restaurantId)
+    .eq('status', 'published')
     .gte('date', from)
     .lte('date', to)
 

@@ -37,6 +37,7 @@ export async function getUpcomingPublicEvents(
     .select('id, name, date, time_start, time_end, capacity, cover_image')
     .eq('restaurant_id', restaurantId)
     .eq('is_public', true)
+    .eq('status', 'published')
     .gte('date', today())
     .order('date', { ascending: true })
     .order('time_start', { ascending: true })

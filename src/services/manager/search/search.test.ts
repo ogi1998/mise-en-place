@@ -9,6 +9,7 @@ describe('search results', () => {
   it.each([
     ['guest', null, '/guests'],
     ['event', null, '/events'],
+    ['signup', 'held', '/events'],
     ['voucher', 'expired', '/vouchers'],
     ['booking', 'confirmed', '/timetable'],
     ['booking', 'cancelled', '/bookings'],

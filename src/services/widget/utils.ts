@@ -89,3 +89,11 @@ export function isTableFree(
   const windows = bookingsByTable[tableId] ?? []
   return !windows.some(w => slotStartMin < w.endMin && slotEndMin > w.startMin)
 }
+
+/** An event's start and end in minutes of its day. An end before the start is on the next day: 19:00–01:00. */
+export function eventMinutes(start: string | null, end: string | null): { startMin: number; endMin: number } | null {
+  if (!start || !end) return null
+  const startMin = timeToMinutes(start.slice(0, 5))
+  const endMin = timeToMinutes(end.slice(0, 5))
+  return { startMin, endMin: endMin <= startMin ? endMin + 24 * 60 : endMin }
+}
