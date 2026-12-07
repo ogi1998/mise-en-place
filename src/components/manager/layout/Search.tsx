@@ -3,7 +3,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { CalendarClock, Search as SearchIcon, Sparkles, Ticket, User, UserCheck, X, type LucideIcon } from 'lucide-react'
-import { Chip, type ChipTone } from '@/components/ui/Chip'
+import { STATUS } from '@/components/manager/ui/status'
+import { Chip } from '@/components/ui/Chip'
 import { cn } from '@/components/ui/cn'
 import IconButton from '@/components/ui/IconButton'
 import { useModalDialog } from '@/components/ui/useModalDialog'
@@ -20,21 +21,6 @@ const GROUPS: { kind: SearchKind; label: string; icon: LucideIcon }[] = [
   { kind: 'signup', label: 'Event signups', icon: UserCheck },
   { kind: 'voucher', label: 'Vouchers', icon: Ticket },
 ]
-
-const STATUS: Record<string, { label: string; tone: ChipTone }> = {
-  draft: { label: 'Draft', tone: 'neutral' },
-  held: { label: 'Awaiting payment', tone: 'wait' },
-  waiting: { label: 'Waiting list', tone: 'wait' },
-  pending: { label: 'Pending', tone: 'wait' },
-  confirmed: { label: 'Confirmed', tone: 'ok' },
-  active: { label: 'Active', tone: 'ok' },
-  seated: { label: 'Seated', tone: 'seat' },
-  completed: { label: 'Completed', tone: 'neutral' },
-  redeemed: { label: 'Redeemed', tone: 'neutral' },
-  expired: { label: 'Expired', tone: 'neutral' },
-  no_show: { label: 'No show', tone: 'neutral' },
-  cancelled: { label: 'Cancelled', tone: 'risk' },
-}
 
 const WAIT_MS = 200
 

@@ -55,7 +55,7 @@ describe('guest list', () => {
   })
 
   it('has voucher buyers once', async () => {
-    expect((await data(MANAGER_A)).contacts.filter(({ source }) => source === 'voucher')).toMatchObject([{ name: 'Vida Bon', email: 'vida@x.si', visits: 0 }])
+    expect((await data(MANAGER_A)).contacts.filter(({ source }) => source === 'voucher')).toMatchObject([{ name: 'Vida Bon', email: 'vida@x.si', visits: 0, records: [expect.any(String), expect.any(String)] }])
   })
 
   it('stays inside the restaurant', async () => {
@@ -96,6 +96,23 @@ describe('guest book', () => {
     expect(await found('novak')).toMatchObject([{ title: 'Ana Novak', id: id(21) }])
     expect(await found('zala', MANAGER_B)).toEqual([])
     expect(await found('secret')).toEqual([])
+  })
+})
+
+describe('is the same guest', () => {
+  const same = async (entry: [string, string | null, string | null, string[]], other: [string, string | null, string | null]) =>
+    (await database.db.query<{ same: boolean }>('SELECT public.is_same_guest($1, $2, $3, $4, $5, $6, $7) AS same', [...entry, ...other])).rows[0].same
+  it('by email or phone, also earlier ones', async () => {
+    expect(await same(['Ana', 'ana@x.si', null, []], ['X', ' ANA@x.si', null])).toBe(true)
+    expect(await same(['Ana', 'ana@y.si', null, ['ana@x.si']], ['X', 'ana@x.si', null])).toBe(true)
+    expect(await same(['Ana', null, '041 123 456', []], ['X', 'x@x.si', '+38641123456'])).toBe(true)
+    expect(await same(['Ana', null, null, ['041 123 456']], ['X', null, '+38641123456'])).toBe(true)
+  })
+  it('but not a couple with one phone, or without anything in common', async () => {
+    expect(await same(['Ana', 'ana@x.si', '041 123 456', []], ['Marko', 'marko@x.si', '041 123 456'])).toBe(false)
+    expect(await same(['Ana', 'ana@x.si', '041 123 456', []], ['ana', 'druga@x.si', '041 123 456'])).toBe(true)
+    expect(await same(['Ana', null, null, ['a41123456@x.si']], ['X', null, '041 123 456'])).toBe(false)
+    expect(await same(['Ana', null, null, []], ['Ana', null, null])).toBe(false)
   })
 })
 
