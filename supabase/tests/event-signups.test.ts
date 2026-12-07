@@ -140,6 +140,25 @@ describe('who sees what', () => {
   })
 })
 
+describe('totals per event', () => {
+  const totals = (user: string) => database.as('authenticated', user, 'SELECT event_id, taken, waiting, paid_cents, unpaid_cents FROM public.event_totals')
+
+  it('count held and confirmed as taken, waiting apart, expired and cancelled never', async () => {
+    for (const [state, places] of [['held', 1], ['confirmed', 2], ['waiting', 3], ['expired', 4], ['cancelled', 5]] as const) {
+      const { id: signup } = await signUp({ state, places })
+      await sql(`UPDATE public.event_signups SET payment_method = 'bank_transfer', amount_cents = ${places * 1000}, paid_at = ${state === 'confirmed' ? 'now()' : 'NULL'} WHERE id = '${signup}'`)
+    }
+    expect(await totals(MANAGER_A)).toEqual([{ event_id: EVENT, taken: 3, waiting: 3, paid_cents: 2000, unpaid_cents: 1000 }])
+  })
+
+  it('are only for the restaurant\'s manager', async () => {
+    await signUp()
+    expect(await totals(MANAGER_B)).toEqual([])
+    expect(await totals(SIGNED_IN_GUEST)).toEqual([])
+    await expect(database.as('anon', null, 'SELECT * FROM public.event_totals')).rejects.toThrow('permission denied')
+  })
+})
+
 describe('search', () => {
   const search = (query: string, user = MANAGER_A) => database.as('authenticated', user, 'SELECT * FROM public.search_restaurant($1)', [query])
 

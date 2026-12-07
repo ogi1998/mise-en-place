@@ -1389,7 +1389,33 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      event_totals: {
+        Row: {
+          event_id: string | null
+          paid_cents: number | null
+          restaurant_id: string | null
+          taken: number | null
+          unpaid_cents: number | null
+          waiting: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "event_signups_event_id_restaurant_id_fkey"
+            columns: ["event_id", "restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id", "restaurant_id"]
+          },
+          {
+            foreignKeyName: "event_signups_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       search_fold: { Args: { value: string }; Returns: string }
