@@ -54,7 +54,7 @@ const STEPS: Step[] = ['party-size', 'datetime', 'lookup', 'guest-details', 'otp
 
 type Props = {
   restaurantId: string
-  restaurant: GuestRestaurant
+  restaurant: GuestRestaurant & { slug: string }
   serviceAreas: WidgetServiceArea[]
   events: WidgetEvent[]
   languages: Language[]
@@ -103,11 +103,6 @@ export default function BookingWidget({
     if (idx > 0) setStep(STEPS[idx - 1])
   }
 
-  function handleBookEvent(date: string) {
-    updateBooking({ date })
-    setStep('datetime')
-  }
-
   const stepIndex = STEPS.indexOf(step)
   const isConfirmed = step === 'confirmation' && booking.bookingId !== null
   const displayedSteps = STEPS.filter((s) => s !== 'confirmation')
@@ -124,7 +119,7 @@ export default function BookingWidget({
 
         {/* Public events */}
         {step === 'party-size' && (
-          <EventsSection events={events} onBookEvent={handleBookEvent} language={language} />
+          <EventsSection events={events} slug={restaurant.slug} language={language} />
         )}
 
         {/* Step indicator */}

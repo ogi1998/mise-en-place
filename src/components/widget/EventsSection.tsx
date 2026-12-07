@@ -1,5 +1,7 @@
 'use client'
 
+import Link from 'next/link'
+import { eventPath } from '@/components/guest/events/EventRow'
 import type { WidgetEvent } from '@/services/widget/types'
 import { formatDate } from '@/lib/dates'
 import { BOOKING_TEXTS } from '@/lib/i18n/booking'
@@ -7,7 +9,7 @@ import { LOCALES, type Language } from '@/lib/i18n/languages'
 
 type Props = {
   events: WidgetEvent[]
-  onBookEvent: (date: string) => void
+  slug: string
   language: Language
 }
 
@@ -23,7 +25,7 @@ function toHHMM(t: string): string {
   return t ? t.slice(0, 5) : ''
 }
 
-export default function EventsSection({ events, onBookEvent, language }: Props) {
+export default function EventsSection({ events, slug, language }: Props) {
   const t = BOOKING_TEXTS[language]
   if (events.length === 0) return null
 
@@ -51,12 +53,12 @@ export default function EventsSection({ events, onBookEvent, language }: Props) 
                   {event.capacity ? ` · ${t.events_seats(event.capacity)}` : ''}
                 </p>
               </div>
-              <button
-                onClick={() => onBookEvent(event.date)}
+              <Link
+                href={eventPath(slug, event.id, language)}
                 className="shrink-0 px-3 py-1.5 text-xs font-medium bg-[#1a1a18] text-[#f5f0e8] rounded-full hover:bg-[#2a2a26] transition-colors"
               >
                 {t.events_book}
-              </button>
+              </Link>
             </div>
           </div>
         ))}

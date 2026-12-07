@@ -19,7 +19,7 @@ const BookingWidget = dynamic(() => import('./BookingWidget'), {
 
 type Props = {
   restaurantId: string
-  restaurant: GuestRestaurant
+  restaurant: GuestRestaurant & { slug: string }
   serviceAreas: WidgetServiceArea[]
   events: WidgetEvent[]
   languages: Language[]

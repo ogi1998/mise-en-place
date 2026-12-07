@@ -12,7 +12,7 @@ export type MessageType =
   | 'booking_received' | 'voucher_ordered' | 'voucher_ready'
   | 'event_place_held' | 'event_signed_up' | 'event_waiting' | 'event_cancelled' | 'event_payment_too_late'
   | 'owner_new_booking' | 'owner_voucher_ordered' | 'owner_voucher_paid'
-  | 'owner_event_place_free' | 'owner_event_payment_too_late' | 'owner_event_not_informed'
+  | 'owner_event_signup' | 'owner_event_place_free' | 'owner_event_payment_too_late' | 'owner_event_not_informed'
 
 type Message = {
   restaurant: { id: string; name: string; email: string | null }

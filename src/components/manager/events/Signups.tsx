@@ -12,6 +12,7 @@ import { plural } from '@/lib/plural'
 import { supabase } from '@/lib/supabase'
 import type { SignupAction } from '@/schemas/manager/signups'
 import { canAddGuest, getSignups, holdUntil, signupActions, signupLabel, type Signup } from '@/services/manager/events/signups'
+import { signupPath } from '@/services/guest/events/signup-view'
 import type { EventWithTotals } from '@/services/manager/events/types'
 import AddGuest from './AddGuest'
 import { send } from './send'
@@ -110,7 +111,14 @@ type RowProps = { signup: Signup; isFree: boolean; actions: SignupAction[]; busy
 function SignupRow({ signup, isFree, actions, busy, onAction }: RowProps) {
   const display = useDisplay()
   const [open, setOpen] = useState(false)
+  const [copied, setCopied] = useState<'yes' | 'no' | null>(null)
   const { label, tone } = signupLabel(signup, isFree)
+  const guestLink = () => `${window.location.origin}${signupPath(signup.access_token)}?lang=${signup.language}`
+
+  async function copyLink() {
+    setCopied(await navigator.clipboard.writeText(guestLink()).then(() => 'yes' as const, () => 'no' as const))
+  }
+
   const givePlace = signup.payment_method === 'none' ? 'Move to signed up' : 'Give a place'
 
   return (
@@ -148,12 +156,16 @@ function SignupRow({ signup, isFree, actions, busy, onAction }: RowProps) {
             <Detail label="Language" value={signup.language.toUpperCase()} />
             {signup.note && <Detail label="Note" value={signup.note} />}
           </dl>
-          {(['mark_paid', 'cancel', 'paid_too_late'] as const).some((action) => actions.includes(action)) && (
-            <div className="flex flex-wrap gap-2">
-              {actions.includes('mark_paid') && <Button disabled={busy} onClick={() => onAction('mark_paid')}>Mark paid</Button>}
-              {actions.includes('paid_too_late') && <Button disabled={busy} onClick={() => onAction('paid_too_late')}>Payment arrived too late</Button>}
-              {actions.includes('cancel') && <Button variant="danger" disabled={busy} onClick={() => onAction('cancel')}>Cancel this signup</Button>}
-            </div>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={copyLink}>Copy guest link</Button>
+            {actions.includes('mark_paid') && <Button disabled={busy} onClick={() => onAction('mark_paid')}>Mark paid</Button>}
+            {actions.includes('paid_too_late') && <Button disabled={busy} onClick={() => onAction('paid_too_late')}>Payment arrived too late</Button>}
+            {actions.includes('cancel') && <Button variant="danger" disabled={busy} onClick={() => onAction('cancel')}>Cancel this signup</Button>}
+          </div>
+          {copied && (
+            <p role="status" className="text-label break-all text-muted">
+              {copied === 'yes' ? 'Copied. Whoever has this link sees this signup, so send it only to the guest.' : `Copy it yourself: ${guestLink()}`}
+            </p>
           )}
         </div>
       )}

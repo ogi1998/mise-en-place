@@ -77,6 +77,14 @@ describe('signups', () => {
     expect((await signUp({ event: OTHER, restaurant: B })).reference).toBe(`T-${year}-0001`)
   })
 
+  it('get their own secret link', async () => {
+    await signUp()
+    await signUp()
+    const tokens = (await sql<{ access_token: string }>('SELECT access_token FROM public.event_signups')).map((row) => row.access_token)
+    expect(new Set(tokens).size).toBe(2)
+    for (const token of tokens) expect(token).toMatch(/^[0-9a-f]{64}$/)
+  })
+
   it('never take more places than there are, and a refused one uses no number', async () => {
     await signUp({ places: 8 })
     await expect(signUp({ places: 3 })).rejects.toThrow('event_full')

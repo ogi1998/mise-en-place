@@ -40,6 +40,10 @@ export type EmailTexts = {
   welcome: string
 
   event: {
+    /** Button to the guest's private link, and what it shows. */
+    open: string
+    link_note: string
+    link_note_pay: string
     event: string
     places: string
     pay_in_time: string
@@ -84,6 +88,9 @@ const sl: EmailTexts = {
   post_body: 'Vaš darilni bon pripravljamo in ga bomo poslali po pošti.',
   welcome: 'Veselimo se vašega obiska!',
   event: {
+    open: 'Odpri prijavo',
+    link_note: 'Na povezavi vedno vidite stanje svoje prijave.',
+    link_note_pay: 'Na povezavi sta tudi UPN QR koda in stanje vaše prijave.',
     event: 'Dogodek',
     places: 'Število mest',
     pay_in_time: 'Če plačila ne prejmemo pravočasno, se mesto sprosti.',
@@ -128,6 +135,9 @@ const en: EmailTexts = {
   post_body: 'We are preparing your gift voucher and will send it by post.',
   welcome: 'We look forward to your visit!',
   event: {
+    open: 'Open your signup',
+    link_note: 'The link always shows where your signup stands.',
+    link_note_pay: 'The link also has the UPN QR code and shows where your signup stands.',
     event: 'Event',
     places: 'Places',
     pay_in_time: 'If the payment does not arrive in time, the place becomes free again.',
@@ -172,6 +182,9 @@ const it: EmailTexts = {
   post_body: 'Stiamo preparando il vostro buono regalo e lo spediremo per posta.',
   welcome: 'Vi aspettiamo con piacere!',
   event: {
+    open: 'Aprite la vostra iscrizione',
+    link_note: 'Il link mostra sempre lo stato della vostra iscrizione.',
+    link_note_pay: 'Nel link trovate anche il codice QR UPN e lo stato della vostra iscrizione.',
     event: 'Evento',
     places: 'Posti',
     pay_in_time: 'Se il pagamento non arriva in tempo, il posto torna disponibile.',
@@ -216,6 +229,9 @@ const de: EmailTexts = {
   post_body: 'Wir bereiten Ihren Geschenkgutschein vor und senden ihn per Post.',
   welcome: 'Wir freuen uns auf Ihren Besuch!',
   event: {
+    open: 'Anmeldung öffnen',
+    link_note: 'Der Link zeigt immer den Stand Ihrer Anmeldung.',
+    link_note_pay: 'Unter dem Link finden Sie auch den UPN-QR-Code und den Stand Ihrer Anmeldung.',
     event: 'Veranstaltung',
     places: 'Plätze',
     pay_in_time: 'Geht die Zahlung nicht rechtzeitig ein, wird der Platz wieder frei.',

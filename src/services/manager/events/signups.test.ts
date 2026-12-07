@@ -11,7 +11,7 @@ const EVENT = {
 } as const
 const SIGNUP: Signup = {
   id: 'a', event_id: 'e', reference: 'T-2026-0001', name: 'Ana', email: null, phone: null, note: null, language: 'sl', places: 2, arrival_time: null,
-  amount_cents: 9000, hold_expires_at: null, paid_at: null, checked_in_at: null, state: 'held', payment_method: 'bank_transfer',
+  amount_cents: 9000, hold_expires_at: null, paid_at: null, checked_in_at: null, access_token: '', state: 'held', payment_method: 'bank_transfer',
 }
 type EventChanges = Partial<{ [K in keyof typeof EVENT]: unknown }>
 const event = (changes: EventChanges = {}) => ({ ...EVENT, ...changes }) as Parameters<typeof holdUntil>[0] & Parameters<typeof addedSignup>[1]

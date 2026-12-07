@@ -18,6 +18,8 @@ type Props = {
   events: EventWithTotals[]
   /** Opens in the panel: links from search and Home. */
   openId: string | null
+  /** The restaurant's, for links to the guest pages. */
+  slug: string
   /** The server's clock, so the first render is the same in the browser. */
   initialNow: string
 }
@@ -35,7 +37,7 @@ const KINDS: { value: EventKind | 'all'; label: string }[] = [
   { value: 'package', label: 'Packages' },
 ]
 
-export default function EventsShell({ events, openId: initialOpenId, initialNow }: Props) {
+export default function EventsShell({ events, openId: initialOpenId, slug, initialNow }: Props) {
   const router = useRouter()
   const [now, setNow] = useState(() => new Date(initialNow))
   const [openId, setOpenId] = useState(initialOpenId)
@@ -86,7 +88,7 @@ export default function EventsShell({ events, openId: initialOpenId, initialNow 
         </section>
       ))}
 
-      <EventPanel event={open} status={open && eventStatus(open, now)} now={now} onClose={() => setOpenId(null)} />
+      <EventPanel event={open} status={open && eventStatus(open, now)} now={now} slug={slug} onClose={() => setOpenId(null)} />
     </div>
   )
 }

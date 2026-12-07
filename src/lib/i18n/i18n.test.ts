@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { BOOKING_TEXTS } from './booking'
 import { EMAIL_TEXTS } from './emails'
+import { EVENT_BOOKING_TEXTS } from './event-booking'
 import { EVENT_TEXTS } from './events'
 import { FORM_TEXTS } from './forms'
 import { GUEST_HOME_TEXTS } from './guest-home'
 import { enabledLanguages, formatMoney, LANGUAGES, pickLanguage, toLanguage } from './languages'
+import { SIGNUP_TEXTS } from './signup'
 import { VOUCHER_TEXTS, voucherItem } from './vouchers'
 
 /** Every text with its path; functions are called so their result is checked too. */
@@ -19,7 +21,9 @@ describe.each([
   ['voucher page', VOUCHER_TEXTS],
   ['emails', EMAIL_TEXTS],
   ['events', EVENT_TEXTS],
+  ['event booking', EVENT_BOOKING_TEXTS],
   ['guest home', GUEST_HOME_TEXTS],
+  ['signup page', SIGNUP_TEXTS],
   ['form errors', FORM_TEXTS],
 ])('%s', (_, all) => {
   it.each(LANGUAGES)('has every text in %s', (language) => {

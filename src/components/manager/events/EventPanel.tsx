@@ -23,19 +23,20 @@ type Props = {
   event: EventWithTotals | null
   status: EventStatus | null
   now: Date
+  slug: string
   onClose: () => void
 }
 
 /** Details of one event beside the list: the event itself here, its guests in Signups. */
-export default function EventPanel({ event, status, now, onClose }: Props) {
+export default function EventPanel({ event, status, now, slug, onClose }: Props) {
   return (
     <SidePanel open={!!event} onClose={onClose} title={event?.name ?? ''}>
-      {event && status && <Details key={event.id} event={event} status={status} now={now} />}
+      {event && status && <Details key={event.id} event={event} status={status} now={now} slug={slug} />}
     </SidePanel>
   )
 }
 
-function Details({ event, status, now }: { event: EventWithTotals; status: EventStatus; now: Date }) {
+function Details({ event, status, now, slug }: { event: EventWithTotals; status: EventStatus; now: Date; slug: string }) {
   const router = useRouter()
   const display = useDisplay()
   const deadline = useDeadline(event)
@@ -47,6 +48,14 @@ function Details({ event, status, now }: { event: EventWithTotals; status: Event
   const noun = isPackage ? 'package' : 'event'
   const isOver = status === 'past' || status === 'cancelled'
   const signedUp = event.taken + event.waiting
+  // What guests can open; packages belong to table booking (#59).
+  const publicPath = event.status === 'published' && event.is_public && !isPackage && !isOver ? `/r/${slug}/events/${event.id}` : null
+
+  async function copyPublicLink() {
+    const link = `${window.location.origin}${publicPath}`
+    const copied = await navigator.clipboard.writeText(link).then(() => true, () => false)
+    setMessage({ text: copied ? 'Public link copied.' : `Copy it yourself: ${link}`, isError: false })
+  }
 
   async function change(path: string, method: string, body: object | undefined, done: string) {
     setBusy(true)
@@ -101,6 +110,12 @@ function Details({ event, status, now }: { event: EventWithTotals; status: Event
       <div className="grid grid-cols-2 gap-2">
         <Button size="lg" onClick={() => router.push(`/events/${event.id}`)}>{isOver ? 'Open' : 'Edit'}</Button>
         <Button size="lg" onClick={() => router.push(`/events/new?copy=${event.id}`)}>Duplicate</Button>
+        {publicPath && (
+          <>
+            <Button size="lg" onClick={() => window.open(publicPath, '_blank', 'noopener')}>Preview</Button>
+            <Button size="lg" onClick={copyPublicLink}>Copy public link</Button>
+          </>
+        )}
         {!isPackage && !isOver && (
           <Button
             size="lg"
@@ -112,7 +127,7 @@ function Details({ event, status, now }: { event: EventWithTotals; status: Event
           </Button>
         )}
       </div>
-      <p role={message?.isError ? 'alert' : 'status'} className={message ? `text-ui ${message.isError ? 'text-risk' : 'text-ok'}` : 'hidden'}>{message?.text}</p>
+      <p role={message?.isError ? 'alert' : 'status'} className={message ? `text-ui break-words ${message.isError ? 'text-risk' : 'text-ok'}` : 'hidden'}>{message?.text}</p>
 
       {/* Cancelling changes the signups too, so they are loaded again. */}
       {!isPackage && <Signups key={event.status} event={event} now={now} onChanged={() => router.refresh()} />}
