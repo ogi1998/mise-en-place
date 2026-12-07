@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { Package } from 'lucide-react'
 import { useDisplay } from '@/components/manager/layout/Preferences'
 import { Meter } from '@/components/manager/ui/Tile'
@@ -19,9 +20,9 @@ const KIND: Record<EventKind, { label: string; tone: ChipTone }> = {
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-type Props = { event: EventWithTotals; status: EventStatus; onOpen: () => void }
+type Props = { event: EventWithTotals; status: EventStatus }
 
-export default function EventRow({ event, status, onOpen }: Props) {
+export default function EventRow({ event, status }: Props) {
   const display = useDisplay()
   const isPackage = event.kind === 'package'
 
@@ -37,10 +38,9 @@ export default function EventRow({ event, status, onOpen }: Props) {
       ]
 
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex w-full cursor-pointer items-center gap-3.5 rounded-card bg-surface p-3 text-left transition-colors hover:bg-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    <Link
+      href={`/events/${event.id}`}
+      className="flex items-center gap-3.5 rounded-card bg-surface p-3 text-left transition-colors hover:bg-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       <span className="flex h-[60px] w-14 shrink-0 flex-col items-center justify-center rounded-control bg-control leading-tight">
         {event.date && (
@@ -71,7 +71,7 @@ export default function EventRow({ event, status, onOpen }: Props) {
       </span>
 
       <Price event={event} />
-    </button>
+    </Link>
   )
 }
 

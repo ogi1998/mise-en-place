@@ -213,11 +213,7 @@ export default function TimetableShell({
         specialDayLabel={areaData[0]?.schedule.special_day_label}
         isClosed={areaData[0]?.schedule.is_closed}
         eventNames={dayEvents.map((e) => {
-          const lockedNames = (e.locked_area_ids ?? [])
-            .map((id) => initialAreas.find((a) => a.id === id)?.name)
-            .filter(Boolean)
-            .join(', ')
-          return `${e.name}${e.time_start && e.time_end ? ` · ${display.time(e.time_start)}–${display.time(e.time_end)}` : ''}${lockedNames ? ` · Locks: ${lockedNames}` : ''}`
+          return `${e.name}${e.time_start && e.time_end ? ` · ${display.time(e.time_start)}–${display.time(e.time_end)}` : ''}`
         })}
       />
       <AreaTabs

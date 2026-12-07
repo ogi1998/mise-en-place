@@ -1,8 +1,9 @@
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/supabase'
-import type { Event, EventFormPayload, EventWithTotals } from './types'
+import { today } from '@/lib/dates'
+import type { Event, EventRecord, EventWithTotals } from './types'
 
-const SELECT = 'id, restaurant_id, name, cover_image, date, time_start, time_end, capacity, is_public, locked_area_ids, signups_closed, closes_hours, price_cents, weekdays, valid_from, valid_until, daily_limit, kind, status, price_mode'
+const SELECT = 'id, restaurant_id, name, cover_image, date, time_start, time_end, capacity, is_public, signups_closed, closes_hours, price_cents, weekdays, valid_from, valid_until, daily_limit, kind, status, price_mode'
 
 type Client = SupabaseClient<Database>
 
@@ -37,25 +38,37 @@ export async function getEventsForDate(supabase: Client, restaurantId: string, d
   return (data ?? []) as Event[]
 }
 
-function errorMessage(error: PostgrestError | null): string | null {
-  if (!error) return null
+/** One event with its places; null when it isn't this restaurant's or could not be loaded. */
+export async function getEvent(supabase: Client, restaurantId: string, id: string): Promise<EventRecord | null> {
+  const [event, totals] = await Promise.all([
+    supabase.from('events').select('*').eq('restaurant_id', restaurantId).eq('id', id).maybeSingle(),
+    supabase.from('event_totals').select('taken, waiting, paid_cents, unpaid_cents').eq('event_id', id).maybeSingle(),
+  ])
+  const error = event.error ?? totals.error
+  if (error) console.error('[getEvent]', error)
+  if (error || !event.data) return null
+  const { taken, waiting, paid_cents, unpaid_cents } = totals.data ?? {}
+  return { ...event.data, taken: taken ?? 0, waiting: waiting ?? 0, paid_cents: paid_cents ?? 0, unpaid_cents: unpaid_cents ?? 0 } as EventRecord
+}
+
+/** Days from today on that have an event, with the names; for the dots in the calendar. */
+export async function getEventDays(supabase: Client, restaurantId: string, exceptId?: string): Promise<Record<string, string[]>> {
+  const { data } = await supabase.from('events').select('id, name, date').eq('restaurant_id', restaurantId).neq('status', 'cancelled').gte('date', today())
+  const days: Record<string, string[]> = {}
+  for (const { id, name, date } of data ?? []) if (date && id !== exceptId) (days[date] ??= []).push(name)
+  return days
+}
+
+/** What went wrong, for staff; the real error goes to the log. */
+export function eventErrorMessage(error: PostgrestError): string {
   if (error.message === 'capacity_below_taken') return 'More places are already taken. Choose a higher number.'
+  if (error.message === 'event_has_signups') return 'Guests have signed up, so the kind and free or paid can’t change.'
   if (error.code === '23503') return 'This event has signups, so it can’t be deleted.'
   console.error('[events]', error)
   return 'That did not work. Please try again.'
 }
 
-export async function createEvent(supabase: Client, restaurantId: string, payload: EventFormPayload): Promise<{ error: string | null }> {
-  const { error } = await supabase.from('events').insert({ ...payload, restaurant_id: restaurantId })
-  return { error: errorMessage(error) }
-}
-
-export async function updateEvent(supabase: Client, id: string, payload: EventFormPayload): Promise<{ error: string | null }> {
-  const { error } = await supabase.from('events').update(payload).eq('id', id)
-  return { error: errorMessage(error) }
-}
-
 export async function deleteEvent(supabase: Client, id: string): Promise<{ error: string | null }> {
   const { error } = await supabase.from('events').delete().eq('id', id)
-  return { error: errorMessage(error) }
+  return { error: error && eventErrorMessage(error) }
 }

@@ -9,17 +9,12 @@ import { FilterChip } from '@/components/ui/Chip'
 import Segmented from '@/components/ui/Segmented'
 import { dateOf, formatDate } from '@/lib/dates'
 import { formatMoney } from '@/lib/i18n/languages'
-import { eventsInTab, eventStatus, eventTab, upcomingSummary, type EventTab } from '@/services/manager/events/status'
+import { eventsInTab, eventStatus, upcomingSummary, type EventTab } from '@/services/manager/events/status'
 import type { EventKind, EventWithTotals } from '@/services/manager/events/types'
-import type { ServiceArea } from '@/services/manager/settings/service-areas/types'
-import EventModal from './EventModal'
 import EventRow from './EventRow'
 
 type Props = {
   events: EventWithTotals[]
-  restaurantId: string
-  areas: ServiceArea[]
-  openId: string | null
   /** The server's clock, so the first render is the same in the browser. */
   initialNow: string
 }
@@ -37,14 +32,10 @@ const KINDS: { value: EventKind | 'all'; label: string }[] = [
   { value: 'package', label: 'Packages' },
 ]
 
-export default function EventsShell({ events, restaurantId, areas, openId, initialNow }: Props) {
+export default function EventsShell({ events, initialNow }: Props) {
   const router = useRouter()
   const [now, setNow] = useState(() => new Date(initialNow))
-  const [form, setForm] = useState<{ event?: EventWithTotals } | null>(() => {
-    const event = events.find((e) => e.id === openId)
-    return event ? { event } : null
-  })
-  const [tab, setTab] = useState<EventTab>(() => (form?.event ? eventTab(eventStatus(form.event, now)) : 'upcoming'))
+  const [tab, setTab] = useState<EventTab>('upcoming')
   const [kind, setKind] = useState<EventKind | 'all'>('all')
 
   // Events move to Closed and Past by themselves, also on a page that stays open.
@@ -56,11 +47,6 @@ export default function EventsShell({ events, restaurantId, areas, openId, initi
   const inTab = eventsInTab(events, tab, now)
   const groups = groupByMonth(inTab.filter((event) => kind === 'all' || event.kind === kind))
 
-  function saved() {
-    setForm(null)
-    router.refresh()
-  }
-
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -68,7 +54,7 @@ export default function EventsShell({ events, restaurantId, areas, openId, initi
           <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-ink">Events</h1>
           <p className="mt-1 text-ui text-muted">Everything you offer beyond the daily menu.</p>
         </div>
-        <Button variant="primary" onClick={() => setForm({})}><Plus size={16} aria-hidden /> New event</Button>
+        <Button variant="primary" onClick={() => router.push('/events/new')}><Plus size={16} aria-hidden /> New event</Button>
       </header>
 
       <Figures events={events} now={now} />
@@ -91,13 +77,9 @@ export default function EventsShell({ events, restaurantId, areas, openId, initi
       {groups.map(({ label, items }) => (
         <section key={label} aria-label={label} className="flex flex-col gap-2">
           <h2 className="text-ui font-semibold text-muted">{label}</h2>
-          {items.map((event) => <EventRow key={event.id} event={event} status={eventStatus(event, now)} onOpen={() => setForm({ event })} />)}
+          {items.map((event) => <EventRow key={event.id} event={event} status={eventStatus(event, now)} />)}
         </section>
       ))}
-
-      {form && (
-        <EventModal restaurantId={restaurantId} event={form.event} areas={areas} onClose={() => setForm(null)} onSaved={saved} />
-      )}
     </div>
   )
 }

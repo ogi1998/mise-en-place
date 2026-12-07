@@ -104,6 +104,17 @@ describe('signups', () => {
     await sql(`UPDATE public.events SET capacity = 6 WHERE id = '${EVENT}'`)
   })
 
+  it('lock the kind and free or paid, not the price', async () => {
+    const set = (change: string) => sql(`UPDATE public.events SET ${change} WHERE id = '${EVENT}'`)
+    await set(`kind = 'standalone', price_mode = 'person', price_cents = 4500`)
+    const { id: signup } = await signUp({ state: 'waiting' })
+    await expect(set(`kind = 'restaurant'`)).rejects.toThrow('event_has_signups')
+    await expect(set(`price_mode = 'free'`)).rejects.toThrow('event_has_signups')
+    await set(`price_cents = 5000, price_mode = 'menu', courses = 5, kind = 'standalone'`)
+    await sql(`UPDATE public.event_signups SET state = 'cancelled' WHERE id = '${signup}'`)
+    await set(`price_mode = 'free'`)
+  })
+
   it('are refused for packages and for another restaurant\'s event', async () => {
     await expect(signUp({ event: PACKAGE })).rejects.toThrow('package_has_no_signups')
     await expect(signUp({ event: OTHER })).rejects.toThrow('foreign key')
