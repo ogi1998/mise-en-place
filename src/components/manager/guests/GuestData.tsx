@@ -1,11 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { Download } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { Field, Input } from '@/components/ui/Field'
-import { today } from '@/lib/dates'
 import { confirmsErase, eraseConfirmation } from '@/services/manager/guests/people'
 import type { Guest } from '@/services/manager/guests/types'
 
@@ -21,26 +20,19 @@ type Props = {
 
 /** Download data, and one way to remove the guest: Delete when only the book knows them, otherwise Erase. */
 export default function GuestData({ guest, busy, saved, onErase, onDelete }: Props) {
-  const [downloading, setDownloading] = useState(false)
   const [asks, setAsks] = useState(false)
   const [typed, setTyped] = useState('')
   const [error, setError] = useState('')
   const isOnlyInBook = guest.sources.length === 0
   const { what, value } = eraseConfirmation(guest)
 
-  async function download() {
-    setDownloading(true)
+  async function openDocument() {
     setError('')
+    // Opened at once, because browsers block a new tab that comes later than the click.
+    const tab = window.open('', '_blank')
+    if (!tab) return setError('Your browser blocked the new tab. Allow pop-ups for this page and try again.')
     await saved()
-    const response = await fetch(`/api/manager/guests/${guest.id}/download`).catch(() => null)
-    const file = response?.ok && !response.redirected ? await response.blob().catch(() => null) : null
-    setDownloading(false)
-    if (!file) return setError('The data could not be downloaded. Check your connection and that you are signed in, then try again.')
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(file)
-    link.download = `guest-data-${today()}.json`
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+    tab.location.href = `/guest-data/${guest.id}`
   }
 
   function ask(open: boolean) {
@@ -61,10 +53,10 @@ export default function GuestData({ guest, busy, saved, onErase, onDelete }: Pro
     <section aria-label="Guest data" className="flex flex-col gap-3">
       <div>
         <h3 className="text-label font-medium text-muted">Guest data</h3>
-        <p className="mt-1 text-ui text-muted">When a guest asks what you know about them, send them the file with all their data.</p>
+        <p className="mt-1 text-ui text-muted">When a guest asks what you know about them, open all their data, save it as a PDF and send it to them.</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button disabled={downloading} onClick={download}><Download size={16} aria-hidden /> Download data</Button>
+        <Button onClick={openDocument}><FileText size={16} aria-hidden /> Download data</Button>
         <Button variant="danger" disabled={busy} onClick={() => ask(true)}>{isOnlyInBook ? 'Delete guest' : 'Erase guest'}</Button>
       </div>
       {!asks && problem}
