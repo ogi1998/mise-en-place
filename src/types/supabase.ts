@@ -537,6 +537,7 @@ export type Database = {
       }
       guest_book: {
         Row: {
+          aliases: string[]
           allergies: string | null
           birthday: string | null
           country: string | null
@@ -557,6 +558,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          aliases?: string[]
           allergies?: string | null
           birthday?: string | null
           country?: string | null
@@ -576,6 +578,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          aliases?: string[]
           allergies?: string | null
           birthday?: string | null
           country?: string | null
@@ -1515,6 +1518,18 @@ export type Database = {
         Returns: undefined
       }
       guest_book_data: { Args: Record<PropertyKey, never>; Returns: Json }
+      is_same_guest: {
+        Args: {
+          aliases: string[]
+          email: string
+          entry_email: string
+          entry_name: string
+          entry_phone: string
+          name: string
+          phone: string
+        }
+        Returns: boolean
+      }
       phone_key: { Args: { value: string }; Returns: string }
       search_fold: { Args: { value: string }; Returns: string }
       search_matches: {

@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { newGuestSchema } from '@/schemas/manager/guests'
-import { filterGuests, initials, isInTab, sortGuests, type GuestFilter } from './list'
-import { joinPeople, phoneKey } from './people'
+import { guestChangeSchema, newGuestSchema } from '@/schemas/manager/guests'
+import { birthdayNote, filterGuests, initials, isInTab, sortGuests, type GuestFilter } from './list'
+import { aliasesFor, joinPeople as join, phoneKey, recordIds, toGuest } from './people'
 import type { BookEntry, Contact, Guest } from './types'
+
+const joinPeople = (book: BookEntry[], contacts: Contact[]) => join(book, contacts).map(toGuest)
 
 let next = 0
 const contact = (changes: Partial<Contact>): Contact => ({
-  id: `c${next++}`, source: 'booking', name: 'Ana Novak', email: null, phone: null, language: 'sl', allergens: null,
+  id: `c${next++}`, source: 'booking', records: null, name: 'Ana Novak', email: null, phone: null, language: 'sl', allergens: null,
   visits: 0, last_visit: null, next_visit: null, today: false, no_shows: 0, loyalty_tier: null, spend: null, ...changes,
 })
 const entry = (changes: Partial<BookEntry>): BookEntry => ({
-  id: `b${next++}`, name: 'Ana Novak', email: null, phone: null, country: null, language: null, tags: [], notes: null, allergies: null, ...changes,
+  id: `b${next++}`, name: 'Ana Novak', email: null, phone: null, country: null, language: null, tags: [], notes: null, allergies: null,
+  favourite_dish: null, favourite_wine: null, seating: null, diet: null, birthday: null, aliases: [], ...changes,
 })
 const count = (book: Partial<BookEntry>[], contacts: Partial<Contact>[]) => joinPeople(book.map(entry), contacts.map(contact)).length
 
@@ -31,6 +34,14 @@ describe('is the same person', () => {
 describe('are different people', () => {
   it('same name, different emails', () => expect(count([{ email: 'ana@x.si' }], [{ email: 'ana@y.si' }])).toBe(2))
   it('same name, different phones', () => expect(count([], [{ phone: '041 123 456' }, { phone: '041 999 999' }])).toBe(2))
+  it('a couple sharing a phone', () => {
+    const couple = [{ name: 'Ana Novak', email: 'ana@x.si', phone: '041 123 456' }, { name: 'Marko Novak', email: 'marko@x.si', phone: '+386 41 123 456' }]
+    expect(count([], couple)).toBe(2)
+    expect(count([couple[0]], [couple[1]])).toBe(2)
+    // Whoever of the two called: the name decides, and without one nobody guesses.
+    const people = joinPeople(couple.map(entry), [contact({ phone: '041123456', name: 'Marko Novak', visits: 1 }), contact({ phone: '041123456', name: 'M.' })])
+    expect(people.map(({ name, visits }) => [name, visits])).toEqual([['Ana Novak', 0], ['Marko Novak', 1], ['M.', 0]])
+  })
   it('only a name that fits two', () => expect(count([], [{ email: 'ana@x.si' }, { email: 'ana@y.si' }, { source: 'signup' }])).toBe(3))
   it('almost the same name', () => expect(count([{ name: 'Ana Novák' }], [{}])).toBe(2))
   it('two entries in the book, even with one phone', () => {
@@ -50,7 +61,7 @@ it('puts a person together', () => {
   )
   expect(others).toEqual([])
   expect(ana).toMatchObject({
-    id: 'book', inBook: true, name: 'Ana Novak', phone: '041 123 456', country: 'Slovenia', language: 'de', notes: 'Window', allergies: 'Eggs',
+    id: 'book', inBook: true, name: 'Ana Novak', phone: '041 123 456', country: 'Slovenia', language: 'de', notes: 'Window', allergies: null, ticked: ['Vegan', 'Eggs'], hasAllergies: true,
     tags: ['arriving', 'returning', 'vip', 'allergy'], staffTags: ['vip'], visits: 3, lastVisit: '2026-11-20', nextVisit: '2026-12-20T18:30:00+00:00', isToday: true, noShows: 1, spend: 20,
   })
   expect([...ana.ids].sort()).toEqual(['book', 'one', 'three', 'two'])
@@ -113,6 +124,67 @@ describe('the list', () => {
   })
 
   it('initials', () => expect(['Ana Marija Novak', 'žiga', ''].map(initials)).toEqual(['AM', 'Ž', '']))
+})
+
+describe('a corrected email, phone or name', () => {
+  /** Saves a change the way the server does, and joins everyone again. */
+  function after(book: BookEntry[], contacts: Contact[], change: Partial<BookEntry>) {
+    const person = join(book, contacts)[0]
+    const current = { ...(person.entry ?? { ...entry({}), ...toGuest(person) }), ...change } as BookEntry
+    const changed = { ...current, aliases: aliasesFor(person, current) }
+    return { aliases: changed.aliases, people: joinPeople([changed, ...book.slice(1)], contacts) }
+  }
+
+  it('keeps the bookings, and the bookings made later with the old one', () => {
+    const contacts = [contact({ email: 'ana@x.si', visits: 2 }), contact({ email: 'ana@x.si', source: 'voucher' })]
+    const { aliases, people } = after([entry({ email: 'ana@x.si' })], contacts, { email: 'ana@y.si', name: 'Ana Kovač' })
+    expect(aliases).toEqual(['ana@x.si'])
+    expect(people).toMatchObject([{ name: 'Ana Kovač', email: 'ana@y.si', visits: 2 }])
+  })
+
+  it('works for a phone and for someone with only a name', () => {
+    expect(after([entry({ phone: '041 123 456' })], [contact({ phone: '+38641123456' })], { phone: '031 999 888', name: 'X' })).toMatchObject({ aliases: ['+38641123456'], people: [{ phone: '031 999 888' }] })
+    expect(after([], [contact({ name: 'test', source: 'signup' })], { name: 'Tina Test' })).toMatchObject({ aliases: ['test'], people: [{ name: 'Tina Test', sources: ['signup'] }] })
+  })
+
+  it('forgets what nobody used, and what is current again', () => {
+    expect(after([entry({ email: 'typo@x.si' })], [], { email: 'ana@x.si' }).aliases).toEqual([])
+    expect(after([entry({ email: 'ana@y.si', aliases: ['ana@x.si'] })], [contact({ email: 'ana@x.si' })], { email: 'ana@x.si' }).aliases).toEqual([])
+  })
+
+  it('an address belongs to who uses it now', () => {
+    const people = joinPeople([entry({ name: 'Old', email: 'b@x.si', aliases: ['a@x.si'] }), entry({ name: 'New', email: 'a@x.si' })], [contact({ email: 'a@x.si', name: 'Z', visits: 1 })])
+    expect(people.map(({ name, visits }) => [name, visits])).toEqual([['Old', 0], ['New', 1]])
+  })
+})
+
+it('knows every record of a person', () => {
+  const [person] = join([], [contact({ id: 'g', email: 'a@x.si' }), contact({ id: 'v1', records: ['v1', 'v2'], source: 'voucher', email: 'a@x.si' })])
+  expect([recordIds(person, 'booking'), recordIds(person, 'voucher'), recordIds(person, 'signup')]).toEqual([['g'], ['v1', 'v2'], []])
+  expect([...toGuest(person).ids].sort()).toEqual(['g', 'v1', 'v2'])
+})
+
+it.each([
+  ['1988-12-07', 'Today'], ['1988-12-08', 'Tomorrow'], ['1988-12-19', 'In 12 days'], ['1988-01-06', 'In 30 days'], ['1988-01-07', null], ['1988-12-06', null], [null, null],
+])('birthday %s on 7 December: %s', (birthday, note) => expect(birthdayNote(birthday, '2026-12-07')).toBe(note))
+
+it('birthday on 29 February and on New Year', () => {
+  expect([birthdayNote('2000-02-29', '2026-02-28'), birthdayNote('2000-02-29', '2028-02-28'), birthdayNote('2000-01-01', '2026-12-31')]).toEqual(['Tomorrow', 'Tomorrow', 'Tomorrow'])
+})
+
+describe('a change in the profile', () => {
+  it('says what is wrong with a birthday', () => {
+    const message = (birthday: string) => guestChangeSchema.safeParse({ birthday }).error?.issues.map((issue) => issue.message)
+    expect(message('0088-12-14')).toEqual(['Enter the full year of birth, e.g. 1988'])
+    expect(message('2999-12-14')).toEqual(['This day is in the future. Choose the year the guest was born.'])
+    expect(message('1988-12-14')).toBeUndefined()
+  })
+  it('has only what was changed; empty clears it', () => {
+    expect(guestChangeSchema.parse({ notes: ' Hi ' })).toEqual({ notes: 'Hi' })
+    expect(guestChangeSchema.parse({ birthday: '', language: '', phone: '' })).toEqual({ birthday: null, language: null, phone: null })
+  })
+  it.each([[{}], [{ name: ' ' }], [{ email: '' }], [{ email: 'x' }], [{ birthday: '2026-02-30' }], [{ birthday: '2999-01-01' }], [{ birthday: '0988-01-01' }], [{ language: 'fr' }], [{ aliases: ['a@x.si'] }], [{ restaurant_id: 'x' }]])(
+    'refuses %j', (change) => expect(guestChangeSchema.safeParse(change).success).toBe(false))
 })
 
 describe('add guest', () => {

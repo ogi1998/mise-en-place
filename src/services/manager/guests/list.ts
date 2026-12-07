@@ -51,3 +51,16 @@ export function sortGuests(guests: Guest[], { by, descending }: GuestSort): Gues
 
 /** 'Ana Marija Novak' → 'AM' */
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => [...word][0]).join('').toUpperCase()
+
+const DAY_MS = 86_400_000
+
+/** 'Today', 'Tomorrow' or 'In 12 days' when the birthday is within 30 days, also across the new year. Both 'YYYY-MM-DD'. */
+export function birthdayNote(birthday: string | null, today: string): string | null {
+  if (!birthday) return null
+  const [, month, day] = birthday.split('-').map(Number)
+  const year = Number(today.slice(0, 4))
+  // 29 February is celebrated on 1 March in other years.
+  const days = [year, year + 1].map((y) => Math.round((Date.UTC(y, month - 1, day) - Date.parse(today)) / DAY_MS)).find((d) => d >= 0)
+  if (days === undefined || days > 30) return null
+  return days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`
+}

@@ -1,102 +1,171 @@
 'use client'
 
-import { useState, useTransition, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { Mail, Phone } from 'lucide-react'
 import { useDisplay } from '@/components/manager/layout/Preferences'
 import { sendChange } from '@/components/manager/send'
 import Button from '@/components/ui/Button'
-import { FilterChip } from '@/components/ui/Chip'
+import { Chip, FilterChip } from '@/components/ui/Chip'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import SidePanel from '@/components/ui/SidePanel'
+import { useToast } from '@/components/ui/Toast'
+import { today } from '@/lib/dates'
 import { formatMoney } from '@/lib/i18n/languages'
-import { STAFF_TAGS, type Guest, type StaffTag } from '@/services/manager/guests/types'
+import { plural } from '@/lib/plural'
+import { birthdayNote } from '@/services/manager/guests/list'
+import { STAFF_TAGS, type Guest, type GuestFields, type StaffTag } from '@/services/manager/guests/types'
+import EditRow, { type SaveField } from './EditRow'
+import History from './History'
 import { TAGS, TagChips } from './tags'
 
 type Props = { guest: Guest | null; showLoyalty: boolean; onClose: () => void }
 
 const SOURCES: Record<Guest['sources'][number], string> = { booking: 'bookings', voucher: 'voucher orders', signup: 'event signups' }
+const LANGUAGES = [
+  { value: '', label: 'Not set' }, { value: 'sl', label: 'Slovenian' }, { value: 'en', label: 'English' }, { value: 'it', label: 'Italian' }, { value: 'de', label: 'German' },
+]
 
-/** A short look at one guest. The full profile with editing is #61. */
+/** The guest's profile. There is no edit form: every field saves when staff leave it. */
 export default function GuestPanel({ guest, showLoyalty, onClose }: Props) {
   return (
     <SidePanel open={!!guest} onClose={onClose} title={guest?.name ?? ''}>
-      {guest && <Details guest={guest} showLoyalty={showLoyalty} onClose={onClose} />}
+      {guest && <Profile guest={guest} showLoyalty={showLoyalty} onClose={onClose} />}
     </SidePanel>
   )
 }
 
-function Details({ guest, showLoyalty, onClose }: Omit<Props, 'guest'> & { guest: Guest }) {
+function Profile({ guest, showLoyalty, onClose }: Omit<Props, 'guest'> & { guest: Guest }) {
   const router = useRouter()
+  const toast = useToast()
   const display = useDisplay()
-  const [sending, setSending] = useState(false)
+  // What was saved since the panel opened, until the refreshed list brings it.
+  const [saved, setSaved] = useState<Partial<GuestFields>>({})
+  const [open, setOpen] = useState(0)
+  // Counts the saved changes, so each one shows "Saved" again; 0 = nothing to show.
+  const [savedCount, setSavedCount] = useState(0)
   const [refreshing, startRefresh] = useTransition()
   const [asksDelete, setAsksDelete] = useState(false)
   const [error, setError] = useState('')
-  const busy = sending || refreshing
-  const staysListed = guest.sources.length > 0
-  const sources = guest.sources.map((source) => SOURCES[source]).join(' and ')
+  const isShown = useRef(true)
+  // One change after the other: the first one may create the entry in the book that the next one changes.
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
 
-  async function change(method: 'PATCH' | 'DELETE', body?: object): Promise<boolean> {
-    setSending(true)
-    setError('')
-    const result = await sendChange(`/api/manager/guests/${guest.id}`, method, body)
-    setSending(false)
-    if (result.error !== undefined) {
-      setError(result.error)
-      return false
-    }
-    startRefresh(() => router.refresh())
-    return true
+  useEffect(() => {
+    isShown.current = true
+    return () => { isShown.current = false }
+  }, [])
+
+  useEffect(() => {
+    if (!savedCount) return
+    const timer = setTimeout(() => setSavedCount(0), 2000)
+    return () => clearTimeout(timer)
+  }, [savedCount])
+
+  const fields: GuestFields = { ...guest, ...saved }
+  const busy = open > 0 || refreshing
+  const staysListed = guest.sources.length > 0
+  const sources = new Intl.ListFormat('en-GB').format(guest.sources.map((source) => SOURCES[source]))
+  const birthday = birthdayNote(fields.birthday, today())
+
+  function change(method: 'PATCH' | 'DELETE', body?: object): Promise<string | null> {
+    const run = queue.current.then(async () => {
+      setOpen((count) => count + 1)
+      const result = await sendChange(`/api/manager/guests/${guest.id}`, method, body)
+      setOpen((count) => count - 1)
+      if (result.error === undefined) {
+        setSavedCount((count) => count + 1)
+        startRefresh(() => router.refresh())
+      }
+      return result.error ?? null
+    })
+    queue.current = run
+    return run
   }
 
-  const toggle = (tag: StaffTag) =>
-    change('PATCH', { tags: guest.staffTags.includes(tag) ? guest.staffTags.filter((other) => other !== tag) : [...guest.staffTags, tag] })
+  const saveField: SaveField = async (field, value) => {
+    const problem = await change('PATCH', { [field]: value ?? '' })
+    if (problem && !isShown.current) toast({ message: problem })
+    if (problem) return problem
+    setSaved((current) => ({ ...current, [field]: value }))
+    return null
+  }
+
+  async function toggle(tag: StaffTag) {
+    setError(await change('PATCH', { tags: guest.staffTags.includes(tag) ? guest.staffTags.filter((other) => other !== tag) : [...guest.staffTags, tag] }) ?? '')
+  }
 
   async function remove() {
-    const isDeleted = await change('DELETE')
+    const problem = await change('DELETE')
     setAsksDelete(false)
-    if (isDeleted) onClose()
+    if (problem) setError(problem)
+    else onClose()
   }
+
+  const row = { onSave: saveField, onLost: (message: string) => toast({ message }) }
 
   return (
     <div className="flex flex-col gap-6">
-      {guest.tags.length > 0 && <div className="flex flex-wrap gap-1.5"><TagChips tags={guest.tags} /></div>}
+      <div className="flex flex-col gap-3">
+        <p className="text-ui text-muted tabular-nums">
+          {[
+            plural(guest.visits, 'visit'),
+            guest.lastVisit && `last ${display.date(guest.lastVisit)}`,
+            guest.nextVisit && `next ${display.date(guest.nextVisit)}, ${display.time(guest.nextVisit)}`,
+            guest.noShows > 0 && plural(guest.noShows, 'no‑show'),
+            showLoyalty && guest.loyaltyTier,
+            showLoyalty && guest.spend > 0 && formatMoney(guest.spend, 'en'),
+          ].filter(Boolean).join(' · ')}
+        </p>
+        {guest.tags.length > 0 && <div className="flex flex-wrap gap-1.5"><TagChips tags={guest.tags} /></div>}
+        {!guest.inBook && <p className="text-label text-quiet">Known from {sources}, not in the guest book yet. The first change adds them.</p>}
+      </div>
 
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-ui">
-        <Detail label="Email">{guest.email && <a href={`mailto:${guest.email}`} className="underline underline-offset-2">{guest.email}</a>}</Detail>
-        <Detail label="Phone">{guest.phone && <a href={`tel:${guest.phone.replace(/[^\d+]/g, '')}`} className="underline underline-offset-2">{guest.phone}</a>}</Detail>
-        <Detail label="Country">{guest.country}</Detail>
-        <Detail label="Visits">{String(guest.visits)}</Detail>
-        <Detail label="Last visit">{guest.lastVisit && display.date(guest.lastVisit, { weekday: 'short' })}</Detail>
-        <Detail label="Next visit">{guest.nextVisit && `${display.date(guest.nextVisit, { weekday: 'short' })}, ${display.time(guest.nextVisit)}`}</Detail>
-        <Detail label="No-shows">{String(guest.noShows)}</Detail>
-        <Detail label="Allergies">{guest.allergies}</Detail>
-        {showLoyalty && <Detail label="Loyalty tier">{guest.loyaltyTier}</Detail>}
-        {showLoyalty && <Detail label="Spend">{guest.spend > 0 && formatMoney(guest.spend, 'en')}</Detail>}
-      </dl>
+      <Section title="Contact">
+        <EditRow field="name" label="Name" value={fields.name} {...row} />
+        <EditRow field="email" label="Email" type="email" value={fields.email} placeholder="Add an email" action={fields.email && <ContactLink href={`mailto:${fields.email}`} label="Write an email"><Mail size={16} /></ContactLink>} {...row} />
+        <EditRow field="phone" label="Phone" type="tel" value={fields.phone} placeholder="Add a phone number" action={fields.phone && <ContactLink href={`tel:${fields.phone.replace(/[^\d+]/g, '')}`} label="Call"><Phone size={16} /></ContactLink>} {...row} />
+        <EditRow field="language" label="Language" value={fields.language} options={LANGUAGES} {...row} />
+        <EditRow field="country" label="Country" value={fields.country} placeholder="Add a country" {...row} />
+      </Section>
 
-      <section aria-label="Tags">
-        <h3 className="mb-2 text-label font-medium text-muted">Tags you set</h3>
+      <Section title="Tags">
         <div className="flex flex-wrap gap-1.5">
           {STAFF_TAGS.map((tag) => {
-            const isAutomatic = tag === 'allergy' && !!guest.allergies
-            const isOn = isAutomatic || guest.staffTags.includes(tag)
-            return <FilterChip key={tag} pressed={isOn} disabled={busy || isAutomatic} onClick={() => toggle(tag)} className="border-line-strong!">{TAGS[tag].label}</FilterChip>
+            const isAutomatic = tag === 'allergy' && guest.hasAllergies
+            return <FilterChip key={tag} pressed={isAutomatic || guest.staffTags.includes(tag)} disabled={busy || isAutomatic} onClick={() => toggle(tag)} className="border-line-strong!">{TAGS[tag].label}</FilterChip>
           })}
         </div>
-        {guest.allergies && <p className="mt-2 text-label text-quiet">Allergy is on because allergies are noted.</p>}
-      </section>
+        {error && <p role="alert" className="mt-2 text-label text-risk">{error}</p>}
+      </Section>
 
-      <section aria-label="Notes">
-        <h3 className="mb-2 text-label font-medium text-muted">Notes for the team</h3>
-        <p className="text-ui break-words whitespace-pre-wrap text-ink">{guest.notes || '–'}</p>
-      </section>
+      <Section title="Likes">
+        <EditRow field="favourite_dish" label="Favourite dish" value={fields.favourite_dish} placeholder="Add a dish" {...row} />
+        <EditRow field="favourite_wine" label="Favourite wine" value={fields.favourite_wine} placeholder="Add a wine" {...row} />
+        <EditRow field="seating" label="Seating" value={fields.seating} placeholder="e.g. quiet corner" {...row} />
+      </Section>
 
-      {error && <p role="alert" className="text-ui text-risk">{error}</p>}
+      <Section title="Allergies and diet">
+        <EditRow field="allergies" label="Allergies" value={fields.allergies} placeholder="None noted" {...row} />
+        <EditRow field="diet" label="Diet" value={fields.diet} placeholder="e.g. vegetarian" {...row} />
+        {guest.ticked.length > 0 && <p className="mt-1 text-label text-muted">The guest ticked when booking: {guest.ticked.join(', ')}</p>}
+      </Section>
 
-      {guest.inBook
-        ? <Button variant="danger" className="self-start" disabled={busy} onClick={() => setAsksDelete(true)}>Delete guest</Button>
-        : <p className="text-label text-quiet">Known from {sources}, not in the guest book yet. Setting a tag adds them.</p>}
+      <Section title="Birthday" note={birthday && <Chip tone="info">{birthday}</Chip>}>
+        <EditRow field="birthday" label="Date of birth" type="date" value={fields.birthday} {...row} />
+      </Section>
+
+      <Section title="Notes for the team">
+        <EditRow field="notes" label="Notes for the team" multiline value={fields.notes} placeholder="Anything the team should know" {...row} />
+      </Section>
+
+      <History guestId={guest.id} />
+
+      {guest.inBook && <Button variant="danger" className="self-start" disabled={busy} onClick={() => setAsksDelete(true)}>Delete guest</Button>}
+
+      <p role="status" className="pointer-events-none sticky bottom-0 -mt-4 self-center empty:hidden">
+        {(open > 0 || savedCount > 0) && <span className="inline-flex h-7 items-center rounded-full bg-ok-bg px-3 text-label font-medium text-ok shadow-raised">{open > 0 ? 'Saving…' : 'Saved'}</span>}
+      </p>
 
       <ConfirmDialog open={asksDelete} onClose={() => setAsksDelete(false)} onConfirm={remove} title={`Delete ${guest.name} from the guest book?`} confirmLabel="Delete guest" danger busy={busy}>
         Notes, tags and everything else you wrote about them are deleted. It can’t be undone.
@@ -106,11 +175,22 @@ function Details({ guest, showLoyalty, onClose }: Omit<Props, 'guest'> & { guest
   )
 }
 
-function Detail({ label, children }: { label: string; children: ReactNode }) {
+function Section({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
   return (
-    <>
-      <dt className="text-muted">{label}</dt>
-      <dd className="break-words text-ink tabular-nums">{children || '–'}</dd>
-    </>
+    <section aria-label={title}>
+      <div className="mb-1 flex min-h-6 items-center gap-2">
+        <h3 className="text-label font-medium text-muted">{title}</h3>
+        {note}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function ContactLink({ href, label, children }: { href: string; label: string; children: ReactNode }) {
+  return (
+    <a href={href} aria-label={label} title={label} className="inline-flex size-9 shrink-0 items-center justify-center rounded-field text-muted hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
+      {children}
+    </a>
   )
 }
