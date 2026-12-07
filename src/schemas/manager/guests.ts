@@ -1,34 +1,24 @@
 import { z } from 'zod'
+import { STAFF_TAGS } from '@/services/manager/guests/types'
+import { signupSchema } from './signups'
 
-const optionalText = (max: number) => z.string().trim().max(max).nullable()
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date').nullable()
-const notesJson = z.object({ notes: z.string().max(2000) }).strict().nullable()
+const tags = z.array(z.enum(STAFF_TAGS)).max(STAFF_TAGS.length).transform((list) => [...new Set(list)])
 
 /**
- * Fields a manager may edit on a guest profile (GuestProfileModal).
- * `.strict()` rejects any other key, so system fields such as auth_user_id,
- * email, lifetime_spend or total_visits can never be set through this route.
- * All keys are optional so the route accepts partial updates.
+ * Add guest. Name and email are needed (developer, 7 Dec 2026; the spec needs only the name, the client is asked).
+ * In the other fields an empty text means nothing was entered.
  */
-export const guestUpdateSchema = z
-  .object({
-    first_name: z.string().trim().max(100),
-    last_name: z.string().trim().max(100),
-    phone: optionalText(40),
-    loyalty_tier: z.enum(['bronze', 'silver', 'gold', 'platinum']).nullable(),
-    company: optionalText(200),
-    company_position: optionalText(200),
-    company_tax_id: optionalText(50),
-    dietary_type: optionalText(50),
-    seating_preference: optionalText(500),
-    birthday: isoDate,
-    anniversary: isoDate,
-    favourite_food: notesJson,
-    favourite_wine: notesJson,
-    internal_notes: optionalText(5000),
-    marketing_consent: z.boolean(),
-  })
-  .partial()
-  .strict()
+export const newGuestSchema = signupSchema.pick({ name: true, phone: true }).extend({
+  email: z.string().trim().toLowerCase().min(1, { error: 'Enter an email address', abort: true }).max(254, 'This is not an email address').pipe(z.email('This is not an email address')),
+  country: z.string().trim().max(60, 'At most 60 characters'),
+  allergies: z.string().trim().max(1000, 'At most 1,000 characters'),
+  notes: z.string().trim().max(5000, 'At most 5,000 characters'),
+  tags,
+}).strict()
 
-export type GuestUpdateInput = z.infer<typeof guestUpdateSchema>
+export type NewGuest = z.infer<typeof newGuestSchema>
+
+/** A change to a guest. The profile (#61) adds its fields here. */
+export const guestChangeSchema = z.object({ tags }).strict()
+
+export type GuestChange = z.infer<typeof guestChangeSchema>
