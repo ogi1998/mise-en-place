@@ -1,11 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getApiManager } from '@/lib/manager-api'
+import { notifyEventCancelled } from '@/lib/messages/event-notify'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { eventErrorMessage, getEvent } from '@/services/manager/events/queries'
+import { getSignups } from '@/services/manager/events/signups'
 import { eventStatus } from '@/services/manager/events/status'
 
-/** Cancels the event and all its signups. Nobody is refunded; the emails to guests come with #56. */
+/** A big event means many emails, one after the other. */
+export const maxDuration = 300
+
+/** Cancels the event and all its signups, and emails the guests. Nobody is refunded. */
 export async function POST(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const manager = await getApiManager('events')
@@ -18,8 +23,13 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: 'This event is already over or cancelled.' }, { status: 409 })
   }
 
+  const signups = await getSignups(supabase, id)
+
   // Signups are written only with the secret key; the manager was checked above.
-  const { error } = await createAdminSupabaseClient().rpc('cancel_event', { p_restaurant_id: restaurantId, p_event_id: id })
+  const { data: cancelled, error } = await createAdminSupabaseClient().rpc('cancel_event', { p_restaurant_id: restaurantId, p_event_id: id })
   if (error) return NextResponse.json({ error: eventErrorMessage(error) }, { status: 500 })
-  return NextResponse.json({ id })
+
+  after(() => notifyEventCancelled(cancelled))
+  const unreachable = signups?.filter((signup) => cancelled.includes(signup.id) && !signup.email).map((signup) => signup.name)
+  return NextResponse.json({ id, emails: cancelled.length - (unreachable?.length ?? 0), unreachable: unreachable ?? [] })
 }

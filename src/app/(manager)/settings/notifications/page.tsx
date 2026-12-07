@@ -8,5 +8,5 @@ export default async function NotificationsPage() {
   const { supabase, restaurantId } = await requireRestaurant()
   const settings = await getSettings(supabase, restaurantId)
   if (!settings) return <SettingsLoadError />
-  return <NotificationSettings restaurantId={restaurantId} initial={settings} hasVouchers={isModuleEnabled({ id: restaurantId }, 'vouchers')} />
+  return <NotificationSettings restaurantId={restaurantId} initial={settings} modules={(['vouchers', 'events'] as const).filter((module) => isModuleEnabled({ id: restaurantId }, module))} />
 }

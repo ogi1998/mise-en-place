@@ -25,7 +25,6 @@ export async function getSignups(supabase: SupabaseClient<Database>, eventId: st
     .from('event_signups')
     .select(SIGNUP_COLUMNS)
     .eq('event_id', eventId)
-    .neq('state', 'expired')
     .order('created_at')
     .order('id')
   if (error) console.error('[getSignups]', error)
@@ -35,8 +34,10 @@ export async function getSignups(supabase: SupabaseClient<Database>, eventId: st
 /** One word on where a signup stands. `isFree`: the event costs nothing, so there is nothing to pay or waive. */
 export function signupLabel(signup: Pick<Signup, 'state' | 'payment_method' | 'paid_at' | 'checked_in_at'>, isFree: boolean): { label: string; tone: ChipTone } {
   // Cancelling refunds nobody by itself, so staff must see who has paid.
-  if (signup.state === 'cancelled') return signup.paid_at ? { label: 'Paid, refund', tone: 'risk' } : { label: 'Cancelled', tone: 'neutral' }
-  if (signup.state === 'expired') return { label: 'Expired', tone: 'neutral' }
+  if (signup.state === 'cancelled' || signup.state === 'expired') {
+    if (signup.paid_at) return { label: 'Paid, refund', tone: 'risk' }
+    return { label: signup.state === 'expired' ? 'Not paid in time' : 'Cancelled', tone: 'neutral' }
+  }
   if (signup.state === 'waiting') return { label: 'Waiting', tone: 'wait' }
   if (signup.checked_in_at) return { label: 'Checked in', tone: 'seat' }
   if (signup.payment_method === 'none') return isFree ? { label: 'Signed up', tone: 'ok' } : { label: 'No charge', tone: 'ok' }
@@ -59,20 +60,22 @@ export function canAddGuest(event: RuleEvent, now: Date): boolean {
 /** `firstWaitingId`: who is next on the waiting list. Nobody behind them can be moved, even if fewer places would do. */
 export function signupActions(signup: Signup, event: RuleEvent, firstWaitingId: string | null, now: Date): SignupAction[] {
   const status = eventStatus(event, now)
-  if (status === 'cancelled') return []
   const { start, end } = eventPeriod(event)
   const isTaken = signup.state === 'held' || signup.state === 'confirmed'
   const owes = signup.payment_method !== 'none' && !signup.paid_at
   // The whole day, and after midnight until it ends.
+  const isOn = status !== 'cancelled'
   const isEventDay = event.date === dateOf(now) || (!!start && !!end && start <= now && now < end)
 
   const allowed: Record<SignupAction, boolean> = {
     // Invoices are often paid after the event.
-    mark_paid: isTaken && owes,
+    mark_paid: isOn && isTaken && owes,
     check_in: signup.state === 'confirmed' && !owes && !signup.checked_in_at && event.status === 'published' && isEventDay,
     give_place: signup.state === 'waiting' && signup.id === firstWaitingId && status === 'open'
       && (event.capacity === null || event.taken + signup.places <= event.capacity),
-    cancel: (isTaken || signup.state === 'waiting') && status !== 'past',
+    cancel: isOn && (isTaken || signup.state === 'waiting') && status !== 'past',
+    // Bank transfers don't report themselves: staff see the money on the account and say so here.
+    paid_too_late: (signup.state === 'expired' || signup.state === 'cancelled') && owes,
   }
   return (Object.keys(allowed) as SignupAction[]).filter((action) => allowed[action])
 }
@@ -89,6 +92,7 @@ export function signupChanges(action: SignupAction, signup: Signup, event: RuleE
   const at = now.toISOString()
   switch (action) {
     case 'mark_paid': return { state: 'confirmed', paid_at: at, hold_expires_at: null }
+    case 'paid_too_late': return { paid_at: at }
     case 'check_in': return { checked_in_at: at }
     case 'cancel': return { state: 'cancelled', hold_expires_at: null }
     case 'give_place': return signup.payment_method === 'none'

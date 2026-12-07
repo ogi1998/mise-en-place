@@ -36,6 +36,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/widget') ||
     pathname.startsWith('/vouchers') ||
     pathname.startsWith('/api/widget') ||
+    pathname.startsWith('/api/jobs/') ||
     pathname.startsWith('/auth/callback')
 
   if (!user && !isPublic) {

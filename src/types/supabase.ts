@@ -326,6 +326,7 @@ export type Database = {
           created_at: string
           email: string | null
           event_id: string
+          expiry_handled_at: string | null
           guest_id: string | null
           hold_expires_at: string | null
           id: string
@@ -349,6 +350,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           event_id: string
+          expiry_handled_at?: string | null
           guest_id?: string | null
           hold_expires_at?: string | null
           id?: string
@@ -371,6 +373,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           event_id?: string
+          expiry_handled_at?: string | null
           guest_id?: string | null
           hold_expires_at?: string | null
           id?: string
@@ -626,6 +629,7 @@ export type Database = {
           recipient: string
           restaurant_id: string
           sent_at: string | null
+          signup_id: string | null
           status: string
           type: string
           voucher_id: string | null
@@ -642,6 +646,7 @@ export type Database = {
           recipient: string
           restaurant_id: string
           sent_at?: string | null
+          signup_id?: string | null
           status?: string
           type: string
           voucher_id?: string | null
@@ -657,6 +662,7 @@ export type Database = {
           recipient?: string
           restaurant_id?: string
           sent_at?: string | null
+          signup_id?: string | null
           status?: string
           type?: string
           voucher_id?: string | null
@@ -674,6 +680,13 @@ export type Database = {
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_signup_id_fkey"
+            columns: ["signup_id"]
+            isOneToOne: false
+            referencedRelation: "event_signups"
             referencedColumns: ["id"]
           },
           {
@@ -785,6 +798,7 @@ export type Database = {
           locale: string
           logo_url: string | null
           name: string
+          notify_events: boolean
           notify_new_booking: boolean
           notify_voucher_order: boolean
           notify_voucher_paid: boolean
@@ -821,6 +835,7 @@ export type Database = {
           locale?: string
           logo_url?: string | null
           name: string
+          notify_events?: boolean
           notify_new_booking?: boolean
           notify_voucher_order?: boolean
           notify_voucher_paid?: boolean
@@ -856,6 +871,7 @@ export type Database = {
           locale?: string
           logo_url?: string | null
           name?: string
+          notify_events?: boolean
           notify_new_booking?: boolean
           notify_voucher_order?: boolean
           notify_voucher_paid?: boolean
