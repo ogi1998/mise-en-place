@@ -30,3 +30,9 @@ export const canEditVoucher = (status: VoucherStatus) => status !== 'redeemed' &
 /** After the date a voucher can still be redeemed; the date is a guide (client, 14 Nov 2026). */
 export const isPastValidity = ({ status, expires_at }: { status: VoucherStatus; expires_at: string | null }, now = new Date()) =>
   (status === 'paid' || status === 'gift') && !!expires_at && Date.parse(expires_at) < now.getTime()
+
+/** The emails that fit a voucher now, for "Send again". After it is used or cancelled there are none. */
+export const voucherMessages = (status: string) =>
+  status === 'awaiting_payment' ? ({ guest: 'voucher_ordered', owner: 'owner_voucher_ordered' } as const)
+  : status === 'paid' ? ({ guest: 'voucher_ready', owner: 'owner_voucher_paid' } as const)
+  : null

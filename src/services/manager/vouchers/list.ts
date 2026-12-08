@@ -1,5 +1,6 @@
 import { matchesQuery } from '@/lib/matches'
 import { plural } from '@/lib/plural'
+import { menuPackages, type Glasses } from '@/lib/voucher-settings'
 import type { Voucher } from './types'
 
 export const VOUCHER_TABS = ['all', 'awaiting_payment', 'paid', 'gift', 'closed'] as const
@@ -55,4 +56,18 @@ export function voucherSummary(voucher: Pick<Voucher, 'type' | 'courses' | 'gues
       ].filter(Boolean).join(' · '),
     }
   }
+}
+
+/** What the price is made of, as on the receipt but in English: a menu with wine is one price. Empty when only the total is known. */
+export function voucherLines({ courses, guests, wines, wine_guests, nights, price_parts }: Pick<Voucher, 'courses' | 'guests' | 'wines' | 'wine_guests' | 'nights' | 'price_parts'>): { text: string; cents: number }[] {
+  if (!price_parts) return []
+  const { menu = 0, wine = 0, stay = 0, value = 0, post = 0 } = price_parts
+  const people = guests || 1
+  const packages = menu ? menuPackages({ guests: people, glasses: (wines ?? 0) as Glasses | 0, wine_guests: wine_guests ?? 0 }, menu / people, wine_guests ? wine / wine_guests : 0) : []
+  return [
+    { text: 'Value voucher', cents: value },
+    ...packages.map(({ glasses, count, unit }) => ({ text: `${courses}-course menu${glasses ? ` with ${glasses} glasses` : ''} × ${count}`, cents: count * unit })),
+    { text: `Overnight stay × ${nights}`, cents: stay },
+    { text: 'Printing and postage', cents: post },
+  ].filter(({ cents }) => cents > 0)
 }

@@ -15,6 +15,7 @@ const NOTICES = [
   { key: 'notify_booking_cancelled', label: 'Booking cancelled by the guest', hint: 'A guest cancels with the link in their email, or does not pay for a package in time. The places are free again.' },
   { key: 'notify_voucher_order', label: 'New voucher order', hint: 'A guest orders a gift voucher online.', module: 'vouchers' },
   { key: 'notify_voucher_paid', label: 'Voucher paid', hint: 'A voucher is marked as paid. Has the address if it goes by post.', module: 'vouchers' },
+  { key: 'notify_voucher_unpaid', label: 'Voucher order not paid', hint: 'Nobody paid in time, so the order cancelled itself. You choose the number of days in the voucher settings.', module: 'vouchers' },
   { key: 'notify_events', label: 'Events', hint: 'New signups, places that became free, late payments, and guests we could not email.', module: 'events' },
 ] satisfies { key: keyof RestaurantSettings; label: string; hint: string; module?: ModuleKey }[]
 

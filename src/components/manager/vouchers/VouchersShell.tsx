@@ -4,28 +4,23 @@ import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react'
-import { useDisplay } from '@/components/manager/layout/Preferences'
-import { sendChange } from '@/components/manager/send'
 import { Figure } from '@/components/manager/ui/Tile'
 import Button from '@/components/ui/Button'
 import { FilterChip } from '@/components/ui/Chip'
 import { cn } from '@/components/ui/cn'
-import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { Input } from '@/components/ui/Field'
 import IconButton from '@/components/ui/IconButton'
-import { useToast } from '@/components/ui/Toast'
 import { formatMoney } from '@/lib/i18n/languages'
 import { plural } from '@/lib/plural'
-import { isPastValidity } from '@/lib/vouchers'
 import { isInVoucherTab, searchVouchers, voucherFigures, VOUCHER_TABS, type VoucherTab } from '@/services/manager/vouchers/list'
 import type { Voucher } from '@/services/manager/vouchers/types'
-import type { VoucherTask } from './VoucherMenu'
 import VoucherModal from './VoucherModal'
+import VoucherPanel from './VoucherPanel'
 import VoucherRow from './VoucherRow'
 
 type Props = {
   vouchers: Voucher[]
-  /** Marked and scrolled to: links from search and Home. */
+  /** Opens in the panel: links from search and Home. */
   openId: string | null
   /** 'YYYY-MM-DD' in Ljubljana */
   today: string
@@ -54,16 +49,14 @@ const COLUMNS: { label: string; className?: string }[] = [
 const PER_PAGE = 50
 const money = (cents: number) => formatMoney(cents / 100, 'en')
 
-export default function VouchersShell({ vouchers, openId, today, nextNumber, needsFirstNumber, needsBankDetails, isOnline, isPractice }: Props) {
+export default function VouchersShell({ vouchers, openId: initialOpenId, today, nextNumber, needsFirstNumber, needsBankDetails, isOnline, isPractice }: Props) {
   const router = useRouter()
-  const toast = useToast()
   const [tab, setTab] = useState<VoucherTab>('all')
   const [query, setQuery] = useState('')
-  const [wantedPage, setPage] = useState(() => Math.max(0, Math.floor(vouchers.findIndex(({ id }) => id === openId) / PER_PAGE)))
+  const [wantedPage, setPage] = useState(() => Math.max(0, Math.floor(vouchers.findIndex(({ id }) => id === initialOpenId) / PER_PAGE)))
+  const [openId, setOpenId] = useState(initialOpenId)
+  // The old window can't be shown over the panel, so the panel waits until it is closed.
   const [form, setForm] = useState<{ voucher?: Voucher } | null>(null)
-  const [asked, setAsked] = useState<{ voucher: Voucher; task: Exclude<VoucherTask, 'edit'> } | null>(null)
-  const [isSaving, setIsSaving] = useState(false)
-  const [problem, setProblem] = useState('')
 
   // Orders from the website come in while the page is open in another tab.
   useEffect(() => {
@@ -78,26 +71,6 @@ export default function VouchersShell({ vouchers, openId, today, nextNumber, nee
   const page = Math.min(wantedPage, pages - 1)
   const shown = listed.slice(page * PER_PAGE, (page + 1) * PER_PAGE)
   const { open, awaiting, gifts, paidThisYear } = voucherFigures(vouchers, today)
-
-  function pick(voucher: Voucher, task: VoucherTask) {
-    setProblem('')
-    if (task === 'edit') setForm({ voucher })
-    else setAsked({ voucher, task })
-  }
-
-  async function confirm() {
-    if (!asked) return
-    const { voucher, task } = asked
-    setIsSaving(true)
-    setProblem('')
-    const url = `/api/manager/vouchers/${voucher.id}`
-    const result = task === 'delete' ? await sendChange<{ id: string; code?: string }>(url, 'DELETE') : await sendChange<Voucher>(`${url}/status`, 'POST', { action: task })
-    setIsSaving(false)
-    if (result.error !== undefined) return setProblem(result.error)
-    setAsked(null)
-    toast({ message: { mark_paid: `Paid. The voucher number is ${result.code}.`, redeem: `${voucher.code} is redeemed.`, void: `${voucher.code} is cancelled.`, delete: `${voucher.code} is deleted.` }[task] })
-    router.refresh()
-  }
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
@@ -146,12 +119,12 @@ export default function VouchersShell({ vouchers, openId, today, nextNumber, nee
             <thead>
               <tr className="border-b border-line text-label text-muted">
                 {COLUMNS.map(({ label, className }) => <th key={label} scope="col" className={cn('h-9 px-2 font-medium whitespace-nowrap', className)}>{label}</th>)}
-                <th scope="col"><span className="sr-only">Papers and actions</span></th>
+                <th scope="col"><span className="sr-only">Papers</span></th>
               </tr>
             </thead>
             <tbody>
               {shown.map((voucher) => (
-                <VoucherRow key={voucher.id} voucher={voucher} isOpen={voucher.id === openId} onPick={(task) => pick(voucher, task)} />
+                <VoucherRow key={voucher.id} voucher={voucher} isOpen={voucher.id === openId} isLinked={voucher.id === initialOpenId} onOpen={() => setOpenId(voucher.id)} />
               ))}
             </tbody>
           </table>
@@ -170,7 +143,13 @@ export default function VouchersShell({ vouchers, openId, today, nextNumber, nee
         </footer>
       )}
 
-      <Question asked={asked} isSaving={isSaving} problem={problem} onClose={() => setAsked(null)} onConfirm={confirm} />
+      <VoucherPanel
+        voucher={form ? null : vouchers.find(({ id }) => id === openId) ?? null}
+        today={today}
+        onClose={() => setOpenId(null)}
+        onEdit={() => setForm({ voucher: vouchers.find(({ id }) => id === openId) })}
+        onChanged={() => router.refresh()}
+      />
       {/* The old window has fixed light colours until #74. */}
       {form && <div className="theme-light text-ink"><VoucherModal voucher={form.voucher} onClose={() => setForm(null)} onSaved={() => { setForm(null); router.refresh() }} /></div>}
     </div>
@@ -181,38 +160,4 @@ const TONES = { neutral: 'bg-surface text-muted', wait: 'bg-wait-bg text-wait', 
 
 function Notice({ tone, href, children }: { tone: keyof typeof TONES; href: string; children: ReactNode }) {
   return <p className={cn('rounded-card px-4 py-3 text-ui', TONES[tone])}>{children} <Link href={href} className="font-medium underline underline-offset-2">Open settings</Link></p>
-}
-
-type QuestionProps = { asked: { voucher: Voucher; task: Exclude<VoucherTask, 'edit'> } | null; isSaving: boolean; problem: string; onClose: () => void; onConfirm: () => void }
-
-/** None of these can be undone, so all of them ask. */
-function Question({ asked, isSaving, problem, onClose, onConfirm }: QuestionProps) {
-  const display = useDisplay()
-  const { voucher, task } = asked ?? {}
-  const address = voucher?.delivery_address
-  const words = voucher && task && {
-    mark_paid: {
-      title: `Has the payment for ${voucher.code} arrived?`, confirm: 'Mark as paid',
-      text: [
-        'It gets its voucher number and is valid for six months from today. The buyer gets an email. This can’t be undone.',
-        voucher.delivery_type === 'physical' && `Print it and post it to: ${[address?.street, [address?.postal_code, address?.city].filter(Boolean).join(' '), address?.country].filter(Boolean).join(', ') || 'no address given'}`,
-      ],
-    },
-    redeem: {
-      title: `Redeem ${voucher.code}?`, confirm: 'Redeem',
-      text: [isPastValidity(voucher) && `It was valid until ${display.date(voucher.expires_at!)}. You can still accept it.`, 'It is used up completely, and this can’t be undone.'],
-    },
-    void: {
-      title: `Cancel ${voucher.code}?`, confirm: voucher.status === 'awaiting_payment' ? 'Cancel order' : 'Cancel voucher',
-      text: ['This can’t be undone, and the buyer gets no email.', voucher.status === 'paid' && 'It is already paid: refund it by bank transfer, the app doesn’t.'],
-    },
-    delete: { title: `Delete ${voucher.code}?`, confirm: 'Delete', text: ['It is gone for good, with its papers and the guest’s link. The number is not used again.'] },
-  }[task]
-
-  return (
-    <ConfirmDialog open={!!words} onClose={onClose} onConfirm={onConfirm} title={words?.title ?? ''} confirmLabel={words?.confirm ?? ''} cancelLabel="Back" danger={task === 'void' || task === 'delete'} busy={isSaving}>
-      {words?.text.filter(Boolean).map((line) => <p key={String(line)} className="mt-2 first:mt-0">{line}</p>)}
-      {problem && <p role="alert" className="mt-3 text-risk">{problem}</p>}
-    </ConfirmDialog>
-  )
 }

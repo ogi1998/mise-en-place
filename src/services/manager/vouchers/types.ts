@@ -54,6 +54,8 @@ export type Voucher = {
   /** 'YYYY-MM-DD' */
   paid_on: string | null
   issued_at: string | null
+  /** Written by staff with the payment. */
+  paid_note: string | null
   expires_at: string | null
   redeemed_at: string | null
   redeemed_by_guest_id: string | null
@@ -66,3 +68,8 @@ export type Voucher = {
   created_at: string
   updated_at: string
 }
+
+export type VoucherMessage = { id: string; audience: 'guest' | 'owner'; type: string; status: 'sending' | 'sent' | 'failed' | 'held'; created_at: string }
+
+/** Loaded when the panel opens. `guest_path`: the private link, null when it no longer works. */
+export type VoucherDetails = { messages: VoucherMessage[]; guest_path: string | null }

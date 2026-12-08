@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { NOT_PAID } from '@/lib/bookings'
 import { voucherActions, voucherStatusAfter, type VoucherStatus } from '@/lib/vouchers'
 import { migratedDatabase } from './database'
 
@@ -238,3 +239,19 @@ it('vouchers from before keep their number and date', async () => {
     { code: '#004-2026', order_number: '#004-2026', voucher_number: '#004-2026', status: 'paid', paid_on: '2026-01-02' },
   ])
 }, 30_000)
+
+it('orders nobody paid cancel themselves after their last day, others stay', async () => {
+  const until = async (voucher: Row, days: string) => {
+    // The trigger keeps the day as it was when ordered.
+    await database.db.exec(`ALTER TABLE public.vouchers DISABLE TRIGGER guard_voucher; UPDATE public.vouchers SET pay_until = ${days} WHERE id = '${voucher.id}'; ALTER TABLE public.vouchers ENABLE TRIGGER guard_voucher`)
+    return voucher
+  }
+  const today = `(now() AT TIME ZONE 'Europe/Ljubljana')::date`
+  const late = await until(await add(), `${today} - 1`), lastDay = await until(await add(), today), old = await until(await add(), 'NULL'), paid = await until(await pay(await add()), `${today} - 1`)
+  await database.db.exec('SELECT public.expire_unpaid_vouchers()')
+  const now = async ({ id }: Row) => (await database.db.query(`SELECT status, void_reason, voided_at IS NOT NULL AS voided, expiry_handled_at, voucher_number FROM public.vouchers WHERE id = '${id}'`)).rows[0]
+  expect(await now(late)).toEqual({ status: 'void', void_reason: NOT_PAID, voided: true, expiry_handled_at: null, voucher_number: null })
+  for (const voucher of [lastDay, old]) expect(await now(voucher)).toMatchObject({ status: 'awaiting_payment' })
+  expect(await now(paid)).toMatchObject({ status: 'paid' })
+  await expect(database.as('authenticated', MANAGER, 'SELECT public.expire_unpaid_vouchers()')).rejects.toThrow('permission denied')
+})

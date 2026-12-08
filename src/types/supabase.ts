@@ -1040,6 +1040,7 @@ export type Database = {
           notify_new_booking: boolean
           notify_voucher_order: boolean
           notify_voucher_paid: boolean
+          notify_voucher_unpaid: boolean
           phone: string | null
           postal_code: string | null
           slug: string
@@ -1083,6 +1084,7 @@ export type Database = {
           notify_new_booking?: boolean
           notify_voucher_order?: boolean
           notify_voucher_paid?: boolean
+          notify_voucher_unpaid?: boolean
           phone?: string | null
           postal_code?: string | null
           slug: string
@@ -1125,6 +1127,7 @@ export type Database = {
           notify_new_booking?: boolean
           notify_voucher_order?: boolean
           notify_voucher_paid?: boolean
+          notify_voucher_unpaid?: boolean
           phone?: string | null
           postal_code?: string | null
           slug?: string
@@ -1536,6 +1539,7 @@ export type Database = {
           delivery_type: string
           erased_at: string | null
           expires_at: string | null
+          expiry_handled_at: string | null
           guests: number | null
           hotel_addon: boolean
           id: string
@@ -1547,6 +1551,7 @@ export type Database = {
           newsletter: boolean
           nights: number | null
           order_number: string | null
+          paid_note: string | null
           paid_on: string | null
           pay_until: string | null
           price_cents: number | null
@@ -1583,6 +1588,7 @@ export type Database = {
           delivery_type?: string
           erased_at?: string | null
           expires_at?: string | null
+          expiry_handled_at?: string | null
           guests?: number | null
           hotel_addon?: boolean
           id?: string
@@ -1594,6 +1600,7 @@ export type Database = {
           newsletter?: boolean
           nights?: number | null
           order_number?: string | null
+          paid_note?: string | null
           paid_on?: string | null
           pay_until?: string | null
           price_cents?: number | null
@@ -1629,6 +1636,7 @@ export type Database = {
           delivery_type?: string
           erased_at?: string | null
           expires_at?: string | null
+          expiry_handled_at?: string | null
           guests?: number | null
           hotel_addon?: boolean
           id?: string
@@ -1640,6 +1648,7 @@ export type Database = {
           newsletter?: boolean
           nights?: number | null
           order_number?: string | null
+          paid_note?: string | null
           paid_on?: string | null
           pay_until?: string | null
           price_cents?: number | null
@@ -1864,6 +1873,10 @@ export type Database = {
         Returns: undefined
       }
       expire_unpaid_signups: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      expire_unpaid_vouchers: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }

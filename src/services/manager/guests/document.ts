@@ -51,7 +51,7 @@ const LINES: Record<SectionKey, Line[]> = {
     ['status', 'status', word((t) => t.voucher_status)], ['buyer_name', 'name'], ['buyer_email', 'email'], ['buyer_phone', 'phone'], ['recipient_name', 'recipient'], ['dedication', 'dedication'],
     ['delivery_type', 'delivery', word((t) => t.delivery)],
     ['delivery_address', 'address', (value) => { const { street, postal_code, city, country } = value as DeliveryAddress; return [street, [postal_code, city].filter(Boolean).join(' '), country].filter(Boolean).join(', ') }],
-    ['language', 'language', languageName], ['created_at', 'saved', moment], ['paid_on', 'paid', date], ['issued_at', 'issued', moment], ['expires_at', 'valid_until', date], ['redeemed_at', 'redeemed', moment], ['voided_at', 'cancelled', moment], ['void_reason', 'reason'], ['consent_at', 'consent', moment], ['newsletter', 'marketing', yesNo],
+    ['language', 'language', languageName], ['created_at', 'saved', moment], ['paid_on', 'paid', date], ['paid_note', 'staff_notes'], ['issued_at', 'issued', moment], ['expires_at', 'valid_until', date], ['redeemed_at', 'redeemed', moment], ['voided_at', 'cancelled', moment], ['void_reason', 'reason'], ['consent_at', 'consent', moment], ['newsletter', 'marketing', yesNo],
   ],
   event_signups: [
     ['event', 'name'], ['event_date', 'date', date], ['arrival_time', 'time', (value) => String(value).slice(0, 5)], ['reference', 'number'], ['places', 'places'], ['state', 'status', word((t) => t.signup_state)],

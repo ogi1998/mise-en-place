@@ -27,6 +27,7 @@ export type EmailTexts = {
   booking_link_pay: string
   booking_unpaid: BookingMessage
   booking_unpaid_note: string
+  voucher_unpaid: BookingMessage
   /** In the first message, when the guest added a package. */
   booking_package_next: string
   package: string
@@ -107,6 +108,7 @@ const sl: EmailTexts = {
   booking_link_pay: 'Na povezavi je tudi UPN QR koda za plačilo.',
   booking_unpaid: { subject: (r) => `Rezervacija ne velja več – ${r}`, title: 'Rezervacija ne velja več', intro: 'Plačila za paket nismo prejeli pravočasno, zato smo rezervacijo sprostili.' },
   booking_unpaid_note: 'Če ste že plačali, se obrnite na restavracijo.',
+  voucher_unpaid: { subject: (r) => `Naročilo bona ne velja več – ${r}`, title: 'Naročilo bona ne velja več', intro: 'Plačila za darilni bon nismo prejeli pravočasno, zato naročilo ne velja več. Prosimo, da ga ne plačate.' },
   booking_package_next: 'Ko restavracija sprejme povpraševanje, vam pošljemo podatke za plačilo paketa.',
   package: 'Paket',
   package_price: 'Cena paketa',
@@ -178,6 +180,7 @@ const en: EmailTexts = {
   booking_link_pay: 'The link also has the UPN QR code for the payment.',
   booking_unpaid: { subject: (r) => `Your booking is no longer valid – ${r}`, title: 'Your booking is no longer valid', intro: 'We did not receive the payment for the package in time, so we released the booking.' },
   booking_unpaid_note: 'If you have already paid, please contact the restaurant.',
+  voucher_unpaid: { subject: (r) => `Your voucher order is no longer valid – ${r}`, title: 'Your voucher order is no longer valid', intro: 'We did not receive the payment for the gift voucher in time, so the order is no longer valid. Please don’t pay for it any more.' },
   booking_package_next: 'Once the restaurant accepts your request, we send you the payment details for the package.',
   package: 'Package',
   package_price: 'Price of the package',
@@ -249,6 +252,7 @@ const it: EmailTexts = {
   booking_link_pay: 'Nel link trovate anche il codice QR UPN per il pagamento.',
   booking_unpaid: { subject: (r) => `La prenotazione non è più valida – ${r}`, title: 'La prenotazione non è più valida', intro: 'Non abbiamo ricevuto in tempo il pagamento del pacchetto, quindi la prenotazione è decaduta.' },
   booking_unpaid_note: 'Se avete già pagato, contattate il ristorante.',
+  voucher_unpaid: { subject: (r) => `L’ordine del buono non è più valido – ${r}`, title: 'L’ordine del buono non è più valido', intro: 'Non abbiamo ricevuto in tempo il pagamento del buono regalo, quindi l’ordine non è più valido. Vi preghiamo di non pagarlo più.' },
   booking_package_next: 'Quando il ristorante accetta la richiesta, vi inviamo i dati per il pagamento del pacchetto.',
   package: 'Pacchetto',
   package_price: 'Prezzo del pacchetto',
@@ -320,6 +324,7 @@ const de: EmailTexts = {
   booking_link_pay: 'Unter dem Link finden Sie auch den UPN-QR-Code für die Zahlung.',
   booking_unpaid: { subject: (r) => `Ihre Reservierung ist nicht mehr gültig – ${r}`, title: 'Ihre Reservierung ist nicht mehr gültig', intro: 'Die Zahlung für das Paket ist nicht rechtzeitig eingegangen, daher ist die Reservierung verfallen.' },
   booking_unpaid_note: 'Wenn Sie bereits bezahlt haben, wenden Sie sich bitte an das Restaurant.',
+  voucher_unpaid: { subject: (r) => `Ihre Gutscheinbestellung ist nicht mehr gültig – ${r}`, title: 'Ihre Gutscheinbestellung ist nicht mehr gültig', intro: 'Die Zahlung für den Geschenkgutschein ist nicht rechtzeitig eingegangen, daher ist die Bestellung nicht mehr gültig. Bitte bezahlen Sie sie nicht mehr.' },
   booking_package_next: 'Sobald das Restaurant Ihre Anfrage annimmt, senden wir Ihnen die Zahlungsdaten für das Paket.',
   package: 'Paket',
   package_price: 'Preis des Pakets',
