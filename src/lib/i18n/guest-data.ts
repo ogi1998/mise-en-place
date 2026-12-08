@@ -11,7 +11,7 @@ type Texts = {
   none: string
   yes: string
   no: string
-  sections: Words<'guest_book' | 'contact_details' | 'bookings' | 'vouchers' | 'event_signups' | 'messages_sent'>
+  sections: Words<'guest_book' | 'contact_details' | 'bookings' | 'vouchers' | 'voucher_drafts' | 'event_signups' | 'messages_sent'>
   fields: Words<
     | 'name' | 'email' | 'phone' | 'country' | 'language' | 'tags' | 'staff_notes' | 'allergies' | 'diet' | 'dish' | 'wine' | 'seating' | 'birthday' | 'aliases'
     | 'company' | 'position' | 'tax_id' | 'marketing' | 'saved' | 'changed' | 'date' | 'time' | 'guests' | 'area' | 'area_wish' | 'table' | 'status' | 'number' | 'source'
@@ -36,7 +36,7 @@ export const GUEST_DATA_TEXTS: Record<Language, Texts> = {
     title: 'Vaši podatki',
     intro: 'Tu so podatki, ki jih restavracija hrani o vas v svojem sistemu za rezervacije, bone in dogodke.',
     none: 'Ni podatkov.', yes: 'Da', no: 'Ne',
-    sections: { guest_book: 'Zapis v knjigi gostov', contact_details: 'Podatki, ki ste jih vpisali ob rezervaciji', bookings: 'Rezervacije miz', vouchers: 'Darilni boni', event_signups: 'Prijave na dogodke', messages_sent: 'Poslana sporočila' },
+    sections: { guest_book: 'Zapis v knjigi gostov', contact_details: 'Podatki, ki ste jih vpisali ob rezervaciji', bookings: 'Rezervacije miz', vouchers: 'Darilni boni', voucher_drafts: 'Začeti darilni boni', event_signups: 'Prijave na dogodke', messages_sent: 'Poslana sporočila' },
     fields: {
       name: 'Ime', email: 'E-pošta', phone: 'Telefon', country: 'Država', language: 'Jezik', tags: 'Oznake', staff_notes: 'Opombe osebja', allergies: 'Alergije', diet: 'Prehrana', dish: 'Najljubša jed', wine: 'Najljubše vino', seating: 'Želje glede mize', birthday: 'Rojstni dan', aliases: 'Prejšnji podatki',
       company: 'Podjetje', position: 'Položaj v podjetju', tax_id: 'Davčna številka', marketing: 'Soglasje za oglaševanje', saved: 'Shranjeno', changed: 'Nazadnje spremenjeno', date: 'Datum', time: 'Ura', guests: 'Število gostov', area: 'Prostor', area_wish: 'Želeni prostor', table: 'Miza', status: 'Stanje', number: 'Številka', source: 'Način rezervacije',
@@ -58,7 +58,7 @@ export const GUEST_DATA_TEXTS: Record<Language, Texts> = {
     title: 'Your data',
     intro: 'This is the data the restaurant holds about you in its system for bookings, vouchers and events.',
     none: 'No data.', yes: 'Yes', no: 'No',
-    sections: { guest_book: 'Entry in the guest book', contact_details: 'Details you gave when booking', bookings: 'Table bookings', vouchers: 'Gift vouchers', event_signups: 'Event sign-ups', messages_sent: 'Messages sent' },
+    sections: { guest_book: 'Entry in the guest book', contact_details: 'Details you gave when booking', bookings: 'Table bookings', vouchers: 'Gift vouchers', voucher_drafts: 'Vouchers begun by staff', event_signups: 'Event sign-ups', messages_sent: 'Messages sent' },
     fields: {
       name: 'Name', email: 'Email', phone: 'Phone', country: 'Country', language: 'Language', tags: 'Tags', staff_notes: 'Staff notes', allergies: 'Allergies', diet: 'Diet', dish: 'Favourite dish', wine: 'Favourite wine', seating: 'Seating wishes', birthday: 'Birthday', aliases: 'Earlier details',
       company: 'Company', position: 'Position', tax_id: 'Tax number', marketing: 'Consent to marketing', saved: 'Saved', changed: 'Last changed', date: 'Date', time: 'Time', guests: 'Guests', area: 'Area', area_wish: 'Preferred area', table: 'Table', status: 'Status', number: 'Number', source: 'Booked',
@@ -80,7 +80,7 @@ export const GUEST_DATA_TEXTS: Record<Language, Texts> = {
     title: 'I vostri dati',
     intro: 'Questi sono i dati che il ristorante conserva su di voi nel proprio sistema per prenotazioni, buoni ed eventi.',
     none: 'Nessun dato.', yes: 'Sì', no: 'No',
-    sections: { guest_book: 'Scheda nel registro degli ospiti', contact_details: 'Dati forniti al momento della prenotazione', bookings: 'Prenotazioni di tavoli', vouchers: 'Buoni regalo', event_signups: 'Iscrizioni agli eventi', messages_sent: 'Messaggi inviati' },
+    sections: { guest_book: 'Scheda nel registro degli ospiti', contact_details: 'Dati forniti al momento della prenotazione', bookings: 'Prenotazioni di tavoli', vouchers: 'Buoni regalo', voucher_drafts: 'Buoni iniziati dal personale', event_signups: 'Iscrizioni agli eventi', messages_sent: 'Messaggi inviati' },
     fields: {
       name: 'Nome', email: 'E-mail', phone: 'Telefono', country: 'Paese', language: 'Lingua', tags: 'Etichette', staff_notes: 'Note del personale', allergies: 'Allergie', diet: 'Dieta', dish: 'Piatto preferito', wine: 'Vino preferito', seating: 'Preferenze per il tavolo', birthday: 'Data di nascita', aliases: 'Dati precedenti',
       company: 'Azienda', position: 'Posizione', tax_id: 'Codice fiscale / partita IVA', marketing: 'Consenso al marketing', saved: 'Salvato', changed: 'Ultima modifica', date: 'Data', time: 'Ora', guests: 'Ospiti', area: 'Sala', area_wish: 'Area preferita', table: 'Tavolo', status: 'Stato', number: 'Numero', source: 'Modalità di prenotazione',
@@ -102,7 +102,7 @@ export const GUEST_DATA_TEXTS: Record<Language, Texts> = {
     title: 'Ihre Daten',
     intro: 'Das sind die Daten, die das Restaurant in seinem System für Reservierungen, Gutscheine und Veranstaltungen über Sie speichert.',
     none: 'Keine Daten.', yes: 'Ja', no: 'Nein',
-    sections: { guest_book: 'Eintrag im Gästebuch', contact_details: 'Ihre Angaben bei der Reservierung', bookings: 'Tischreservierungen', vouchers: 'Geschenkgutscheine', event_signups: 'Anmeldungen zu Veranstaltungen', messages_sent: 'Gesendete Nachrichten' },
+    sections: { guest_book: 'Eintrag im Gästebuch', contact_details: 'Ihre Angaben bei der Reservierung', bookings: 'Tischreservierungen', vouchers: 'Geschenkgutscheine', voucher_drafts: 'Vom Personal begonnene Gutscheine', event_signups: 'Anmeldungen zu Veranstaltungen', messages_sent: 'Gesendete Nachrichten' },
     fields: {
       name: 'Name', email: 'E-Mail', phone: 'Telefon', country: 'Land', language: 'Sprache', tags: 'Markierungen', staff_notes: 'Notizen des Personals', allergies: 'Allergien', diet: 'Ernährung', dish: 'Lieblingsgericht', wine: 'Lieblingswein', seating: 'Wünsche zum Tisch', birthday: 'Geburtstag', aliases: 'Frühere Angaben',
       company: 'Firma', position: 'Position', tax_id: 'Steuernummer', marketing: 'Einwilligung in Werbung', saved: 'Gespeichert', changed: 'Zuletzt geändert', date: 'Datum', time: 'Uhrzeit', guests: 'Gäste', area: 'Bereich', area_wish: 'Gewünschter Bereich', table: 'Tisch', status: 'Status', number: 'Nummer', source: 'Art der Reservierung',

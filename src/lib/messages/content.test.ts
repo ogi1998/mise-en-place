@@ -16,7 +16,7 @@ const VOUCHER: VoucherMessageData = {
   id: 'v', restaurant_id: 'r', type: 'value', amount: 12.5, courses: null, wines: null, wine_guests: null, hotel_addon: false,
   delivery_type: 'physical', delivery_address: { street: 'TYPEDstreet 1', city: 'Koper', postal_code: '6000', country: 'SI' },
   buyer_name: 'Žiga TYPEDlast', buyer_email: 'ziga@example.com', buyer_phone: null, recipient_name: 'TYPEDrecipient', dedication: 'TYPEDdedication',
-  code: 'DM-2026-11', order_number: 'PR-2026-12', voucher_number: 'DM-2026-11', is_gift: false, is_practice: false, paid_on: '2026-12-06', paid_note: null, voided_at: null, void_reason: null, language: 'sl', status: 'paid', issued_at: null, expires_at: '2027-06-06T21:59:59Z',
+  code: 'DM-2026-11', order_number: 'PR-2026-12', voucher_number: 'DM-2026-11', is_gift: false, is_practice: false, paid_on: '2026-12-06', paid_note: null, buyer_note: null, voided_at: null, void_reason: null, language: 'sl', status: 'paid', issued_at: null, expires_at: '2027-06-06T21:59:59Z',
   redeemed_at: null, redeemed_by_guest_id: null, created_at: '2026-12-06T10:00:00Z', updated_at: '2026-12-06T10:00:00Z',
 }
 

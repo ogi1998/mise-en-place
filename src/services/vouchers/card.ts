@@ -16,7 +16,7 @@ export type VoucherCard = {
   format: 'letter' | 'card'
   name: string
   number: string
-  /** Our greeting; without a title it is the text staff wrote. Who it is for is never printed (#74). */
+  /** Our greeting or the two lines staff wrote; without a title it is one longer text. Who it is for is never printed (#74). */
   greeting: { title: string | null; text: string }
   big: string[]
   wine: { lines: string[]; row: 0 | 2 } | null
@@ -28,7 +28,7 @@ export type VoucherCard = {
   issued: string
   small: string[]
   /** Across the page: this is no valid voucher */
-  mark: 'VZOREC' | 'NEPLAČANO' | null
+  mark: 'VZOREC' | 'NEPLAČANO' | 'OSNUTEK' | null
 }
 
 /** One line, without emoji: the fonts have none. */
@@ -46,7 +46,8 @@ export function voucherCard(voucher: CardVoucher, isPreview = false): VoucherCar
   const hasStay = isMenu && (!!nights || voucher.hotel_addon)
   // Numbers in Slovenian, as on the receipt: a month would have to be inflected.
   const day = (value: string) => formatDate(value, LOCALES[language], { day: 'numeric', month: language === 'sl' ? 'numeric' : 'long', year: 'numeric' })
-  const dedication = printable(voucher.dedication)
+  // Two lines are printed like our greeting (#74); other texts, from before, as one.
+  const written = (voucher.dedication ?? '').split('\n').map(printable).filter(Boolean)
   const number = voucher.voucher_number ?? voucher.code
 
   return {
@@ -54,7 +55,7 @@ export function voucherCard(voucher: CardVoucher, isPreview = false): VoucherCar
     format: voucher.delivery_type === 'physical' || voucher.delivery_type === 'pickup' ? 'card' : 'letter',
     name: seller.name,
     number,
-    greeting: dedication ? { title: null, text: dedication } : { title: t.greeting[0], text: t.greeting[1] },
+    greeting: written.length === 0 ? { title: t.greeting[0], text: t.greeting[1] } : written.length === 2 && written[0].length <= 140 ? { title: written[0], text: written[1] } : { title: null, text: written.join(' ') },
     big: type === 'value' ? [...t.value, formatMoney(voucher.amount ?? 0, language).replace(/[.,]00(?=\D*$)/, '')] : isMenu ? t.menu(voucher.courses ?? 0) : t.other[type],
     wine: isMenu && wines ? { lines: t.wine(wines), row: t.wine_row } : null,
     stay: hasStay ? t.stay(nights).filter(Boolean) : null,

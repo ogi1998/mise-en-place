@@ -3,7 +3,9 @@ import { today } from '@/lib/dates'
 import { readOpenLink, type OpenLinkParams } from '@/lib/open-link'
 import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import { requireModule } from '@/lib/require-module'
-import { getVouchers } from '@/services/manager/vouchers/queries'
+import { VOUCHER_DEFAULTS } from '@/lib/voucher-settings'
+import { staffOffer } from '@/services/manager/vouchers/draft'
+import { getDrafts, getVouchers } from '@/services/manager/vouchers/queries'
 import { getVoucherNumbers, getVoucherSettings } from '@/services/vouchers/settings'
 
 export default async function VouchersPage({ searchParams }: { searchParams: OpenLinkParams }) {
@@ -15,6 +17,8 @@ export default async function VouchersPage({ searchParams }: { searchParams: Ope
     getVoucherSettings(restaurantId),
     getVoucherNumbers(restaurantId),
   ])
+  const offer = staffOffer(settings ?? VOUCHER_DEFAULTS)
+  const drafts = await getDrafts(supabase, restaurantId, offer, today())
   if (!vouchers) return <p role="alert" className="text-ui text-risk">Vouchers could not be loaded. Please reload the page.</p>
 
   return (
@@ -22,6 +26,8 @@ export default async function VouchersPage({ searchParams }: { searchParams: Ope
       key={key}
       openId={openId}
       vouchers={vouchers}
+      drafts={drafts}
+      offer={offer}
       today={today()}
       nextNumber={numbers?.next ?? null}
       needsFirstNumber={!!numbers && !numbers.next}

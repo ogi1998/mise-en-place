@@ -15,6 +15,7 @@ import { voucherPayment } from '@/services/manager/vouchers/payment'
 import { voucherLines, voucherSummary } from '@/services/manager/vouchers/list'
 import type { Voucher, VoucherDetails, VoucherMessage } from '@/services/manager/vouchers/types'
 import { DOCUMENTS, voucherDocuments, type DocumentKind, type DocumentState } from '@/services/vouchers/documents'
+import VoucherEdit from './VoucherEdit'
 import VoucherQuestion, { type VoucherTask } from './VoucherQuestion'
 import VoucherStatusChip from './VoucherStatusChip'
 import { DELIVERIES } from './VoucherRow'
@@ -24,16 +25,15 @@ type Props = {
   voucher: Voucher | null
   today: string
   onClose: () => void
-  onEdit: () => void
   /** After a change: load the list again. */
   onChanged: () => void
 }
 
 /** Everything about one voucher, beside the list. */
-export default function VoucherPanel({ voucher, today, onClose, onEdit, onChanged }: Props) {
+export default function VoucherPanel({ voucher, today, onClose, onChanged }: Props) {
   return (
     <SidePanel open={!!voucher} onClose={onClose} title={voucher?.code ?? ''}>
-      {voucher && <Details key={voucher.id} voucher={voucher} today={today} onClose={onClose} onEdit={onEdit} onChanged={onChanged} />}
+      {voucher && <Details key={voucher.id} voucher={voucher} today={today} onClose={onClose} onChanged={onChanged} />}
     </SidePanel>
   )
 }
@@ -42,10 +42,11 @@ const ACTIONS = { mark_paid: 'Mark as paid', redeem: 'Redeem at checkout', void:
 const PAPERS: Record<DocumentKind, string> = { bon: 'Voucher', predracun: 'Pro-forma', racun: 'Receipt' }
 const PAPER_NOTES: Partial<Record<DocumentState, string>> = { later: 'preview, not paid', closed: 'closed' }
 
-function Details({ voucher, today, onClose, onEdit, onChanged }: Omit<Props, 'voucher'> & { voucher: Voucher }) {
+function Details({ voucher, today, onClose, onChanged }: Omit<Props, 'voucher'> & { voucher: Voucher }) {
   const display = useDisplay()
   const [task, setTask] = useState<VoucherTask | null>(null)
   const [done, setDone] = useState('')
+  const [isEditing, setIsEditing] = useState(false)
   const { status } = voucher
   const { name, detail } = voucherSummary(voucher)
   const documents = voucherDocuments(voucher)
@@ -54,6 +55,8 @@ function Details({ voucher, today, onClose, onEdit, onChanged }: Omit<Props, 'vo
   const actions = voucherActions(status)
   const address = voucher.delivery_address
   const date = (value: string | null) => value && display.date(value)
+
+  if (isEditing) return <VoucherEdit voucher={voucher} onClose={() => setIsEditing(false)} onSaved={() => { setIsEditing(false); setDone('Saved.'); onChanged() }} />
 
   return (
     <div className="flex flex-col gap-5">
@@ -77,7 +80,7 @@ function Details({ voucher, today, onClose, onEdit, onChanged }: Omit<Props, 'vo
           {actions.filter((action) => action !== 'void').map((action) => (
             <Button key={action} variant="primary" size="lg" className="col-span-2" onClick={() => { setDone(''); setTask(action) }}>{ACTIONS[action]}</Button>
           ))}
-          {canEditVoucher(status) && <Button size="lg" onClick={onEdit}>Edit</Button>}
+          {canEditVoucher(status) && <Button size="lg" onClick={() => { setDone(''); setIsEditing(true) }}>Edit</Button>}
           {actions.includes('void') && <Button size="lg" onClick={() => { setDone(''); setTask('void') }}>{status === 'awaiting_payment' ? 'Cancel order' : 'Cancel voucher'}</Button>}
         </div>
       )}
@@ -120,6 +123,7 @@ function Details({ voucher, today, onClose, onEdit, onChanged }: Omit<Props, 'vo
         <Fact label="Address">{address && [address.street, [address.postal_code, address.city].filter(Boolean).join(' '), address.country].filter(Boolean).join(', ')}</Fact>
         <Fact label="Language">{LANGUAGE_NAMES[voucher.language]}</Fact>
         <Fact label="Text on the voucher">{voucher.dedication}</Fact>
+        <Fact label="Note">{voucher.buyer_note}</Fact>
       </Section>
 
       <Section title="Payment and use">

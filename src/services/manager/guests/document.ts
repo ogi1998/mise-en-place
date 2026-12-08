@@ -48,10 +48,14 @@ const LINES: Record<SectionKey, Line[]> = {
   ],
   vouchers: [
     ['code', 'number'], ['order_number', 'order_number'], ['voucher_number', 'voucher_number'], [['type', 'amount', 'courses', 'hotel_addon', 'wine_guests', 'guests', 'wines', 'nights'], 'item', (_, { row, language }) => voucherItem(row as Voucher, language) ?? String(row.type)], ['price_cents', 'amount', (value, tools) => euros(Number(value) / 100, tools)], ['pay_until', 'pay_until', date],
-    ['status', 'status', word((t) => t.voucher_status)], ['buyer_name', 'name'], ['buyer_email', 'email'], ['buyer_phone', 'phone'], ['recipient_name', 'recipient'], ['dedication', 'dedication'],
+    ['status', 'status', word((t) => t.voucher_status)], ['buyer_name', 'name'], ['buyer_email', 'email'], ['buyer_phone', 'phone'], ['recipient_name', 'recipient'], ['dedication', 'dedication'], ['buyer_note', 'guest_note'],
     ['delivery_type', 'delivery', word((t) => t.delivery)],
     ['delivery_address', 'address', (value) => { const { street, postal_code, city, country } = value as DeliveryAddress; return [street, [postal_code, city].filter(Boolean).join(' '), country].filter(Boolean).join(', ') }],
     ['language', 'language', languageName], ['created_at', 'saved', moment], ['paid_on', 'paid', date], ['paid_note', 'staff_notes'], ['issued_at', 'issued', moment], ['expires_at', 'valid_until', date], ['redeemed_at', 'redeemed', moment], ['voided_at', 'cancelled', moment], ['void_reason', 'reason'], ['consent_at', 'consent', moment], ['newsletter', 'marketing', yesNo],
+  ],
+  voucher_drafts: [
+    ['name', 'name'], ['email', 'email'], ['phone', 'phone'], [['street', 'postal_code', 'city'], 'address', (_, { row }) => [row.street, [row.postal_code, row.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')],
+    ['recipient', 'recipient'], ['note', 'guest_note'], ['created_at', 'saved', moment],
   ],
   event_signups: [
     ['event', 'name'], ['event_date', 'date', date], ['arrival_time', 'time', (value) => String(value).slice(0, 5)], ['reference', 'number'], ['places', 'places'], ['state', 'status', word((t) => t.signup_state)],

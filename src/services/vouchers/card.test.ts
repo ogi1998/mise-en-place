@@ -45,7 +45,8 @@ describe('the voucher itself', () => {
     expect(card({ type: 'value', amount: 1250.5, language: 'en' }).big[2]).toBe('€1,250.50')
   })
   it('prints the dedication in place of the greeting, without emoji and line breaks, and never the buyer', () => {
-    expect(card({ dedication: 'Vse najboljše! 🎉❤️\n\nMama in oče 1' }).greeting).toEqual({ title: null, text: 'Vse najboljše! Mama in oče 1' })
+    expect(card({ dedication: 'Vse najboljše! 🎉❤️\n\nMama in oče 1\nin Bor' }).greeting).toEqual({ title: null, text: 'Vse najboljše! Mama in oče 1 in Bor' })
+    expect(card({ dedication: 'Draga Tina,\nvse najboljše' }).greeting).toEqual({ title: 'Draga Tina,', text: 'vse najboljše' })
     expect(card({ dedication: '🎉' }).greeting.title).not.toBeNull()
     const withRecipient = { ...VOUCHER, recipient_name: 'Žiga' }
     expect(JSON.stringify(voucherCard(withRecipient))).not.toContain('Žiga')
