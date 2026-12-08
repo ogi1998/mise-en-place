@@ -32,8 +32,9 @@ async function loadLogin(): Promise<GuestLogin | null> {
 }
 
 /**
- * Sign-in of guests with Google (in a pop-up) or a code by email. The session stays on the device, apart from the staff
- * login. `onLogin` gets the details when someone is already signed in, or signs in with Google.
+ * Sign-in of guests with Google (in a pop-up) or a code by email, apart from the staff login. It is for one booking: a
+ * login left on the device is ended when the page opens, so nobody books as the person before them. The server checks the
+ * same. `onLogin` gets the details when someone signs in with Google.
  */
 export function useGuestLogin(onLogin: (login: GuestLogin) => void) {
   const [login, setLogin] = useState<GuestLogin | null>(null)
@@ -53,7 +54,7 @@ export function useGuestLogin(onLogin: (login: GuestLogin) => void) {
     function onMessage(event: MessageEvent) {
       if (event.origin === window.location.origin && event.data?.type === 'SUPABASE_AUTH_COMPLETE') update()
     }
-    update()
+    supabaseWidget.auth.signOut({ scope: 'local' })
     window.addEventListener('message', onMessage)
     return () => {
       isShown = false
@@ -69,7 +70,7 @@ export function useGuestLogin(onLogin: (login: GuestLogin) => void) {
     const top = Math.round(window.screenY + (window.outerHeight - height) / 2)
     const popup = window.open('', 'GoogleAuth', `width=${width},height=${height},left=${left},top=${top}`)
     const { data, error } = popup
-      ? await supabaseWidget.auth.signInWithOAuth({ provider: 'google', options: { skipBrowserRedirect: true, redirectTo: `${window.location.origin}/auth/callback` } })
+      ? await supabaseWidget.auth.signInWithOAuth({ provider: 'google', options: { skipBrowserRedirect: true, redirectTo: `${window.location.origin}/auth/callback`, queryParams: { prompt: 'select_account' } } })
       : { data: null, error: null }
     if (popup && data?.url) {
       popup.location.href = data.url
