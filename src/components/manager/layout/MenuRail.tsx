@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import { PanelLeft } from 'lucide-react'
+import { useRequests } from '@/components/manager/requests/Requests'
 import { cn } from '@/components/ui/cn'
 import type { NavSection } from '@/config/navigation'
+import { plural } from '@/lib/plural'
 import { KIND_PAGES, type SearchKind } from '@/services/manager/search/types'
 import AccountMenu from './AccountMenu'
 import NavIcon from './NavIcon'
@@ -17,6 +19,7 @@ type Props = {
 
 /** Main menu: a vertical rail on desktop, a row of icons at the top on phones. Search comes first. */
 export default function MenuRail({ navigation, activeKey, expanded, onToggleExpanded }: Props) {
+  const { requests } = useRequests()
   const labelClass = cn('hidden truncate', expanded && 'md:inline')
   const toggleLabel = expanded ? 'Collapse menu' : 'Expand menu'
   const pages = navigation.flatMap((section) => section.pages.map((page) => page.href))
@@ -33,16 +36,25 @@ export default function MenuRail({ navigation, activeKey, expanded, onToggleExpa
       <Search expanded={expanded} labelClass={labelClass} kinds={searchKinds} />
       {navigation.map((section) => {
         const active = section.key === activeKey
+        const waiting = section.key === 'restaurant' ? requests.length : 0
+        const label = waiting ? `${section.label}, ${plural(waiting, 'open request')}` : section.label
         return (
           <Link
             key={section.key}
             href={section.pages[0].href}
-            aria-label={section.label}
+            aria-label={label}
             aria-current={active ? 'page' : undefined}
-            title={section.label}
+            title={label}
             className={railItemClass(expanded, active)}
           >
-            <NavIcon name={section.icon} />
+            <span className="relative flex shrink-0">
+              <NavIcon name={section.icon} />
+              {waiting > 0 && (
+                <span aria-hidden className="absolute -top-2 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] leading-none font-semibold text-[#171716] tabular-nums">
+                  {waiting > 99 ? '99+' : waiting}
+                </span>
+              )}
+            </span>
             <span className={labelClass}>{section.label}</span>
           </Link>
         )

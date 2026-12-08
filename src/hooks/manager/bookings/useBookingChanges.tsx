@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { z } from 'zod'
+import { useRequests } from '@/components/manager/requests/Requests'
 import { sendChange, type ChangeResult } from '@/components/manager/send'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { Field, Textarea } from '@/components/ui/Field'
@@ -55,6 +56,7 @@ const WARNINGS: Record<string, { title: string; confirm: object }> = {
  */
 export function useBookingChanges(onChanged: (change: BookingChange) => void) {
   const toast = useToast()
+  const { refresh } = useRequests()
   const [question, setQuestion] = useState<Question | null>(null)
   const [cancelling, setCancelling] = useState<Cancelling | null>(null)
   const isOnScreen = useRef(false)
@@ -87,6 +89,8 @@ export function useBookingChanges(onChanged: (change: BookingChange) => void) {
     }
     const result = await sendWithWarning<StatusAnswer>(`/api/manager/bookings/${id}/status`, { action, ...choice })
     if (!result) return
+    // Also after an error: someone else may have answered.
+    await refresh()
     if (result.error !== undefined) return toast({ message: result.error })
     const { informed, think_cancelled, ...change } = result
     onChanged(change)

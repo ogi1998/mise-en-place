@@ -1,30 +1,38 @@
 import BookingsTile from '@/components/manager/dashboard/BookingsTile'
 import EventsTile from '@/components/manager/dashboard/EventsTile'
+import NeedsYou, { OpenRequestsFigure } from '@/components/manager/dashboard/NeedsYou'
 import { DateText } from '@/components/manager/layout/Preferences'
 import { PublicPageAction } from '@/components/manager/ui/PublicPage'
 import { Figure } from '@/components/manager/ui/Tile'
+import { guestsOf } from '@/lib/bookings'
 import { addDays, today } from '@/lib/dates'
 import { isModuleEnabled } from '@/lib/modules'
+import { plural } from '@/lib/plural'
 import { requireRestaurant } from '@/lib/require-restaurant'
+import { getGuestLimit, limitOf } from '@/services/bookings/guest-limit'
 import { getCancellationCount, getTodayBookings, getUpcomingBookings } from '@/services/manager/dashboard/queries'
 import { getGreeting } from '@/services/manager/dashboard/utils'
 import { getEvents } from '@/services/manager/events/queries'
 
-/** Home. "Needs you" (#67) and the vouchers tile (#72) join the tiles later. */
+/** Home. The vouchers tile (#72) joins later. */
 export default async function DashboardPage() {
   const { supabase, restaurantId } = await requireRestaurant()
   const openedAt = new Date().getTime()
   const todayDate = today()
+  const hasBookings = isModuleEnabled({ id: restaurantId }, 'bookings')
   const hasEvents = isModuleEnabled({ id: restaurantId }, 'events')
 
-  const [{ data: profile }, todayBookings, nextBookings, cancellations, events, { data: restaurant }] = await Promise.all([
+  const [{ data: profile }, todayBookings, nextBookings, cancellations, events, { data: restaurant }, limit] = await Promise.all([
     supabase.from('profiles').select('first_name').eq('restaurant_id', restaurantId).single(),
     getTodayBookings(supabase, restaurantId, todayDate),
     getUpcomingBookings(supabase, restaurantId, addDays(todayDate, 1), addDays(todayDate, 5)),
     getCancellationCount(supabase, restaurantId, todayDate),
     hasEvents ? getEvents(supabase, restaurantId) : null,
     supabase.from('restaurants').select('slug').eq('id', restaurantId).single(),
+    getGuestLimit(supabase, restaurantId, todayDate),
   ])
+  const guests = guestsOf(todayBookings)
+  const left = limit && limitOf(limit) - guests
 
   return (
     <div className="mx-auto flex max-w-[1320px] flex-col gap-6">
@@ -38,12 +46,18 @@ export default async function DashboardPage() {
 
       <section aria-label="Today in numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Figure label="Bookings today" value={todayBookings.length} />
-        <Figure label="Guests today" value={todayBookings.reduce((sum, booking) => sum + booking.party_size, 0)} />
-        <Figure label="Waiting for your answer" value={todayBookings.filter((booking) => booking.status === 'requested').length} />
+        <Figure
+          label="Guests today"
+          value={guests}
+          unit={limit ? `of ${limitOf(limit)}` : undefined}
+          note={left === null ? undefined : left < 0 ? `${-left} over the limit` : left === 0 ? 'Full' : `${plural(left, 'place')} left`}
+        />
+        {hasBookings && <OpenRequestsFigure />}
         <Figure label="Cancelled or no-show" value={cancellations} />
       </section>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-start gap-4">
+        {hasBookings && <NeedsYou />}
         <BookingsTile which="today" bookings={todayBookings} openedAt={openedAt} />
         {hasEvents && <EventsTile events={events} openedAt={openedAt} />}
         <BookingsTile which="next" bookings={nextBookings} openedAt={openedAt} />

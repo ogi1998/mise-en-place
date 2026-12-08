@@ -13,6 +13,8 @@ const CHOICES = {
   dateFormat: ['text', 'dots', 'iso'],
   clock: ['24', '12'],
   weekStart: ['monday', 'sunday'],
+  /** With the popup for new requests. */
+  requestSound: ['on', 'off'],
 } as const
 
 export type PreferenceKey = keyof typeof CHOICES
@@ -26,6 +28,7 @@ const COOKIES: Record<PreferenceKey, string> = {
   dateFormat: 'mep-date',
   clock: 'mep-clock',
   weekStart: 'mep-week',
+  requestSound: 'mep-request-sound',
 }
 
 const START_PATHS: Record<Preferences['startPage'], string> = {

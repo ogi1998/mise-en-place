@@ -1,11 +1,14 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { Suspense, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
+import RequestPopup from '@/components/manager/requests/RequestPopup'
+import { RequestsProvider } from '@/components/manager/requests/Requests'
 import { cn } from '@/components/ui/cn'
 import { ToastProvider } from '@/components/ui/Toast'
 import { isActivePath, isLightOnlyPath, type NavSection } from '@/config/navigation'
 import type { Preferences } from '@/lib/ui-preferences'
+import type { BookingRequest } from '@/services/manager/bookings/types'
 import { HeaderSlotContext } from './HeaderActions'
 import MenuRail from './MenuRail'
 import PageHeader from './PageHeader'
@@ -14,15 +17,23 @@ import { PreferencesProvider, usePreferences } from './Preferences'
 type Props = {
   navigation: NavSection[]
   preferences: Preferences
+  restaurantId: string
+  /** Open booking requests; null = no bookings module */
+  requests: BookingRequest[] | null
+  openedAt: number
   children: ReactNode
 }
 
-export default function AppShell({ preferences, ...frame }: Props) {
-  return <PreferencesProvider initial={preferences}><Frame {...frame} /></PreferencesProvider>
+export default function AppShell({ preferences, restaurantId, requests, openedAt, ...frame }: Props) {
+  return (
+    <PreferencesProvider initial={preferences}>
+      <RequestsProvider restaurantId={restaurantId} initial={requests} openedAt={openedAt}><Frame {...frame} /></RequestsProvider>
+    </PreferencesProvider>
+  )
 }
 
 /** Staff app frame: the menu and the page header stay in place, only the page panel scrolls. */
-function Frame({ navigation, children }: Omit<Props, 'preferences'>) {
+function Frame({ navigation, children }: Pick<Props, 'navigation' | 'children'>) {
   const pathname = usePathname()
   const { preferences, setPreference, theme } = usePreferences()
   const expanded = preferences.menu === 'open'
@@ -47,6 +58,7 @@ function Frame({ navigation, children }: Omit<Props, 'preferences'>) {
             </main>
           </div>
         </HeaderSlotContext.Provider>
+        <Suspense><RequestPopup /></Suspense>
       </ToastProvider>
     </div>
   )

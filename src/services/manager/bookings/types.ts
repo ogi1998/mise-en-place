@@ -43,6 +43,9 @@ export type BookingChange = Pick<
   'id' | 'status' | 'previous_status' | 'start_time' | 'notes' | 'internal_notes' | 'is_delayed' | 'spend_amount' | 'table_note' | 'area_wish' | 'over_limit'
 >
 
+/** An online request nobody has answered yet. */
+export type BookingRequest = StaffBooking & { booking_date: string; created_at: string }
+
 export type BookingListItem = StaffBooking & {
   source: BookingSource
   booking_date: string
