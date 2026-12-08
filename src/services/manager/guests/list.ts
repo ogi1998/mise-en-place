@@ -1,3 +1,4 @@
+import { matchesQuery } from '@/lib/matches'
 import type { Guest, GuestTag } from './types'
 
 export type GuestTab = 'all' | 'today' | 'returning' | 'first'
@@ -10,25 +11,13 @@ export function isInTab(guest: Guest, tab: GuestTab): boolean {
   return tab === 'all' || guest.visits <= 1
 }
 
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd').replace(/ß/g, 'ss')
-const national = (phone: string) => phone.replace(/\D/g, '').replace(/^(00)?386|^00|^0/, '')
-
-/** Every word must be found, accents don't matter; or the whole query is part of a phone number in any notation. */
-function matchesQuery(guest: Guest, query: string): boolean {
-  const words = fold(query).split(/\s+/).filter(Boolean)
-  const text = fold(`${guest.name} ${guest.email ?? ''}`)
-  if (words.every((word) => text.includes(word))) return true
-  const digits = national(query)
-  return /^[+\d ()/.-]+$/.test(query.trim()) && digits.length >= 3 && national(guest.phone ?? '').includes(digits)
-}
-
 export function filterGuests(guests: Guest[], tab: GuestTab, { query, tag, country, hasNextVisit }: GuestFilter): Guest[] {
   return guests.filter((guest) =>
     isInTab(guest, tab)
     && (!tag || guest.tags.includes(tag))
     && (!country || guest.country === country)
     && (!hasNextVisit || !!guest.nextVisit)
-    && matchesQuery(guest, query))
+    && matchesQuery(query, [guest.name, guest.email], guest.phone))
 }
 
 // Slovenian order: c, č, d … s, š … z, ž.

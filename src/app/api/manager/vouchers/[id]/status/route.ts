@@ -11,8 +11,8 @@ import { VOUCHER_CHANGED, VOUCHER_COLUMNS, voucherErrorMessage } from '@/service
 const refuse = (error: string, status: number) => NextResponse.json({ error }, { status })
 
 /**
- * Mark paid, redeem or cancel. Paying gives the voucher number and the date it is valid until. The buyer's email about it
- * stays until #71, when the voucher appears on the order link; the others send nothing.
+ * Mark paid, redeem or cancel. Paying gives the voucher number and the date it is valid until, makes the papers and emails
+ * the buyer; the others send nothing.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params

@@ -4,7 +4,7 @@ import { documentResponse, type StoredVoucher } from '@/lib/documents/render'
 import { getApiManager } from '@/lib/manager-api'
 import { DOCUMENTS, STORED_COLUMNS } from '@/services/vouchers/documents'
 
-/** The same papers for staff, also after the guest's link has ended. */
+/** The same papers for staff, also after the guest's link has ended, and a preview of the voucher before the payment. */
 export async function GET(_: NextRequest, { params }: { params: Promise<{ id: string; document: string }> }) {
   const { id, document } = await params
   const manager = await getApiManager('vouchers')
@@ -15,5 +15,5 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ id: st
 
   const { data, error } = await manager.supabase.from('vouchers').select(STORED_COLUMNS).eq('id', id).eq('restaurant_id', manager.restaurantId).maybeSingle()
   if (error) console.error('[manager voucher document]', error.message)
-  return data ? await documentResponse(kind, data as unknown as StoredVoucher) ?? notFound() : notFound()
+  return data ? await documentResponse(kind, data as unknown as StoredVoucher, { forStaff: true }) ?? notFound() : notFound()
 }

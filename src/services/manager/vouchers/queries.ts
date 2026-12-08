@@ -1,17 +1,42 @@
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
+import { voucherFigures } from './list'
 import type { Voucher } from './types'
 
 export const VOUCHER_COLUMNS =
   'id, restaurant_id, type, amount, courses, guests, wines, wine_guests, nights, price_cents, price_parts, pay_until, hotel_addon, delivery_type, delivery_address, buyer_name, buyer_email, buyer_phone, recipient_name, dedication, order_number, voucher_number, code, is_gift, is_practice, language, status, paid_on, issued_at, expires_at, redeemed_at, redeemed_by_guest_id, voided_at, void_reason, seller, receipt, lines, created_at, updated_at'
 
-export async function getVouchers(supabase: SupabaseClient, restaurantId: string): Promise<Voucher[]> {
-  const { data, error } = await supabase
-    .from('vouchers')
-    .select(VOUCHER_COLUMNS)
-    .eq('restaurant_id', restaurantId)
-    .order('created_at', { ascending: false })
-  if (error) console.error('[getVouchers]', error)
-  return (data ?? []) as Voucher[]
+/** Newest first; null when they couldn't be loaded. */
+export async function getVouchers(supabase: SupabaseClient, restaurantId: string): Promise<Voucher[] | null> {
+  const vouchers: Voucher[] = []
+  // The API gives 1000 rows at most, and the totals need all of them.
+  for (;;) {
+    const { data, error } = await supabase
+      .from('vouchers')
+      .select(VOUCHER_COLUMNS)
+      .eq('restaurant_id', restaurantId)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(vouchers.length, vouchers.length + 999)
+    if (error) {
+      console.error('[getVouchers]', error)
+      return null
+    }
+    vouchers.push(...(data as Voucher[]))
+    if (data.length < 1000) return vouchers
+  }
+}
+
+export type VouchersToday = { sold: { count: number; cents: number }; newest: Voucher[] }
+
+/** For Home: what was paid today and the three newest, without samples. null when they couldn't be loaded. */
+export async function getVouchersToday(supabase: SupabaseClient, restaurantId: string, today: string): Promise<VouchersToday | null> {
+  const real = () => supabase.from('vouchers').select(VOUCHER_COLUMNS).eq('restaurant_id', restaurantId).eq('is_practice', false)
+  const [paid, newest] = await Promise.all([real().eq('paid_on', today), real().order('created_at', { ascending: false }).limit(3)])
+  if (paid.error || newest.error) {
+    console.error('[getVouchersToday]', paid.error ?? newest.error)
+    return null
+  }
+  return { sold: voucherFigures(paid.data as Voucher[], today).soldToday, newest: newest.data as Voucher[] }
 }
 
 type Order = Pick<

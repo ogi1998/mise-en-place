@@ -23,7 +23,7 @@ const withMarks = (lines: string[], size: number, step: number) => (lines.slice(
 const s = StyleSheet.create({
   page: { fontFamily: 'Barlow Condensed', color: INK, backgroundColor: '#ffffff' },
   big: { fontWeight: 600, lineHeight: 1 },
-  sample: { position: 'absolute', top: mm(120), left: mm(25), fontSize: 170, fontWeight: 600, lineHeight: 1, color: '#c0392b', opacity: 0.16, transform: 'rotate(-30deg)' },
+  sample: { position: 'absolute', top: mm(120), left: mm(25), fontWeight: 600, lineHeight: 1, color: '#c0392b', opacity: 0.16, transform: 'rotate(-30deg)' },
 })
 
 /** Where things are, in mm and points, from the client's two artworks. His logo, awards and background come later. */
@@ -101,7 +101,8 @@ function linkModules(link: string): boolean[][] {
 }
 
 function Artwork({ card, layout: l, link }: { card: VoucherCard; layout: Layout; link: string | null }) {
-  const { title, text, isPersonal } = card.greeting
+  const { title, text } = card.greeting
+  const isPersonal = title === null
   const textHeight = isPersonal ? l.greeting.personalHeight : 10
   const bigSize = withMarks(card.big, l.big.size, l.big.step)
   // Smaller letters stand on the same lines.
@@ -120,8 +121,8 @@ function Artwork({ card, layout: l, link }: { card: VoucherCard; layout: Layout;
       </At>
 
       <At x={l.left} y={isPersonal ? l.greeting.personalY : l.greeting.y} width={l.width}>
-        {!!title && <Text style={{ fontSize: fittingSize(title, l.width, l.greeting.title * 0.45, { max: l.greeting.title, min: 9, em: 0.46 }), fontWeight: 600, lineHeight: 1.15 }}>{title}</Text>}
-        {!!text && <Text style={{ fontSize: fittingSize(text, l.width, textHeight, { max: l.greeting.text, min: 6.5, em: 0.38 }), fontWeight: 300, lineHeight: 1.2, marginTop: 2 }}>{text}</Text>}
+        {title && <Text style={{ fontSize: fittingSize(title, l.width, l.greeting.title * 0.45, { max: l.greeting.title, min: 9, em: 0.46 }), fontWeight: 600, lineHeight: 1.15 }}>{title}</Text>}
+        <Text style={{ fontSize: fittingSize(text, l.width, textHeight, { max: l.greeting.text, min: 6.5, em: 0.38 }), fontWeight: 300, lineHeight: 1.2, marginTop: 2 }}>{text}</Text>
       </At>
 
       {link && <At x={l.left} y={l.qr.y}><QrCode side={mm(l.qr.side)} border={0} modules={linkModules(link)} /></At>}
@@ -159,7 +160,7 @@ export default function VoucherCardPaper({ card, link }: { card: VoucherCard; li
             <Artwork card={card} layout={CARD} link={link} />
           </View>
         )}
-        {card.isSample && <Text style={s.sample}>VZOREC</Text>}
+        {card.mark && <Text style={[s.sample, { fontSize: card.mark.length > 6 ? 118 : 170 }]}>{card.mark}</Text>}
       </Page>
     </Document>
   )
