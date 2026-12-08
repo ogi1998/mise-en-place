@@ -25,7 +25,7 @@ type Texts = {
   delivery: Words<'digital' | 'physical' | 'print'>
   signup_state: Words<'held' | 'confirmed' | 'waiting' | 'expired' | 'cancelled'>
   payment: Words<'bank_transfer' | 'invoice' | 'none'>
-  message_type: Words<'booking_received' | 'voucher_ordered' | 'voucher_ready' | 'event_place_held' | 'event_signed_up' | 'event_waiting' | 'event_cancelled' | 'event_payment_too_late'>
+  message_type: Words<'booking_received' | 'booking_confirmed' | 'booking_declined' | 'booking_cancelled' | 'voucher_ordered' | 'voucher_ready' | 'event_place_held' | 'event_signed_up' | 'event_waiting' | 'event_cancelled' | 'event_payment_too_late'>
   message_status: Words<'sending' | 'sent' | 'failed' | 'held'>
 }
 
@@ -50,7 +50,7 @@ export const GUEST_DATA_TEXTS: Record<Language, Texts> = {
     delivery: { digital: 'Po e-pošti', physical: 'Po pošti', print: 'Za tisk doma' },
     signup_state: { held: 'Čaka na plačilo', confirmed: 'Potrjeno', waiting: 'Na čakalni listi', expired: 'Ni plačano pravočasno', cancelled: 'Odpovedano' },
     payment: { bank_transfer: 'Bančno nakazilo', invoice: 'Račun', none: 'Brez plačila' },
-    message_type: { booking_received: 'Prejeta rezervacija', voucher_ordered: 'Prejeto naročilo bona', voucher_ready: 'Bon je pripravljen', event_place_held: 'Mesto na dogodku držimo', event_signed_up: 'Prijava na dogodek', event_waiting: 'Čakalna lista', event_cancelled: 'Dogodek je odpovedan', event_payment_too_late: 'Plačilo je prispelo prepozno' },
+    message_type: { booking_received: 'Prejeta rezervacija', booking_confirmed: 'Potrjena rezervacija', booking_declined: 'Zavrnjeno povpraševanje', booking_cancelled: 'Odpovedana rezervacija', voucher_ordered: 'Prejeto naročilo bona', voucher_ready: 'Bon je pripravljen', event_place_held: 'Mesto na dogodku držimo', event_signed_up: 'Prijava na dogodek', event_waiting: 'Čakalna lista', event_cancelled: 'Dogodek je odpovedan', event_payment_too_late: 'Plačilo je prispelo prepozno' },
     message_status: { sending: 'V pošiljanju', sent: 'Poslano', failed: 'Ni bilo poslano', held: 'Zadržano' },
   },
   en: {
@@ -72,7 +72,7 @@ export const GUEST_DATA_TEXTS: Record<Language, Texts> = {
     delivery: { digital: 'By email', physical: 'By post', print: 'To print at home' },
     signup_state: { held: 'Awaiting payment', confirmed: 'Confirmed', waiting: 'On the waiting list', expired: 'Not paid in time', cancelled: 'Cancelled' },
     payment: { bank_transfer: 'Bank transfer', invoice: 'Invoice', none: 'No payment' },
-    message_type: { booking_received: 'Booking received', voucher_ordered: 'Voucher order received', voucher_ready: 'Voucher is ready', event_place_held: 'Place at an event held', event_signed_up: 'Signed up for an event', event_waiting: 'Waiting list', event_cancelled: 'Event cancelled', event_payment_too_late: 'Payment arrived too late' },
+    message_type: { booking_received: 'Booking received', booking_confirmed: 'Booking confirmed', booking_declined: 'Request declined', booking_cancelled: 'Booking cancelled', voucher_ordered: 'Voucher order received', voucher_ready: 'Voucher is ready', event_place_held: 'Place at an event held', event_signed_up: 'Signed up for an event', event_waiting: 'Waiting list', event_cancelled: 'Event cancelled', event_payment_too_late: 'Payment arrived too late' },
     message_status: { sending: 'Being sent', sent: 'Sent', failed: 'Not sent', held: 'Held back' },
   },
   it: {
@@ -94,7 +94,7 @@ export const GUEST_DATA_TEXTS: Record<Language, Texts> = {
     delivery: { digital: 'Per e-mail', physical: 'Per posta', print: 'Da stampare a casa' },
     signup_state: { held: 'In attesa di pagamento', confirmed: 'Confermata', waiting: 'In lista d’attesa', expired: 'Non pagata in tempo', cancelled: 'Annullata' },
     payment: { bank_transfer: 'Bonifico bancario', invoice: 'Fattura', none: 'Nessun pagamento' },
-    message_type: { booking_received: 'Prenotazione ricevuta', voucher_ordered: 'Ordine del buono ricevuto', voucher_ready: 'Il buono è pronto', event_place_held: 'Posto riservato a un evento', event_signed_up: 'Iscrizione a un evento', event_waiting: 'Lista d’attesa', event_cancelled: 'Evento annullato', event_payment_too_late: 'Pagamento arrivato troppo tardi' },
+    message_type: { booking_received: 'Prenotazione ricevuta', booking_confirmed: 'Prenotazione confermata', booking_declined: 'Richiesta rifiutata', booking_cancelled: 'Prenotazione annullata', voucher_ordered: 'Ordine del buono ricevuto', voucher_ready: 'Il buono è pronto', event_place_held: 'Posto riservato a un evento', event_signed_up: 'Iscrizione a un evento', event_waiting: 'Lista d’attesa', event_cancelled: 'Evento annullato', event_payment_too_late: 'Pagamento arrivato troppo tardi' },
     message_status: { sending: 'In corso di invio', sent: 'Inviato', failed: 'Non inviato', held: 'Trattenuto' },
   },
   de: {
@@ -116,7 +116,7 @@ export const GUEST_DATA_TEXTS: Record<Language, Texts> = {
     delivery: { digital: 'Per E-Mail', physical: 'Per Post', print: 'Zum Ausdrucken' },
     signup_state: { held: 'Wartet auf Zahlung', confirmed: 'Bestätigt', waiting: 'Auf der Warteliste', expired: 'Nicht rechtzeitig bezahlt', cancelled: 'Storniert' },
     payment: { bank_transfer: 'Banküberweisung', invoice: 'Rechnung', none: 'Keine Zahlung' },
-    message_type: { booking_received: 'Reservierung erhalten', voucher_ordered: 'Gutscheinbestellung erhalten', voucher_ready: 'Gutschein ist bereit', event_place_held: 'Platz bei einer Veranstaltung reserviert', event_signed_up: 'Anmeldung zu einer Veranstaltung', event_waiting: 'Warteliste', event_cancelled: 'Veranstaltung abgesagt', event_payment_too_late: 'Zahlung zu spät eingetroffen' },
+    message_type: { booking_received: 'Reservierung erhalten', booking_confirmed: 'Reservierung bestätigt', booking_declined: 'Anfrage abgelehnt', booking_cancelled: 'Reservierung storniert', voucher_ordered: 'Gutscheinbestellung erhalten', voucher_ready: 'Gutschein ist bereit', event_place_held: 'Platz bei einer Veranstaltung reserviert', event_signed_up: 'Anmeldung zu einer Veranstaltung', event_waiting: 'Warteliste', event_cancelled: 'Veranstaltung abgesagt', event_payment_too_late: 'Zahlung zu spät eingetroffen' },
     message_status: { sending: 'Wird gesendet', sent: 'Gesendet', failed: 'Nicht gesendet', held: 'Zurückgehalten' },
   },
 }

@@ -1,5 +1,8 @@
 import type { Language } from './languages'
 
+/** `subject` gets the restaurant's name. */
+type BookingMessage = { subject: (restaurant: string) => string; title: string; intro: string }
+
 /** `subject` gets the event's name. */
 type EventMessage = { subject: (event: string) => string; title: string; intro: string }
 
@@ -15,6 +18,14 @@ export type EmailTexts = {
   booking_hold: string
   /** The button to the private link. */
   booking_open: string
+  booking_confirmed: BookingMessage
+  booking_declined: BookingMessage
+  booking_cancelled: BookingMessage
+  /** Above what staff wrote to the guest. */
+  booking_message: string
+  booking_other: string
+  /** The button to the booking page. */
+  booking_again: string
   date: string
   time: string
   guests: string
@@ -68,6 +79,12 @@ const sl: EmailTexts = {
   booking_not_confirmed: 'Termin še ni potrjen.',
   booking_hold: 'Mizo zadržimo 15 minut po dogovorjeni uri.',
   booking_open: 'Poglejte ali odpovejte rezervacijo',
+  booking_confirmed: { subject: (r) => `Vaša miza je potrjena – ${r}`, title: 'Vaša miza je potrjena', intro: 'Vašo rezervacijo smo potrdili. Veselimo se vašega obiska.' },
+  booking_declined: { subject: (r) => `Mize žal ne moremo potrditi – ${r}`, title: 'Mize žal ne moremo potrditi', intro: 'Hvala za povpraševanje. Za izbrani termin vam žal ne moremo potrditi mize.' },
+  booking_cancelled: { subject: (r) => `Vaša rezervacija je odpovedana – ${r}`, title: 'Vaša rezervacija je odpovedana', intro: 'Spodnjo rezervacijo smo odpovedali. Miza ni več rezervirana.' },
+  booking_message: 'Sporočilo restavracije',
+  booking_other: 'Izberite drug termin ali se obrnite na restavracijo.',
+  booking_again: 'Izberite drug termin',
   date: 'Datum',
   time: 'Ura',
   guests: 'Število gostov',
@@ -117,6 +134,12 @@ const en: EmailTexts = {
   booking_not_confirmed: 'Your table is not confirmed yet.',
   booking_hold: 'We hold your table for 15 minutes after the booked time.',
   booking_open: 'See or cancel your booking',
+  booking_confirmed: { subject: (r) => `Your table is confirmed – ${r}`, title: 'Your table is confirmed', intro: 'We have confirmed your booking. We look forward to seeing you.' },
+  booking_declined: { subject: (r) => `Sorry, we can’t confirm a table – ${r}`, title: 'Sorry, we can’t confirm a table', intro: 'Thank you for your request. Unfortunately we can’t confirm a table for the time you chose.' },
+  booking_cancelled: { subject: (r) => `Your booking is cancelled – ${r}`, title: 'Your booking is cancelled', intro: 'We have cancelled the booking below. The table is no longer booked.' },
+  booking_message: 'Message from the restaurant',
+  booking_other: 'Please choose another time or contact the restaurant.',
+  booking_again: 'Choose another time',
   date: 'Date',
   time: 'Time',
   guests: 'Guests',
@@ -166,6 +189,12 @@ const it: EmailTexts = {
   booking_not_confirmed: 'Il tavolo non è ancora confermato.',
   booking_hold: 'Teniamo il tavolo per 15 minuti dopo l’orario prenotato.',
   booking_open: 'Vedete o annullate la prenotazione',
+  booking_confirmed: { subject: (r) => `Il vostro tavolo è confermato – ${r}`, title: 'Il vostro tavolo è confermato', intro: 'Abbiamo confermato la vostra prenotazione. Vi aspettiamo con piacere.' },
+  booking_declined: { subject: (r) => `Purtroppo non possiamo confermare il tavolo – ${r}`, title: 'Purtroppo non possiamo confermare il tavolo', intro: 'Grazie per la richiesta. Purtroppo non possiamo confermare un tavolo per l’orario scelto.' },
+  booking_cancelled: { subject: (r) => `La vostra prenotazione è annullata – ${r}`, title: 'La vostra prenotazione è annullata', intro: 'Abbiamo annullato la prenotazione qui sotto. Il tavolo non è più prenotato.' },
+  booking_message: 'Messaggio del ristorante',
+  booking_other: 'Scegliete un altro orario o contattate il ristorante.',
+  booking_again: 'Scegliete un altro orario',
   date: 'Data',
   time: 'Ora',
   guests: 'Ospiti',
@@ -215,6 +244,12 @@ const de: EmailTexts = {
   booking_not_confirmed: 'Ihr Tisch ist noch nicht bestätigt.',
   booking_hold: 'Wir halten Ihren Tisch 15 Minuten nach der reservierten Zeit frei.',
   booking_open: 'Reservierung ansehen oder stornieren',
+  booking_confirmed: { subject: (r) => `Ihr Tisch ist bestätigt – ${r}`, title: 'Ihr Tisch ist bestätigt', intro: 'Wir haben Ihre Reservierung bestätigt und freuen uns auf Ihren Besuch.' },
+  booking_declined: { subject: (r) => `Leider können wir keinen Tisch bestätigen – ${r}`, title: 'Leider können wir keinen Tisch bestätigen', intro: 'Vielen Dank für Ihre Anfrage. Für die gewählte Zeit können wir Ihnen leider keinen Tisch bestätigen.' },
+  booking_cancelled: { subject: (r) => `Ihre Reservierung ist storniert – ${r}`, title: 'Ihre Reservierung ist storniert', intro: 'Wir haben die folgende Reservierung storniert. Der Tisch ist nicht mehr reserviert.' },
+  booking_message: 'Nachricht des Restaurants',
+  booking_other: 'Bitte wählen Sie eine andere Zeit oder wenden Sie sich an das Restaurant.',
+  booking_again: 'Andere Zeit wählen',
   date: 'Datum',
   time: 'Uhrzeit',
   guests: 'Gäste',

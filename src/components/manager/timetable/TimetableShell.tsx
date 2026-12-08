@@ -146,7 +146,7 @@ export default function TimetableShell({
       const error = await changes.save(booking.id, { table_note: null });
       return toast({ message: error ?? 'Table removed.' });
     }
-    if (action !== 'duplicate') return changes.act(booking.id, action);
+    if (action !== 'duplicate') return changes.act(booking, action);
 
     const copy = await changes.add({
       date,

@@ -36,6 +36,8 @@ export type BookingMessageData = {
   language: Language
   /** For the private link. */
   token: string
+  /** Where guests book another table; null when that is switched off. */
+  bookAgainPath: string | null
 }
 
 export const LONG_DATE = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const
@@ -53,6 +55,16 @@ export function rows(...list: [label: string, value: string | number | null | un
 
 // ─── To guests ───────────────────────────────────────────────────────────────
 
+function bookingRows(booking: BookingMessageData): Row[] {
+  const t = EMAIL_TEXTS[booking.language]
+  return rows(
+    [t.date, formatDate(booking.date, LOCALES[booking.language], LONG_DATE)],
+    [t.time, formatTime(booking.startTime)],
+    [t.guests, booking.partySize],
+    [t.reference, booking.number],
+  )
+}
+
 /** Right after an online booking. Nothing is confirmed yet, so this doesn't say so. */
 export function bookingReceived(booking: BookingMessageData, restaurantName: string): EmailContent {
   const t = EMAIL_TEXTS[booking.language]
@@ -61,14 +73,37 @@ export function bookingReceived(booking: BookingMessageData, restaurantName: str
     title: t.booking_title,
     greeting: t.hello(greetingName(booking.firstName)),
     intro: t.booking_intro,
-    rows: rows(
-      [t.date, formatDate(booking.date, LOCALES[booking.language], LONG_DATE)],
-      [t.time, formatTime(booking.startTime)],
-      [t.guests, booking.partySize],
-      [t.reference, booking.number],
-    ),
+    rows: bookingRows(booking),
     note: `${t.booking_not_confirmed} ${t.booking_hold}`,
     link: appLink(`${bookingPath(booking.token)}?lang=${booking.language}`, t.booking_open),
+  }
+}
+
+/** Staff confirmed a request, or added a booking with the confirmation on. */
+export function bookingConfirmed(booking: BookingMessageData, restaurantName: string): EmailContent {
+  const t = EMAIL_TEXTS[booking.language]
+  return {
+    subject: t.booking_confirmed.subject(restaurantName),
+    title: t.booking_confirmed.title,
+    greeting: t.hello(greetingName(booking.firstName)),
+    intro: t.booking_confirmed.intro,
+    rows: bookingRows(booking),
+    note: t.booking_hold,
+    link: appLink(`${bookingPath(booking.token)}?lang=${booking.language}`, t.booking_open),
+  }
+}
+
+/** Staff declined a request or cancelled a booking. `message` was written by staff, so it may be in the email. */
+export function bookingOff(kind: 'booking_declined' | 'booking_cancelled', booking: BookingMessageData, restaurantName: string, message: string | null = null): EmailContent {
+  const t = EMAIL_TEXTS[booking.language]
+  return {
+    subject: t[kind].subject(restaurantName),
+    title: t[kind].title,
+    greeting: t.hello(greetingName(booking.firstName)),
+    intro: t[kind].intro,
+    rows: [...bookingRows(booking), ...rows([t.booking_message, message])],
+    note: t.booking_other,
+    link: booking.bookAgainPath ? appLink(`${booking.bookAgainPath}?lang=${booking.language}`, t.booking_again) : undefined,
   }
 }
 
