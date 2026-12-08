@@ -89,6 +89,25 @@ describe('erasing a guest', () => {
     expect(await rows(`SELECT p.id FROM public.profiles p JOIN auth.users u ON u.id = p.id WHERE p.id = '${MANAGER_B}'`)).toHaveLength(1)
   })
 
+  it('removes the login of someone who only signed up for events, unless another signup or a staff profile needs it', async () => {
+    const eraseSignup = () => rows(`SELECT public.erase_guest('${A}', NULL, '{}', '{}', '{${SIGNUP}}')`)
+    const signUpAgain = (email: string) => `UPDATE public.event_signups SET email = '${email}' WHERE id = '${SIGNUP}'`
+    const login = () => rows(`SELECT id FROM auth.users WHERE id = '${LOGIN}'`)
+    await exec(`UPDATE public.bookings SET guest_id = NULL; DELETE FROM public.guests WHERE id = '${ANA}';
+      INSERT INTO public.events (id, restaurant_id, name, kind, date, time_start, time_end, capacity) VALUES ('${id(72)}', '${B}', 'Beer', 'standalone', ${TODAY} - 5, '18:00', '22:00', 10);
+      INSERT INTO public.event_signups (restaurant_id, event_id, reference, name, email, places, state, payment_method, amount_cents) VALUES ('${B}', '${id(72)}', '', 'Ana Novak', 'Ana@x.si', 1, 'confirmed', 'none', 0)`)
+    await eraseSignup()
+    expect(await login()).toHaveLength(1)
+
+    await exec(`DELETE FROM public.event_signups WHERE restaurant_id = '${B}'; ${signUpAgain('ana@x.si')}`)
+    await eraseSignup()
+    expect(await login()).toEqual([])
+
+    await exec(signUpAgain('b@x.si'))
+    await eraseSignup()
+    expect(await rows(`SELECT id FROM public.profiles WHERE id = '${MANAGER_B}'`)).toHaveLength(1)
+  })
+
   it('does nothing to records of another restaurant', async () => {
     await erase(B)
     expect(await rows(`SELECT (SELECT count(*) FROM public.guest_book)::int AS book, (SELECT count(*) FROM public.guests)::int AS guests, (SELECT count(*) FROM public.messages)::int AS messages,

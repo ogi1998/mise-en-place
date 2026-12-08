@@ -1680,6 +1680,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      event_guests_on: {
+        Args: { p_date: string; p_except?: string; p_restaurant_id: string }
+        Returns: number
+      }
       expire_unpaid_signups: {
         Args: Record<PropertyKey, never>
         Returns: undefined

@@ -56,8 +56,8 @@ export function bookableEvent(row: BookableRow, canPay: boolean, now: Date): Boo
   }
 }
 
-/** The row to save, or null when the request doesn't fit what is on offer now. The amount always comes from the event. */
-export function guestSignup(input: EventSignupInput, event: BookableEvent, row: BookableRow, now: Date) {
+/** The row to save, or null when the request doesn't fit what is on offer now. The amount always comes from the event, `email` from the login. */
+export function guestSignup(input: EventSignupInput, email: string, event: BookableEvent, row: BookableRow, now: Date) {
   if (input.intent !== event.offer || input.places < event.minPlaces || input.places > event.maxPlaces) return null
   const arrival_time = input.arrival_time ?? event.arrivals[0] ?? null
   if (arrival_time && !event.arrivals.includes(arrival_time)) return null
@@ -66,7 +66,7 @@ export function guestSignup(input: EventSignupInput, event: BookableEvent, row: 
   const isHeld = input.intent === 'book' && !isFree
   return {
     name: `${input.first_name} ${input.last_name}`,
-    email: input.email,
+    email,
     phone: input.phone,
     note: input.note,
     places: input.places,

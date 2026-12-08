@@ -8,12 +8,12 @@ const ROW: BookableRow = {
   capacity: 10, signups_closed: false, closes_hours: 24, is_public: true, price_mode: 'person', price_cents: 4500, taken: 4, texts: {},
   waiting_list: true, courses: null, arrival_times: [], payment_days: 3, pictures: [], min_places: 1, max_places: 8,
 }
-const INPUT: EventSignupInput = { intent: 'book', first_name: 'Ana', last_name: 'Kovač', email: 'ana@example.com', phone: '041 123 456', note: null, places: 2, arrival_time: null, language: 'de', consent: true }
+const INPUT: EventSignupInput = { intent: 'book', first_name: 'Ana', last_name: 'Kovač', phone: '041 123 456', note: null, places: 2, arrival_time: null, language: 'de', consent: true }
 
 const offer = (changes: Partial<BookableRow>, canPay = true) => bookableEvent({ ...ROW, ...changes }, canPay, NOW)
 const signup = (input: Partial<EventSignupInput> = {}, changes: Partial<BookableRow> = {}) => {
   const row = { ...ROW, ...changes }
-  return guestSignup({ ...INPUT, ...input }, bookableEvent(row, true, NOW)!, row, NOW)
+  return guestSignup({ ...INPUT, ...input }, 'ana@example.com', bookableEvent(row, true, NOW)!, row, NOW)
 }
 
 describe('what is on offer', () => {
@@ -82,7 +82,7 @@ describe('the form', () => {
   const valid = (changes: Record<string, unknown>) => eventSignupSchema.safeParse({ ...INPUT, ...changes }).success
   it('accepts a normal guest', () => expect([valid({}), valid({ note: ' ' }), valid({ phone: '+386 41 123 456' })]).toEqual([true, true, true]))
   it.each([
-    [{ consent: false }], [{ consent: undefined }], [{ first_name: '' }], [{ last_name: 'http://x.si' }], [{ email: 'ana' }], [{ phone: '' }], [{ places: 0 }], [{ places: 9 }], [{ places: 1.5 }],
+    [{ consent: false }], [{ consent: undefined }], [{ first_name: '' }], [{ last_name: 'http://x.si' }], [{ email: 'someone@else.si' }], [{ phone: '' }], [{ places: 0 }], [{ places: 9 }], [{ places: 1.5 }],
     [{ note: 'x'.repeat(2001) }], [{ intent: 'free' }], [{ amount_cents: 1 }], [{ state: 'confirmed' }], [{ language: 'fr' }],
   ])('refuses %j', (changes) => expect(valid(changes)).toBe(false))
 })

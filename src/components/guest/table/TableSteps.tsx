@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation'
 import { Minus, Plus } from 'lucide-react'
 import EventRow from '@/components/guest/events/EventRow'
 import type { GuestRestaurant } from '@/components/guest/GuestShell'
-import { ChoiceButton, NextButton, RoundButton, scrollToStep, SendButton, STEP_INPUT, StepMessage, StepSection } from '@/components/guest/Steps'
-import { Field, Input } from '@/components/ui/Field'
+import { CodeForm } from '@/components/guest/SignIn'
+import { ChoiceButton, NextButton, RoundButton, scrollToStep, StepMessage, StepSection } from '@/components/guest/Steps'
 import { useGuestLogin } from '@/hooks/guest/useGuestLogin'
 import { ONLINE_MAX_PARTY, type AreaWish } from '@/lib/bookings'
 import { formatDate } from '@/lib/dates'
@@ -50,7 +50,6 @@ export default function TableSteps({ slug, restaurantId, restaurant, days, event
   const [offer, setOffer] = useState<Availability | 'loading' | 'failed' | null>(null)
   const [details, setDetails] = useState<TableDetails | null>(null)
   const [isCodeOpen, setIsCodeOpen] = useState(false)
-  const [code, setCode] = useState('')
   const [sending, setSending] = useState(false)
   const [message, setMessage] = useState<{ step: StepKey; text: string } | null>(null)
   const request = useRef(0)
@@ -112,7 +111,6 @@ export default function TableSteps({ slug, restaurantId, restaurant, days, event
       return router.replace(answer.path)
     }
     setSending(false)
-    setCode('')
     setIsCodeOpen(false)
     if (response?.status === 409) {
       // The times load again; a full day or a page that was switched off says so there by itself.
@@ -135,12 +133,11 @@ export default function TableSteps({ slug, restaurantId, restaurant, days, event
     const error = await login.sendCode(values.email)
     setSending(false)
     if (error) return setMessage({ step: 'details', text: t[error] })
-    setCode('')
     setIsCodeOpen(true)
     goTo('code')
   }
 
-  async function confirm() {
+  async function confirm(code: string) {
     if (!details || sending) return
     setSending(true)
     setMessage(null)
@@ -231,26 +228,7 @@ export default function TableSteps({ slug, restaurantId, restaurant, days, event
 
       {isCodeOpen && details && (
         <StepSection {...section('code')}>
-          <form noValidate onSubmit={(event) => { event.preventDefault(); confirm() }} className="max-w-[480px]">
-            <p className="mb-4 break-words text-muted">{t.code_sent(details.email)}</p>
-            <Field label={t.code_label}>
-              {(field) => (
-                <Input
-                  {...field}
-                  value={code}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={10}
-                  disabled={sending}
-                  onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 8))}
-                  className={`${STEP_INPUT} text-center text-[22px]! tracking-[0.3em] tabular-nums`}
-                />
-              )}
-            </Field>
-            {note('code')}
-            <SendButton type="submit" disabled={sending || code.length < 6}>{sending ? t.sending : t.code_send}</SendButton>
-            <button type="button" disabled={sending} onClick={sendAgain} className="mt-3 min-h-11 cursor-pointer text-title text-muted underline underline-offset-4 hover:text-ink">{t.code_again}</button>
-          </form>
+          <CodeForm language={language} sentText={t.code_sent(details.email)} sendLabel={t.code_send} sending={sending} message={note('code')} onConfirm={confirm} onAgain={sendAgain} />
         </StepSection>
       )}
     </div>
