@@ -40,7 +40,7 @@ const MAX_IDS = 150
 export async function getHistory(supabase: Client, restaurantId: string, person: Person): Promise<GuestHistory | null> {
   const ids = (source: Contact['source']) => recordIds(person, source).slice(0, MAX_IDS)
   const [bookings, vouchers, signups] = await Promise.all([
-    supabase.from('bookings').select('id, booking_number, booking_date, start_time, party_size, status, notes, area_wish, service_areas(name)')
+    supabase.from('bookings').select('id, booking_number, booking_date, start_time, party_size, status, notes, area_wish, package_count, package_cents, paid_at, payment_due_at, package:events(name), service_areas(name)')
       .eq('restaurant_id', restaurantId).in('guest_id', ids('booking')).order('start_time', { ascending: false }),
     supabase.from('vouchers').select('id, code, type, courses, amount, status, expires_at, created_at')
       .eq('restaurant_id', restaurantId).in('id', ids('voucher')).order('created_at', { ascending: false }),
@@ -56,6 +56,7 @@ export async function getHistory(supabase: Client, restaurantId: string, person:
     bookings: bookings.data.map((booking) => ({
       id: booking.id, number: booking.booking_number, date: booking.booking_date, start: booking.start_time, guests: booking.party_size,
       status: booking.status, area: bookingArea(booking), notes: booking.notes,
+      package: booking.package, package_count: booking.package_count, package_cents: booking.package_cents, paid_at: booking.paid_at, payment_due_at: booking.payment_due_at,
     })),
     vouchers: vouchers.data.map((voucher) => ({
       id: voucher.id, code: voucher.code, title: voucherTitle(voucher), amount: voucher.amount, created_at: voucher.created_at,

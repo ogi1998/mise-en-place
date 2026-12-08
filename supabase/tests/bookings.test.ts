@@ -6,9 +6,9 @@ import { migratedDatabase } from './database'
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const A = id(1), B = id(2), MANAGER_A = id(11)
-const STATUSES: BookingStatus[] = ['requested', 'confirmed', 'seated', 'no_show', 'cancelled', 'declined']
+const STATUSES: BookingStatus[] = ['requested', 'confirmed', 'seated', 'no_show', 'cancelled', 'declined'] // awaiting_payment: packages.test.ts
 
-type Booking = { id: string; booking_number: string; status: BookingStatus; previous_status: BookingStatus | null; confirmed_at: Date | null; cancelled_at: Date | null; start_time: Date; over_limit: boolean }
+type Booking = { id: string; booking_number: string; status: BookingStatus; previous_status: BookingStatus | null; confirmed_at: Date | null; cancelled_at: Date | null; start_time: Date; over_limit: boolean; package_cents: number | null; paid_at: string | null }
 let database: Awaited<ReturnType<typeof migratedDatabase>>
 const sql = async <T = Booking>(query: string) => (await database.db.query<T>(query)).rows
 

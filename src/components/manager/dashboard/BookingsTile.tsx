@@ -11,6 +11,7 @@ import { openPath } from '@/lib/open-link'
 import { plural } from '@/lib/plural'
 import type { BookingWithJoins } from '@/services/manager/dashboard/types'
 import { bookingGuestName } from '@/services/manager/bookings/guest-name'
+import { packageName } from '@/services/manager/bookings/package'
 
 const TILES = {
   today: { title: 'Today’s bookings', icon: CalendarClock, link: { href: '/timetable', label: 'Timetable' }, empty: 'No bookings today.' },
@@ -40,6 +41,7 @@ export default function BookingsTile({ which, bookings, openedAt }: Props) {
                 which === 'today' ? `until ${display.time(booking.end_time)}` : start,
                 plural(booking.party_size, 'guest'),
                 bookingArea(booking),
+                packageName(booking),
                 booking.booking_number,
               ].filter(Boolean).join(' · ')}
               chip={status && <Chip tone={status.tone}>{status.label}</Chip>}

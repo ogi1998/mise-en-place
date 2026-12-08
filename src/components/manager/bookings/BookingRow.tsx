@@ -3,6 +3,7 @@
 import { bookingArea } from '@/lib/bookings'
 import type { BookingListItem } from '@/services/manager/bookings/types'
 import { bookingGuestName } from '@/services/manager/bookings/guest-name'
+import { packageMoney, packageName } from '@/services/manager/bookings/package'
 import { STATUS_LABELS, STATUS_COLORS } from '@/services/manager/bookings/utils'
 import { useDisplay } from '@/components/manager/layout/Preferences'
 
@@ -27,6 +28,7 @@ export default function BookingRow({ booking, onClick }: Props) {
         {booking.guests?.email && (
           <p className="text-xs text-[#a09880]">{booking.guests.email}</p>
         )}
+        {packageName(booking) && <p className="text-xs text-[#3a3528]">{packageName(booking)} · {packageMoney(booking, (value) => display.date(value))}</p>}
       </td>
       <td className="px-4 py-3 text-sm text-[#3a3528] tabular-nums">
         {display.time(booking.start_time)}

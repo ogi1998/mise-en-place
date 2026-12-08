@@ -1,6 +1,7 @@
 'use client';
 
 import { bookingGuestName } from '@/services/manager/bookings/guest-name';
+import { packageMoney, packageName } from '@/services/manager/bookings/package';
 import { STATUS_LABELS } from '@/services/manager/bookings/utils';
 import { AREA_WISH_LABELS } from '@/lib/bookings';
 import { useState } from 'react';
@@ -25,6 +26,7 @@ function blockColors(status: string) {
 		case 'confirmed':
 			return { bg: '#d4e8d0', border: '#5a9e6f', text: '#1a4028' };
 		case 'requested':
+		case 'awaiting_payment':
 			return { bg: '#fdf0d5', border: '#c9a96e', text: '#5c3d0a' };
 		case 'seated':
 			return { bg: '#d0e4f7', border: '#5a8fbf', text: '#0a2a4a' };
@@ -82,7 +84,7 @@ export default function BookingBlock({ booking, line, left, width, colWidth, onC
 					{guestName}
 				</p>
 				<p className='truncate text-[10px] leading-tight opacity-60' style={{ color: colors.text }}>
-					{[`${booking.party_size}p`, display.time(booking.start_time), booking.table_note].filter(Boolean).join(' · ')}
+					{[`${booking.party_size}p`, display.time(booking.start_time), booking.table_note, packageName(booking)].filter(Boolean).join(' · ')}
 				</p>
 			</div>
 
@@ -114,6 +116,7 @@ export default function BookingBlock({ booking, line, left, width, colWidth, onC
 						{display.time(booking.start_time)} – {display.time(booking.end_time)}
 					</p>
 					<p className='text-[11px] text-black/50'>{booking.party_size} guests · {STATUS_LABELS[booking.status]}</p>
+					{packageName(booking) && <p className='text-[11px] font-medium text-[#1a1a18]'>{packageName(booking)} <span className='font-normal text-black/50'>({packageMoney(booking, (value) => display.date(value))})</span></p>}
 					{booking.table_note && <p className='text-[11px] text-black/50'>Table: {booking.table_note}</p>}
 					{booking.area_wish && <p className='text-[11px] text-black/50'>Wish: {AREA_WISH_LABELS[booking.area_wish]}</p>}
 					{booking.is_delayed && <p className='mt-1 text-[11px] font-medium text-red-500'>Delayed</p>}

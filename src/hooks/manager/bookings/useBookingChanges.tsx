@@ -7,20 +7,26 @@ import { sendChange, type ChangeResult } from '@/components/manager/send'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { Field, Textarea } from '@/components/ui/Field'
 import { useToast } from '@/components/ui/Toast'
-import { bookingActions, DAY_FULL, type BookingAction } from '@/lib/bookings'
+import { bookingActions, DAY_FULL, owesPackage, type BookingAction } from '@/lib/bookings'
+import { formatMoney } from '@/lib/i18n/languages'
 import { DAY_CLOSED } from '@/lib/opening-hours'
 import type { GuestInformed } from '@/lib/messages/notify'
 import { GUEST_MESSAGE_MAX, type bookingCreateSchema } from '@/schemas/manager/bookings'
 import { bookingGuestName } from '@/services/manager/bookings/guest-name'
+import { packageName } from '@/services/manager/bookings/package'
 import type { BookingChange, StaffBooking } from '@/services/manager/bookings/types'
 
 export const ACTION_LABELS: Record<BookingAction, string> = {
-  confirm: 'Confirm', decline: 'Decline', seat: 'Seated', no_show: 'No-show', cancel: 'Cancel booking', undo: 'Undo',
+  confirm: 'Confirm', decline: 'Decline', mark_paid: 'Mark paid', seat: 'Seated', no_show: 'No-show', cancel: 'Cancel booking', undo: 'Undo',
 }
+
+/** With a package, Confirm only accepts the request: it is confirmed once it is paid. */
+export const actionLabel = (action: BookingAction, booking: Parameters<typeof owesPackage>[0]) => (action === 'confirm' && owesPackage(booking) ? 'Accept' : ACTION_LABELS[action])
 
 const DONE: Record<BookingAction, string> = {
   confirm: 'Booking confirmed.',
   decline: 'Request declined.',
+  mark_paid: 'Paid, the booking is confirmed.',
   seat: 'Marked as seated.',
   no_show: 'Marked as no-show.',
   cancel: 'Booking cancelled.',
@@ -36,13 +42,13 @@ export const INFORMED: Record<GuestInformed, string> = {
 }
 
 type StatusAnswer = BookingChange & { informed?: GuestInformed; think_cancelled?: boolean }
-type Target = Pick<StaffBooking, 'id' | 'guests' | 'start_time'>
+type Target = Pick<StaffBooking, 'id' | 'guests' | 'start_time' | 'package' | 'package_count' | 'package_cents' | 'paid_at'>
 /** null = keep the booking */
 type CancelChoice = { tell_guest: boolean; message: string | null } | null
-type Cancelling = { name: string; email: string; answer: (choice: CancelChoice) => void }
+type Cancelling = { name: string; email: string; isPaid: boolean; answer: (choice: CancelChoice) => void }
 
 type NewBooking = Omit<z.input<typeof bookingCreateSchema>, 'over_limit' | 'on_closed_date'>
-type Question = { title: string; text: string; answer: (addAnyway: boolean) => void }
+type Question = { title: string; text: string; yes?: string; no?: string; answer: (yes: boolean) => void }
 
 /** What staff may do anyway: the code of the refusal, and what the second request sends. */
 const WARNINGS: Record<string, { title: string; confirm: object }> = {
@@ -80,10 +86,17 @@ export function useBookingChanges(onChanged: (change: BookingChange) => void) {
   /** Status changes are saved at once and say so; a no-show or cancellation can be taken back there. Cancel asks whether to tell the guest. */
   async function act(booking: Target, action: BookingAction) {
     const { id, guests, start_time } = booking
+    // The guest gets the confirmation at once, so a wrong click can't be taken back.
+    if (action === 'mark_paid') {
+      const text = `${formatMoney((booking.package_cents ?? 0) / 100, 'en')} from ${bookingGuestName({ guests })} for ${packageName(booking)}. The booking is then confirmed.`
+      const isPaid = await new Promise<boolean>((answer) => setQuestion({ title: 'Has the payment arrived?', text, yes: 'Yes, it is paid', no: 'Not yet', answer }))
+      setQuestion(null)
+      if (!isPaid) return
+    }
     const email = guests?.email
     let choice: CancelChoice = null
     if (action === 'cancel' && email && Date.parse(start_time) > Date.now()) {
-      choice = await new Promise<CancelChoice>((answer) => setCancelling({ name: bookingGuestName({ guests }), email, answer }))
+      choice = await new Promise<CancelChoice>((answer) => setCancelling({ name: bookingGuestName({ guests }), email, isPaid: !!booking.paid_at, answer }))
       setCancelling(null)
       if (!choice) return
     }
@@ -97,7 +110,7 @@ export function useBookingChanges(onChanged: (change: BookingChange) => void) {
     const about = informed ? INFORMED[informed]
       : think_cancelled ? 'The guest thinks it is cancelled, so please tell them.'
       : action === 'cancel' && guests ? 'The guest was not told.' : ''
-    toast({ message: [DONE[action], about].filter(Boolean).join(' '), onUndo: bookingActions(change).includes('undo') ? () => act(booking, 'undo') : undefined })
+    toast({ message: [change.status === 'awaiting_payment' && action === 'confirm' ? 'Accepted. The booking now waits for the payment.' : DONE[action], about].filter(Boolean).join(' '), onUndo: bookingActions(change).includes('undo') ? () => act(booking, 'undo') : undefined })
   }
 
   /** Answers with the error to show, or null. */
@@ -117,8 +130,8 @@ export function useBookingChanges(onChanged: (change: BookingChange) => void) {
         onClose={() => question?.answer(false)}
         onConfirm={() => question?.answer(true)}
         title={question?.title ?? ''}
-        confirmLabel="Add anyway"
-        cancelLabel="Don’t add"
+        confirmLabel={question?.yes ?? 'Add anyway'}
+        cancelLabel={question?.no ?? 'Don’t add'}
       >
         {question?.text}
       </ConfirmDialog>
@@ -132,7 +145,7 @@ export function useBookingChanges(onChanged: (change: BookingChange) => void) {
 export type BookingChanges = ReturnType<typeof useBookingChanges>
 
 /** Whether to tell the guest is a choice: they may have asked for it themselves on the phone. */
-function CancelDialog({ name, email, answer }: Cancelling) {
+function CancelDialog({ name, email, isPaid, answer }: Cancelling) {
   const [tells, setTells] = useState(true)
   const [message, setMessage] = useState('')
 
@@ -146,6 +159,7 @@ function CancelDialog({ name, email, answer }: Cancelling) {
       confirmLabel={tells ? 'Cancel and tell the guest' : 'Cancel booking'}
       cancelLabel="Keep booking"
     >
+      {isPaid && <p className="mb-3">The package is already paid. Refund it by bank transfer; the app doesn’t.</p>}
       <label className="flex cursor-pointer items-start gap-2.5 text-ink">
         <input type="checkbox" checked={tells} onChange={(event) => setTells(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-ink" />
         <span className="min-w-0 break-words">Email the guest at {email}</span>

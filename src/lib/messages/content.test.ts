@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from '@/lib/i18n/languages'
 import type { Voucher } from '@/services/manager/vouchers/types'
-import { bookingConfirmed, bookingOff, bookingReceived, greetingName, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData } from './content'
+import { bookingConfirmed, bookingOff, bookingPayment, bookingReceived, bookingUnpaid, greetingName, ownerBookingOff, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData } from './content'
 import { renderEmail, type EmailContent } from './layout'
 
 const BOOKING: BookingMessageData = {
-  number: 'R-2026-0031', date: '2026-12-07', startTime: '2026-12-07T18:30:00+00:00', partySize: 2, area: 'Terasa', token: 'a'.repeat(64), bookAgainPath: '/r/test/table',
+  number: 'R-2026-0031', date: '2026-12-07', startTime: '2026-12-07T18:30:00+00:00', partySize: 2, area: 'Terasa', token: 'a'.repeat(64), bookAgainPath: '/r/test/table', package: null,
   firstName: 'Ana', lastName: 'TYPEDlast', email: 'ana@example.com', phone: '+386 40 111 222',
   notes: 'TYPEDnotes <b>x</b>', allergens: ['Gluten'], language: 'sl',
 }
+
+const PACKAGE: NonNullable<BookingMessageData['package']> = { name: 'Za pare', names: { en: 'For couples' }, count: 2, cents: 36000, isPaid: false, due: '2026-12-05T23:00:00+00:00' }
 
 const VOUCHER: Voucher = {
   id: 'v', restaurant_id: 'r', type: 'value', amount: 12.5, courses: null, wines: null, wine_guests: null, hotel_addon: false,
@@ -46,6 +48,8 @@ describe('guest messages', () => {
       bookingConfirmed({ ...BOOKING, language }, 'Test'),
       bookingOff('booking_declined', { ...BOOKING, language }, 'Test'),
       bookingOff('booking_cancelled', { ...BOOKING, language }, 'Test'),
+      ...[PAYEE, null].map((payee) => bookingPayment({ ...BOOKING, package: PACKAGE, language }, payee, 'Test')),
+      bookingUnpaid({ ...BOOKING, package: PACKAGE, language }, 'Test'),
       voucherOrdered(voucher, PAYEE, 'Test'),
       voucherOrdered(voucher, null, 'Test'),
       ...(['digital', 'print', 'physical'] as const).map((delivery_type) => voucherReady({ ...voucher, delivery_type }, 'Test')),
@@ -68,6 +72,18 @@ describe('guest messages', () => {
       expect(body).toContain('19:30')
       expect(body).toContain(notConfirmed)
     }
+  })
+
+  it('a package: what it is, what it costs and how to pay', () => {
+    const booking = { ...BOOKING, package: PACKAGE, language: 'en' as const }
+    expect(render(bookingReceived(booking, 'Test')).text).toMatch(/2 × For couples[\s\S]*€360\.00[\s\S]*we send you the payment details/)
+    const { text } = render(bookingPayment(booking, PAYEE, 'Test'))
+    for (const fact of ['€360.00', 'Paket R-2026-0031', 'IBAN', '2026']) expect(text).toContain(fact)
+    expect(render(bookingConfirmed({ ...booking, package: { ...PACKAGE, isPaid: true } }, 'Test')).text).toContain('€360.00 (paid)')
+    expect(render(bookingConfirmed({ ...BOOKING, language: 'en' }, 'Test')).text).not.toContain('Package')
+    expect(render(ownerNewBooking(booking, true)).text).toContain('2 × Za pare')
+    expect(render(ownerBookingOff('cancelled', { ...booking, package: { ...PACKAGE, isPaid: true } })).text).toContain('vračilo')
+    expect(render(ownerBookingOff('cancelled', booking)).text).not.toContain('vračilo')
   })
 
   it.each(LANGUAGES)('confirmed, declined and cancelled have the facts (%s)', (language) => {

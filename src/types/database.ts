@@ -39,7 +39,7 @@ export type ProfileWithRestaurant = {
   restaurant: { name: string } | null
 }
 
-export type BookingStatus = 'requested' | 'confirmed' | 'seated' | 'no_show' | 'cancelled' | 'declined'
+export type BookingStatus = 'requested' | 'awaiting_payment' | 'confirmed' | 'seated' | 'no_show' | 'cancelled' | 'declined'
 export type BookingSource = 'online' | 'walk_in' | 'phone' | 'manual'
 
 export interface Guest {

@@ -3,7 +3,7 @@ import type { Database } from '@/types/supabase'
 import { today } from '@/lib/dates'
 import type { Event, EventRecord, EventWithTotals } from './types'
 
-const SELECT = 'id, restaurant_id, name, date, time_start, time_end, capacity, is_public, signups_closed, closes_hours, price_cents, weekdays, valid_from, valid_until, daily_limit, waiting_list, courses, notes, arrival_times, payment_days, kind, status, price_mode'
+const SELECT = 'id, restaurant_id, name, date, time_start, time_end, capacity, is_public, signups_closed, closes_hours, price_cents, weekdays, valid_from, valid_until, daily_limit, people_per_package, waiting_list, courses, notes, arrival_times, payment_days, kind, status, price_mode'
 
 type Client = SupabaseClient<Database>
 
@@ -64,11 +64,11 @@ export const EVENT_CHANGED = 'Someone else changed this event in the meantime. R
 /** What went wrong, for staff; the real error goes to the log. */
 export function eventErrorMessage(error: PostgrestError): string {
   if (error.message === 'capacity_below_taken') return 'More places are already taken. Choose a higher number.'
-  if (error.message === 'event_has_signups') return 'Guests have signed up, so the kind and free or paid can’t change.'
+  if (error.message === 'event_has_signups') return 'Guests have signed up or booked it, so the kind and free or paid can’t change.'
   if (error.message === 'event_cancelled') return 'This event is already cancelled.'
   if (error.message === 'event_full') return 'There are not enough free places.'
   if (error.message === 'day_full') return 'The guest limit of this day is reached, table bookings included. You can raise it in Settings › Guest limit.'
-  if (error.code === '23503') return 'This event has signups, so it can’t be deleted.'
+  if (error.code === '23503') return 'Guests have signed up or booked it, so it can’t be deleted.'
   console.error('[events]', error)
   return 'That did not work. Please try again.'
 }

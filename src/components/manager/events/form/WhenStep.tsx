@@ -136,6 +136,9 @@ function PackageDays({ form, values, number, today, marks }: Props) {
           <Field label="Most packages a day" hint="When they are gone, guests can’t add the package that day." error={errors.daily_limit?.message}>
             {(control) => <Input {...control} {...register('daily_limit', asNumber)} type="number" min={1} max={10_000} className="max-w-40" />}
           </Field>
+          <Field label="Order at least, hours before" hint="So there is time to pay and to prepare the room. Later, guests can only book the table." error={errors.closes_hours?.message}>
+            {(control) => <Input {...control} {...register('closes_hours', asNumber)} type="number" min={0} max={8760} className="max-w-40" />}
+          </Field>
         </div>
       </div>
     </Step>

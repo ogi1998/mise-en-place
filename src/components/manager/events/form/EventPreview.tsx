@@ -16,7 +16,7 @@ export default function EventPreview({ event, picture }: { event: EventInput; pi
     isPackage
       ? event.valid_from && event.valid_until && `${day(event.valid_from, { day: 'numeric', month: 'numeric' })} – ${day(event.valid_until, { day: 'numeric', month: 'numeric', year: 'numeric' })}`
       : event.date && [day(event.date, { weekday: 'short', day: 'numeric', month: 'long' }), event.time_start].filter(Boolean).join(' · '),
-    isFree ? sl.freeEntry : event.price_cents ? `${formatMoney(event.price_cents / 100, 'sl')} ${isMenu ? sl.perMenu : sl.perPerson}` : null,
+    isFree ? sl.freeEntry : event.price_cents ? `${formatMoney(event.price_cents / 100, 'sl')} ${isPackage ? sl.forPeople(event.people_per_package) : isMenu ? sl.perMenu : sl.perPerson}` : null,
     isMenu && event.courses ? sl.courses(event.courses) : null,
   ].filter((fact) => !!fact)
 

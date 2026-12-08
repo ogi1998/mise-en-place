@@ -7,6 +7,8 @@ type Texts = {
   question: { person: string; menu: string; free: string }
   perPerson: string
   perMenu: string
+  /** The price of a package. */
+  forPeople: (count: number) => string
   freeEntry: string
   book: string
   signUp: string
@@ -29,6 +31,7 @@ export const EVENT_TEXTS: Record<Language, Texts> = {
     question: { person: 'Koliko vas bo?', menu: 'Koliko menijev?', free: 'Koliko vas pride?' },
     perPerson: 'na osebo',
     perMenu: 'na meni',
+    forPeople: (count) => `za ${count} ${['', 'osebo', 'osebi', 'osebe', 'osebe'][count] ?? 'oseb'}`,
     freeEntry: 'Vstop prost',
     book: 'Rezervirajte mesto',
     signUp: 'Prijavite se',
@@ -40,6 +43,7 @@ export const EVENT_TEXTS: Record<Language, Texts> = {
     question: { person: 'How many people?', menu: 'How many menus?', free: 'How many of you are coming?' },
     perPerson: 'per person',
     perMenu: 'per menu',
+    forPeople: (count) => `for ${count} ${count === 1 ? 'person' : 'people'}`,
     freeEntry: 'Free entry',
     book: 'Book a place',
     signUp: 'Sign up',
@@ -51,6 +55,7 @@ export const EVENT_TEXTS: Record<Language, Texts> = {
     question: { person: 'Quante persone?', menu: 'Quanti menù?', free: 'In quanti sarete?' },
     perPerson: 'a persona',
     perMenu: 'a menù',
+    forPeople: (count) => `per ${count} ${count === 1 ? 'persona' : 'persone'}`,
     freeEntry: 'Ingresso libero',
     book: 'Prenotate un posto',
     signUp: 'Iscrivetevi',
@@ -62,6 +67,7 @@ export const EVENT_TEXTS: Record<Language, Texts> = {
     question: { person: 'Wie viele Personen?', menu: 'Wie viele Menüs?', free: 'Wie viele Personen kommen?' },
     perPerson: 'pro Person',
     perMenu: 'pro Menü',
+    forPeople: (count) => `für ${count} ${count === 1 ? 'Person' : 'Personen'}`,
     freeEntry: 'Eintritt frei',
     book: 'Platz buchen',
     signUp: 'Anmelden',

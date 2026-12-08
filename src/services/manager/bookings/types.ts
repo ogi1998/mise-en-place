@@ -23,6 +23,13 @@ export type StaffBooking = {
   area_wish: AreaWish | null
   /** Staff added it although the day was full. */
   over_limit: boolean
+  /** Packages the guest added (#59): how many, what they cost together, and which. */
+  package_count: number | null
+  package_cents: number | null
+  paid_at: string | null
+  /** The last moment to pay, while the booking waits for it. */
+  payment_due_at: string | null
+  package: { name: string } | null
   /** The guest was erased (#61). */
   erased_at: string | null
   guests: {
@@ -34,13 +41,13 @@ export type StaffBooking = {
 }
 
 export const STAFF_BOOKING_COLUMNS =
-  'id, booking_number, status, previous_status, party_size, start_time, end_time, notes, internal_notes, is_delayed, spend_amount, allergens, table_note, area_wish, over_limit, erased_at, guests(first_name, last_name, email, phone)'
+  'id, booking_number, status, previous_status, party_size, start_time, end_time, notes, internal_notes, is_delayed, spend_amount, allergens, table_note, area_wish, over_limit, erased_at, package_count, package_cents, paid_at, payment_due_at, package:events(name), guests(first_name, last_name, email, phone)'
 
 /** What the routes that change a booking answer with. */
-export const BOOKING_CHANGE_COLUMNS = 'id, status, previous_status, start_time, notes, internal_notes, is_delayed, spend_amount, table_note, area_wish, over_limit'
+export const BOOKING_CHANGE_COLUMNS = 'id, status, previous_status, start_time, notes, internal_notes, is_delayed, spend_amount, table_note, area_wish, over_limit, package_cents, paid_at, payment_due_at'
 export type BookingChange = Pick<
   StaffBooking,
-  'id' | 'status' | 'previous_status' | 'start_time' | 'notes' | 'internal_notes' | 'is_delayed' | 'spend_amount' | 'table_note' | 'area_wish' | 'over_limit'
+  'id' | 'status' | 'previous_status' | 'start_time' | 'notes' | 'internal_notes' | 'is_delayed' | 'spend_amount' | 'table_note' | 'area_wish' | 'over_limit' | 'package_cents' | 'paid_at' | 'payment_due_at'
 >
 
 /** An online request nobody has answered yet. */

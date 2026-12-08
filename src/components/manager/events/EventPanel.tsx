@@ -89,6 +89,7 @@ function Details({ event, status, now, slug }: { event: EventWithTotals; status:
             : [event.date ? display.date(event.date, { weekday: 'long' }) : 'No date yet', event.time_start && event.time_end && `${display.time(event.time_start)}–${display.time(event.time_end)}`].filter(Boolean).join(' · ')}
         </p>
         <p className="text-ui text-muted">{priceLabel(event)}</p>
+        {isPackage && !isOver && <p className="text-ui text-muted">Guests add it to a table booking, at least {plural(event.closes_hours, 'hour')} before. They can only do that when your bank details in Settings › General are complete.</p>}
         {!isPackage && !isOver && deadline && <p className="text-ui text-muted">Sign-ups until {deadline}</p>}
       </div>
 
@@ -156,6 +157,7 @@ function Details({ event, status, now, slug }: { event: EventWithTotals; status:
         busy={busy}
       >
         <p>It can’t be undone.</p>
+        {isPackage && <p className="mt-2">Guests can’t add it any more. Bookings that already have it stay as they are.</p>}
         {signedUp > 0 && <p className="mt-2">Everyone who signed up or is waiting is cancelled too ({plural(signedUp, 'place')}). They get an email, if we have their address.</p>}
         {event.paid_cents > 0 && <p className="mt-2">{formatMoney(event.paid_cents / 100, 'en')} has already been paid. Refund it by bank transfer; the app doesn’t.</p>}
       </ConfirmDialog>

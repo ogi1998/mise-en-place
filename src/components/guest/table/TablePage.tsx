@@ -8,8 +8,9 @@ import { useGuestLanguage } from '@/hooks/guest/useGuestLanguage'
 import { useGuestTheme } from '@/hooks/guest/useGuestTheme'
 import { BOOKING_TEXTS } from '@/lib/i18n/booking'
 import { formatDate } from '@/lib/dates'
-import { LOCALES, type Language } from '@/lib/i18n/languages'
+import { formatMoney, LOCALES, type Language } from '@/lib/i18n/languages'
 import { TABLE_TEXTS } from '@/lib/i18n/table-booking'
+import { packageWords } from '@/lib/packages'
 import type { Theme } from '@/lib/ui-preferences'
 import TableSteps, { type TableChoice } from './TableSteps'
 
@@ -33,7 +34,7 @@ type Props = {
 export default function TablePage({ slug, restaurantId, restaurant, isOn, days, eventDays, today, languages, initialLanguage, initialTheme }: Props) {
   const [language, changeLanguage] = useGuestLanguage(initialLanguage)
   const [theme, changeTheme] = useGuestTheme(initialTheme)
-  const [choice, setChoice] = useState<TableChoice>({ party: 2, partyChosen: false, date: null, time: null, area: null })
+  const [choice, setChoice] = useState<TableChoice>({ party: 2, partyChosen: false, date: null, time: null, area: null, package: null })
   const t = TABLE_TEXTS[language]
   const words = BOOKING_TEXTS[language]
 
@@ -43,6 +44,10 @@ export default function TablePage({ slug, restaurantId, restaurant, isOn, days, 
     [t.time.title, choice.time],
   ]
   if (choice.area) summary.push([t.area.title, choice.area === 'any' ? t.any_area : words.areas[choice.area]])
+  const ordered = choice.package
+  if (ordered && ordered !== 'none') {
+    summary.push([t.package.title, `${ordered.count} × ${packageWords(ordered.package, language).name}`], [t.package_total, formatMoney((ordered.count * ordered.package.priceCents) / 100, language)])
+  }
 
   return (
     <GuestShell restaurant={restaurant} language={language} languages={languages} onLanguageChange={changeLanguage} theme={theme} onThemeChange={changeTheme}>

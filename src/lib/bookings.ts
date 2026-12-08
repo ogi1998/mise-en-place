@@ -4,21 +4,22 @@ import { dateOf, instantAtMinutes, today } from './dates'
 /** The rules for table bookings (#62). The trigger guard_booking() in the database has the same ones for statuses; change both together. */
 
 /** These count as guests of the day; no-shows, cancelled and declined bookings don't. */
-export const HOLDS_PLACE: BookingStatus[] = ['requested', 'confirmed', 'seated']
+export const HOLDS_PLACE: BookingStatus[] = ['requested', 'awaiting_payment', 'confirmed', 'seated']
 
 export const holdsPlace = (status: string) => (HOLDS_PLACE as string[]).includes(status)
 
 // ─── Statuses ────────────────────────────────────────────────────────────────
 
-export const BOOKING_ACTIONS = ['confirm', 'decline', 'seat', 'no_show', 'cancel', 'undo'] as const
+export const BOOKING_ACTIONS = ['confirm', 'decline', 'mark_paid', 'seat', 'no_show', 'cancel', 'undo'] as const
 export type BookingAction = (typeof BOOKING_ACTIONS)[number]
 
 const NEXT_STATUS: Record<Exclude<BookingAction, 'undo'>, BookingStatus> = {
-  confirm: 'confirmed', decline: 'declined', seat: 'seated', no_show: 'no_show', cancel: 'cancelled',
+  confirm: 'confirmed', decline: 'declined', mark_paid: 'confirmed', seat: 'seated', no_show: 'no_show', cancel: 'cancelled',
 }
 
 const ALLOWED: Partial<Record<BookingStatus, BookingAction[]>> = {
   requested: ['confirm', 'decline', 'seat', 'no_show', 'cancel'],
+  awaiting_payment: ['mark_paid', 'seat', 'no_show', 'cancel'],
   confirmed: ['seat', 'no_show', 'cancel'],
   seated: ['cancel'],
 }
@@ -31,13 +32,19 @@ export function bookingActions({ status, previous_status, start_time }: BookingS
   return ALLOWED[status] ?? []
 }
 
+/** A package is paid in advance (#59), so a booking with one isn't confirmed before that. */
+export const owesPackage = ({ package_cents, paid_at }: { package_cents: number | null; paid_at: string | null }) => package_cents !== null && !paid_at
+
 /** The status after an action; null when there is nothing to go back to. */
-export function statusAfter(action: BookingAction, booking: Pick<BookingState, 'previous_status'>): BookingStatus | null {
+export function statusAfter(action: BookingAction, booking: Pick<BookingState, 'previous_status'> & { package_cents: number | null; paid_at: string | null }): BookingStatus | null {
+  if (action === 'confirm' && owesPackage(booking)) return 'awaiting_payment'
   return action === 'undo' ? booking.previous_status : NEXT_STATUS[action]
 }
 
 /** `cancellation_reason` when the guest used their private link. */
 export const CANCELLED_BY_GUEST = 'Cancelled by the guest'
+/** `cancellation_reason` when the package wasn't paid; expire_unpaid_bookings() in the database writes the same. */
+export const NOT_PAID = 'Not paid in time'
 
 // ─── Guest limit ─────────────────────────────────────────────────────────────
 
@@ -61,6 +68,9 @@ export const guestsOf = (bookings: { status: string; party_size: number }[]) =>
 export function dayFill(guests: number, limit: number): { tone: 'ok' | 'wait' | 'risk'; over: number } {
   return { tone: guests >= limit ? 'risk' : guests >= limit * 0.85 ? 'wait' : 'ok', over: Math.max(0, guests - limit) }
 }
+
+/** Message of the database: not enough of this package left on the day. Staff can't go over it, but they can raise the limit. */
+export const PACKAGE_FULL = 'package_full'
 
 // ─── Length ──────────────────────────────────────────────────────────────────
 

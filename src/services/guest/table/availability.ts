@@ -4,12 +4,15 @@ import { LATEST_START, ONLINE_DAYS, ONLINE_MAX_PARTY, STANDARD_MINUTES, type Are
 import { addDays, minutesOfDay, today } from '@/lib/dates'
 import { isModuleEnabled } from '@/lib/modules'
 import { hoursOn, offeredTimes } from '@/lib/opening-hours'
+import type { GuestPackage } from '@/lib/packages'
+import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { getRooms } from '@/services/areas'
 import { getDayGuests } from '@/services/bookings/guest-limit'
 import { getRestaurantEvents } from '@/services/guest/events/queries'
 import type { GuestEvent } from '@/services/guest/events/view'
 import { getOpeningHours } from '@/services/opening-hours'
+import { getPackages } from './packages'
 import { closesTables, eventMinutes, timeToMinutes } from './times'
 
 export type Meal = { from: string; to: string; times: string[] }
@@ -19,13 +22,15 @@ export type Availability = {
   meals: Meal[]
   /** What guests choose on this date; empty = they aren't asked. */
   areas: AreaWish[]
+  /** What guests can add to their table on this date, for every party size and time; see packagesFor(). */
+  packages: GuestPackage[]
   /** Restaurant events of the date that guests can see; they are booked on their own page. */
   events: GuestEvent[]
   /** Why there are no times. `event`: a restaurant event takes them; a private one isn't in `events`. */
   reason: 'off' | 'closed' | 'full' | 'event' | 'none' | null
 }
 
-const nothing = (reason: Availability['reason'], events: GuestEvent[] = []): Availability => ({ meals: [], areas: [], events, reason })
+const nothing = (reason: Availability['reason'], events: GuestEvent[] = []): Availability => ({ meals: [], areas: [], packages: [], events, reason })
 
 /**
  * The times a party can book online on a date. The booking page shows exactly these, and the booking route accepts
@@ -36,13 +41,15 @@ export async function getAvailability(restaurantId: string, date: string, partyS
   const isInRange = date >= today() && date <= addDays(today(), ONLINE_DAYS) && partySize >= 1 && partySize <= ONLINE_MAX_PARTY
   if (!isInRange) return nothing('none')
 
-  const [settings, rooms, opening, day, events, shown] = await Promise.all([
-    supabase.from('restaurants').select('table_booking_enabled, guests_choose_area, terrace_from, terrace_to').eq('id', restaurantId).eq('is_active', true).maybeSingle(),
+  const hasEvents = isModuleEnabled({ id: restaurantId }, 'events')
+  const [settings, rooms, opening, day, events, shown, packages] = await Promise.all([
+    supabase.from('restaurants').select(`table_booking_enabled, guests_choose_area, terrace_from, terrace_to, ${BUSINESS_COLUMNS}` as const).eq('id', restaurantId).eq('is_active', true).maybeSingle(),
     getRooms(supabase, restaurantId),
     getOpeningHours(supabase, restaurantId, date),
     getDayGuests(supabase, restaurantId, date),
     supabase.from('events').select('span, time_start, time_end').eq('restaurant_id', restaurantId).eq('date', date).eq('kind', 'restaurant').eq('status', 'published'),
-    isModuleEnabled({ id: restaurantId }, 'events') ? getRestaurantEvents(restaurantId, date, date) : [],
+    hasEvents ? getRestaurantEvents(restaurantId, date, date) : [],
+    hasEvents ? getPackages(restaurantId, date) : [],
   ])
   if (settings.error || events.error || !rooms || !opening || (!day && settings.data)) {
     console.error('[getAvailability]', settings.error ?? events.error)
@@ -74,5 +81,6 @@ export async function getAvailability(restaurantId: string, date: string, partyS
   }))
   const meals = offered.map((meal) => ({ ...meal, times: meal.times.filter(isOpen) })).filter(({ times }) => times.length > 0)
   if (!meals.length) return nothing(offered.some(({ times }) => times.length > 0) && closing.length ? 'event' : 'none', shown)
-  return { meals, areas: guestAreas(settings.data, rooms, date), events: shown, reason: null }
+  // Packages are paid by bank transfer; without bank details guests couldn't pay.
+  return { meals, areas: guestAreas(settings.data, rooms, date), packages: getPayee(settings.data) ? packages : [], events: shown, reason: null }
 }

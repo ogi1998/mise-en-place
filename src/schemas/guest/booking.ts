@@ -18,6 +18,8 @@ export const bookingRequestSchema = z
     party_size: z.number().int().min(1).max(ONLINE_MAX_PARTY),
     booking_date: z.iso.date(),
     slot_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    /** The price the guest saw: when it has changed, they are asked again. */
+    package: z.object({ id: z.guid(), count: z.number().int().min(1).max(ONLINE_MAX_PARTY), price_cents: z.number().int().min(1) }).strict().nullable().default(null),
     first_name: nameField,
     last_name: nameField,
     phone: optional(phoneField),

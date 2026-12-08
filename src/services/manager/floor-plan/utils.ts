@@ -22,7 +22,7 @@ export function getTableStatus(table: FloorPlanTable, bookings: FloorPlanBooking
 	const upcomingBooking = tableBookings.find((b) => {
 		const start = new Date(b.start_time);
 		const minutesUntilStart = (start.getTime() - now.getTime()) / 60_000;
-		return ['requested', 'confirmed'].includes(b.status) && minutesUntilStart > 0 && minutesUntilStart <= UPCOMING_WINDOW_MINUTES;
+		return ['requested', 'awaiting_payment', 'confirmed'].includes(b.status) && minutesUntilStart > 0 && minutesUntilStart <= UPCOMING_WINDOW_MINUTES;
 	});
 
 	if (upcomingBooking) {
