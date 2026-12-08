@@ -457,6 +457,7 @@ function ConfirmationStep({ voucher, payee, language }: {
           <div className="bg-[#1a1a18] rounded-xl px-6 py-4">
             <p className="text-[10px] text-[#c9a96e] uppercase tracking-[0.2em] mb-1">{t.code}</p>
             <p className="font-mono text-2xl font-semibold text-[#c9a96e] tracking-wider">{voucher.code}</p>
+            <p className="mt-1.5 text-[11px] text-[#f5f0e8]/70">{t.valid_note}</p>
           </div>
 
           {payee ? (
@@ -608,9 +609,15 @@ export default function VoucherOrderShell({ restaurantId, restaurant, enabled, p
     buyer_phone: order.buyer_phone || null,
     recipient_name: order.recipient_name || null,
     dedication: order.dedication || null,
-    code: `#XXX-${today().slice(0, 4)}`,
+    code: `PR-${today().slice(0, 4)}-…`,
+    order_number: null,
+    voucher_number: null,
+    is_gift: false,
+    paid_on: null,
+    voided_at: null,
+    void_reason: null,
     language,
-    status: 'pending',
+    status: 'awaiting_payment',
     issued_at: null,
     expires_at: null,
     redeemed_at: null,

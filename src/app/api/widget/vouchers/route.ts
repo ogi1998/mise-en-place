@@ -2,7 +2,7 @@ import { after, NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { voucherOrderSchema } from '@/schemas/guest/voucher-order'
 import { enabledLanguages, pickLanguage } from '@/lib/i18n/languages'
-import { createVoucher } from '@/services/manager/vouchers/queries'
+import { orderVoucher } from '@/services/manager/vouchers/queries'
 import { notifyVoucherOrdered } from '@/lib/messages/notify'
 
 export async function POST(req: NextRequest) {
@@ -31,15 +31,13 @@ export async function POST(req: NextRequest) {
 
   const language = pickLanguage(enabledLanguages(restaurant.available_languages), requestedLanguage)
 
-  const { data: voucher, error } = await createVoucher(supabase, restaurant_id, {
+  const voucher = await orderVoucher(supabase, restaurant_id, {
     ...order,
     wines: null,
     language,
   })
 
-  if (error || !voucher) {
-    // Log the real DB error on the server; never send it to the browser.
-    console.error('[widget/vouchers] createVoucher failed:', error)
+  if (!voucher) {
     return NextResponse.json({ error: 'Failed to create voucher' }, { status: 500 })
   }
 

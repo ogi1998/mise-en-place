@@ -173,8 +173,8 @@ export function voucherOrdered(voucher: Voucher, payee: Payee | null, restaurant
     title: t.order_title,
     greeting: t.hello(greetingName(voucher.buyer_name)),
     intro: t.order_intro,
-    highlight: { label: t.voucher_number, value: voucher.code },
-    rows: rows([t.order_item, voucherItem(voucher, language)], [t.order_delivery, v.deliveries[voucher.delivery_type].label]),
+    highlight: { label: t.order_number, value: voucher.order_number ?? voucher.code },
+    rows: rows([t.order_item, voucherItem(voucher, language)], [t.order_delivery, v.deliveries[voucher.delivery_type].label], [t.validity, t.validity_unpaid]),
     block: payee
       ? {
           title: t.bank_title,
@@ -292,7 +292,8 @@ export function ownerBookingOff(reason: 'cancelled' | 'unpaid', booking: Booking
 function ownerVoucherRows(voucher: Voucher): Row[] {
   const address = voucher.delivery_address
   return rows(
-    ['Številka', voucher.code],
+    ['Številka naročila', voucher.order_number],
+    ['Številka bona', voucher.voucher_number],
     ['Bon', voucherItem(voucher, 'sl')],
     ['Dostava', VOUCHER_TEXTS.sl.deliveries[voucher.delivery_type].label],
     ['Naslov', address && [address.street, [address.postal_code, address.city].filter(Boolean).join(' '), address.country].filter(Boolean).join(', ')],
@@ -310,7 +311,7 @@ export function ownerVoucherOrdered(voucher: Voucher, payee: Payee | null, guest
     subject: `Novo naročilo darilnega bona ${voucher.code}`,
     title: 'Novo naročilo darilnega bona',
     intro: payee
-      ? 'Ko prejmete plačilo, ga potrdite v aplikaciji.'
+      ? 'Ko prejmete plačilo, ga potrdite v aplikaciji. Bon takrat dobi svojo številko.'
       : 'Kupec NI prejel podatkov za nakazilo, ker podatki o podjetju ali IBAN niso popolni. Pošljite mu jih sami in jih dopolnite v nastavitvah.',
     rows: ownerVoucherRows(voucher),
     note: guestInformed ? undefined : NOT_INFORMED,

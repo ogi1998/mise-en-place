@@ -12,8 +12,8 @@ describe('the document for a guest', () => {
     expect(text({ bookings: [booking] }, 'sl')[0]).toContain('Stanje: Gost ni prišel')
   })
   it('names the voucher and the event', () => {
-    expect(text({ vouchers: [{ code: 'V1', type: 'value', amount: 55, hotel_addon: false, status: 'active', delivery_address: { street: 'Trg 1', postal_code: '1000', city: 'Ljubljana' } }] })[0]).toEqual(
-      ['V1', expect.stringContaining('€55.00'), 'Status: Valid', 'Address: Trg 1, 1000 Ljubljana'])
+    expect(text({ vouchers: [{ code: 'V1', type: 'value', amount: 55, hotel_addon: false, status: 'paid', delivery_address: { street: 'Trg 1', postal_code: '1000', city: 'Ljubljana' } }] })[0]).toEqual(
+      ['V1', expect.stringContaining('€55.00'), 'Status: Paid', 'Address: Trg 1, 1000 Ljubljana'])
     expect(text({ event_signups: [{ event: 'Wine evening', event_date: '2026-12-05', state: 'confirmed', amount_cents: 9000 }] })).toEqual([['Wine evening', 'Date: 5 December 2026', 'Status: Confirmed', 'Amount: €90.00']])
   })
   it('includes what staff wrote, and leaves out what is empty', () => {

@@ -74,8 +74,8 @@ export default function VoucherPreviewModal({ voucher, restaurantName, logoUrl, 
           />
         </div>
 
-        {/* UPN payment slip — pending vouchers only, when the business and bank details are complete */}
-        {voucher.status === 'pending' && payee && (
+        {/* UPN payment slip: unpaid orders only, when the business and bank details are complete */}
+        {voucher.status === 'awaiting_payment' && payee && (
           <div className="w-[593px]">
             <BankTransferBlock payee={payee} payerName={voucher.buyer_name} language={voucher.language} {...voucherPayment(voucher)} />
           </div>
@@ -84,7 +84,7 @@ export default function VoucherPreviewModal({ voucher, restaurantName, logoUrl, 
         {/* Info line */}
         <p className="text-[12px] text-white/30">
           A5 landscape · {voucher.code}
-          {voucher.status === 'pending' && ' · Expiry shown after activation'}
+          {voucher.status === 'awaiting_payment' && ' · The voucher number and the date come with the payment'}
         </p>
       </div>
     </div>

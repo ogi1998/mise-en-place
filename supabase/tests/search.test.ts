@@ -38,9 +38,10 @@ beforeAll(async () => {
       ${[booking(A, 21, 3), booking(A, 22, -10), booking(A, 22, 1, 'cancelled'), booking(A, 22, 20), booking(A, 22, -45), booking(A, 23, 5), booking(A, null, 2), booking(B, 24, 2), booking(B, 22, 4)].join(',')};
     INSERT INTO public.events (restaurant_id, name, date, time_start, time_end) VALUES
       ('${A}', 'Večer vina', current_date + 9, '18:00', '22:00'), ('${A}', 'Vinska pot', current_date - 9, '18:00', '22:00'), ('${B}', 'Večer drugje', current_date + 9, '18:00', '22:00');
-    INSERT INTO public.vouchers (restaurant_id, type, buyer_name, buyer_email, buyer_phone, recipient_name, code, status, expires_at, dedication) VALUES
-      ('${A}', 'value', 'Ana Novak', 'kupec@example.com', '040 777 888', 'Maja Košir', '#012-2026', 'active', now() - interval '1 day', 'secretnote'),
-      ('${B}', 'value', 'Ana Drugje', 'x@example.com', NULL, NULL, '#012-2026', 'pending', NULL, NULL);
+    INSERT INTO public.number_series VALUES ('${A}', 'voucher', 2026, 11);
+    INSERT INTO public.vouchers (restaurant_id, type, buyer_name, buyer_email, buyer_phone, recipient_name, status, paid_on, dedication) VALUES
+      ('${A}', 'value', 'Ana Novak', 'kupec@example.com', '040 777 888', 'Maja Košir', 'paid', '2026-03-02', 'secretnote'),
+      ('${B}', 'value', 'Ana Drugje', 'x@example.com', NULL, NULL, 'awaiting_payment', NULL, NULL);
   `)
 }, 60_000)
 
@@ -88,9 +89,9 @@ it('finds events, the next one first', async () => {
   expect(await titles('vecer', 'event')).toEqual(['Večer vina'])
 })
 
-it.each(['012-2026', '#012', 'kosir', 'kupec@', '+38640777888'])('finds vouchers: %s', async (query) => {
+it.each(['dm-2026-12', '2026-12', 'kosir', 'kupec@', '+38640777888'])('finds vouchers: %s', async (query) => {
   const found = (await search(query)).filter((row) => row.kind === 'voucher')
-  expect(found).toMatchObject([{ title: 'Ana Novak', number: '#012-2026', status: 'expired' }])
+  expect(found).toMatchObject([{ title: 'Ana Novak', number: 'DM-2026-12', status: 'paid' }])
 })
 
 describe('finds nothing', () => {

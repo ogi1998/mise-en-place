@@ -59,7 +59,9 @@ export type VoucherTexts = {
 
   done_title: string
   done_subtitle: string
+  /** The number of the order; the voucher gets its own once it is paid. */
   code: string
+  valid_note: string
   pay_title: string
   pay_how: string
   pay_after: string
@@ -142,7 +144,8 @@ const sl: VoucherTexts = {
   error: 'Naročila ni bilo mogoče oddati. Poskusite znova.',
   done_title: 'Naročilo je oddano',
   done_subtitle: 'Prejeli smo vaše naročilo darilnega bona.',
-  code: 'Številka bona',
+  code: 'Številka naročila',
+  valid_note: 'Bon velja 6 mesecev od plačila.',
   pay_title: 'Plačilo',
   pay_how: 'Skenirajte kodo ali prepišite spodnje podatke v svojo banko. Reference ne spreminjajte, da bomo prepoznali vaše plačilo.',
   pay_after: 'Bon začne veljati, ko restavracija potrdi plačilo.',
@@ -226,7 +229,8 @@ const en: VoucherTexts = {
   error: 'Your order could not be placed. Please try again.',
   done_title: 'Order placed',
   done_subtitle: 'We received your gift voucher order.',
-  code: 'Voucher number',
+  code: 'Order number',
+  valid_note: 'The voucher is valid for 6 months from payment.',
   pay_title: 'Payment',
   pay_how: 'Scan the code or copy the details below into your bank. Keep the reference as it is, so we can match your payment.',
   pay_after: 'The voucher becomes valid when the restaurant confirms the payment.',
@@ -310,7 +314,8 @@ const it: VoucherTexts = {
   error: 'Non è stato possibile inviare l’ordine. Riprovate.',
   done_title: 'Ordine inviato',
   done_subtitle: 'Abbiamo ricevuto il vostro ordine di un buono regalo.',
-  code: 'Numero del buono',
+  code: 'Numero dell’ordine',
+  valid_note: 'Il buono vale 6 mesi dal pagamento.',
   pay_title: 'Pagamento',
   pay_how: 'Scansionate il codice o copiate i dati qui sotto nella vostra banca. Non modificate il riferimento, così potremo riconoscere il pagamento.',
   pay_after: 'Il buono sarà valido quando il ristorante confermerà il pagamento.',
@@ -394,7 +399,8 @@ const de: VoucherTexts = {
   error: 'Die Bestellung konnte nicht gesendet werden. Bitte versuchen Sie es erneut.',
   done_title: 'Bestellung abgeschickt',
   done_subtitle: 'Wir haben Ihre Gutscheinbestellung erhalten.',
-  code: 'Gutscheinnummer',
+  code: 'Bestellnummer',
+  valid_note: 'Der Gutschein gilt 6 Monate ab Zahlung.',
   pay_title: 'Zahlung',
   pay_how: 'Scannen Sie den Code oder übertragen Sie die Angaben in Ihre Bank. Bitte lassen Sie die Referenz unverändert, damit wir Ihre Zahlung zuordnen können.',
   pay_after: 'Der Gutschein wird gültig, sobald das Restaurant die Zahlung bestätigt.',

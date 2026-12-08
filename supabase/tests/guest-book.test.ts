@@ -35,8 +35,8 @@ beforeAll(async () => {
         booking(A, 21, -30, 'seated'), booking(A, 21, -20, 'seated'), booking(A, 21, -10, 'confirmed'), booking(A, 21, -9, 'no_show'), booking(A, 21, -8, 'cancelled'), booking(A, 21, -7, 'requested'),
         booking(A, 21, 3, 'cancelled'), booking(A, 21, 5, 'requested'), booking(A, 21, 9, 'confirmed'), booking(B, 21, -2, 'seated'), booking(B, 22, 1, 'confirmed'), booking(A, 23, 0, 'seated'), booking(A, 24, 0, 'confirmed'),
       ].join(',')};
-    INSERT INTO public.vouchers (restaurant_id, type, buyer_name, buyer_email, code, status) VALUES
-      ('${A}', 'value', 'Vida Bon', 'Vida@X.si', '1', 'pending'), ('${A}', 'value', 'Vida Bon', 'vida@x.si', '2', 'pending');
+    INSERT INTO public.vouchers (restaurant_id, type, buyer_name, buyer_email) VALUES
+      ('${A}', 'value', 'Vida Bon', 'Vida@X.si'), ('${A}', 'value', 'Vida Bon', 'vida@x.si');
   `)
 }, 60_000)
 

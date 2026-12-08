@@ -47,11 +47,11 @@ const LINES: Record<SectionKey, Line[]> = {
     ['cancellation_reason', 'reason'], ['language', 'language', languageName], ['created_at', 'saved', moment], ['confirmed_at', 'confirmed', moment], ['cancelled_at', 'cancelled', moment], ['consent_at', 'consent', moment], ['newsletter', 'marketing', yesNo],
   ],
   vouchers: [
-    ['code', 'number'], [['type', 'amount', 'courses', 'hotel_addon', 'wine_guests'], 'item', (_, { row, language }) => voucherItem(row as Voucher, language) ?? String(row.type)], ['wines', 'wines'],
+    ['code', 'number'], ['order_number', 'order_number'], ['voucher_number', 'voucher_number'], [['type', 'amount', 'courses', 'hotel_addon', 'wine_guests'], 'item', (_, { row, language }) => voucherItem(row as Voucher, language) ?? String(row.type)], ['wines', 'wines'],
     ['status', 'status', word((t) => t.voucher_status)], ['buyer_name', 'name'], ['buyer_email', 'email'], ['buyer_phone', 'phone'], ['recipient_name', 'recipient'], ['dedication', 'dedication'],
     ['delivery_type', 'delivery', word((t) => t.delivery)],
     ['delivery_address', 'address', (value) => { const { street, postal_code, city, country } = value as DeliveryAddress; return [street, [postal_code, city].filter(Boolean).join(' '), country].filter(Boolean).join(', ') }],
-    ['language', 'language', languageName], ['created_at', 'saved', moment], ['issued_at', 'issued', moment], ['expires_at', 'valid_until', date], ['redeemed_at', 'redeemed', moment],
+    ['language', 'language', languageName], ['created_at', 'saved', moment], ['paid_on', 'paid', date], ['issued_at', 'issued', moment], ['expires_at', 'valid_until', date], ['redeemed_at', 'redeemed', moment], ['voided_at', 'cancelled', moment], ['void_reason', 'reason'],
   ],
   event_signups: [
     ['event', 'name'], ['event_date', 'date', date], ['arrival_time', 'time', (value) => String(value).slice(0, 5)], ['reference', 'number'], ['places', 'places'], ['state', 'status', word((t) => t.signup_state)],
@@ -70,7 +70,7 @@ const HEADINGS: Partial<Record<SectionKey, string[]>> = {
 }
 
 /** Say nothing about the guest: switches and times the app keeps for itself. */
-const TECHNICAL = ['updated_at', 'erased_at', 'is_delayed', 'delay_notified_at', 'reminder_sent_at', 'marks', 'is_walkin', 'previous_status', 'over_limit']
+const TECHNICAL = ['updated_at', 'erased_at', 'is_delayed', 'delay_notified_at', 'reminder_sent_at', 'marks', 'is_walkin', 'previous_status', 'over_limit', 'is_gift']
 
 const columnsOf = ([columns]: Line) => (typeof columns === 'string' ? [columns] : columns)
 
