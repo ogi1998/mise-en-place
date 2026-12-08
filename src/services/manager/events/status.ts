@@ -1,5 +1,5 @@
 import { dayEnd, instantAtMinutes } from '@/lib/dates'
-import { eventMinutes } from '@/services/widget/utils'
+import { eventMinutes } from '@/services/guest/table/times'
 import type { EventWithTotals } from './types'
 
 export type EventStatus = 'cancelled' | 'past' | 'draft' | 'full' | 'closed' | 'open'

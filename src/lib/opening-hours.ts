@@ -143,9 +143,10 @@ export function offeredTimes(services: Service[], interval: number, earliest = 0
   return [...times].sort((a, b) => a - b).map(toTime)
 }
 
-/** Days from `from` on that guests can't pick because the restaurant is closed. */
-export function closedDays(hours: OpeningHours, closedDates: ClosedDate[], from: string, days: number): string[] {
-  return Array.from({ length: days }, (_, index) => addDays(from, index)).filter((date) => !hoursOn(date, hours, closedDates).services.length)
+/** The days guests can pick: open, and with a time that isn't over yet. `nowMinutes` is the time of the first day. */
+export function openDays(hours: OpeningHours, closedDates: ClosedDate[], today: string, nowMinutes: number, days: number): string[] {
+  return Array.from({ length: days }, (_, index) => addDays(today, index)).filter((date) =>
+    offeredTimes(hoursOn(date, hours, closedDates).services, hours.slot_interval, date === today ? nowMinutes + 1 : 0).length > 0)
 }
 
 // ─── Checks ──────────────────────────────────────────────────────────────────

@@ -37,6 +37,7 @@ export default async function GuestHomePage({ params, searchParams }: Props) {
       events={events.slice(0, EVENTS)}
       hasMoreEvents={events.length > EVENTS}
       hours={opening?.isSaved ? publishedHours(opening.hours, opening.closedDates, today()) : null}
+      hasTables={restaurant.table_booking_enabled}
       hasVouchers={!!restaurant.vouchers_enabled && isModuleEnabled({ id }, 'vouchers')}
     />
   )

@@ -8,6 +8,7 @@ import { GUEST_DATA_TEXTS } from './guest-data'
 import { GUEST_HOME_TEXTS } from './guest-home'
 import { enabledLanguages, formatMoney, LANGUAGES, pickLanguage, toLanguage } from './languages'
 import { SIGNUP_TEXTS } from './signup'
+import { TABLE_TEXTS } from './table-booking'
 import { VOUCHER_TEXTS, voucherItem } from './vouchers'
 
 /** Every text with its path; functions are called so their result is checked too. */
@@ -18,7 +19,8 @@ function texts(value: unknown, path = ''): [string, string][] {
 }
 
 describe.each([
-  ['booking page', BOOKING_TEXTS],
+  ['booking words', BOOKING_TEXTS],
+  ['table booking', TABLE_TEXTS],
   ['voucher page', VOUCHER_TEXTS],
   ['emails', EMAIL_TEXTS],
   ['events', EVENT_TEXTS],

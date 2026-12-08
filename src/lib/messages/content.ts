@@ -7,6 +7,7 @@ import type { Payee } from '@/lib/payments/bank-transfer'
 import { formatIban } from '@/lib/payments/iban'
 import { formatReference } from '@/lib/payments/upn-qr'
 import { isName } from '@/schemas/guest/fields'
+import { bookingPath } from '@/services/guest/table/booking-view'
 import { voucherPayment } from '@/services/manager/vouchers/payment'
 import type { Voucher } from '@/services/manager/vouchers/types'
 import type { EmailContent, Row } from './layout'
@@ -33,6 +34,8 @@ export type BookingMessageData = {
   notes: string | null
   allergens: string[]
   language: Language
+  /** For the private link. */
+  token: string
 }
 
 export const LONG_DATE = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const
@@ -64,7 +67,8 @@ export function bookingReceived(booking: BookingMessageData, restaurantName: str
       [t.guests, booking.partySize],
       [t.reference, booking.number],
     ),
-    note: t.booking_not_confirmed,
+    note: `${t.booking_not_confirmed} ${t.booking_hold}`,
+    link: appLink(`${bookingPath(booking.token)}?lang=${booking.language}`, t.booking_open),
   }
 }
 
@@ -158,6 +162,29 @@ export function ownerNewBooking(booking: BookingMessageData, guestInformed: bool
     ),
     note: guestInformed ? undefined : NOT_INFORMED,
     link: appLink(`/timetable?date=${booking.date}`, 'Odpri v aplikaciji'),
+  }
+}
+
+/** A guest cancelled with their private link; the places are free again. */
+export function ownerBookingCancelled(booking: BookingMessageData): EmailContent {
+  const day = formatDate(booking.date, 'sl-SI', { weekday: 'long', day: 'numeric', month: 'long' })
+  const time = formatTime(booking.startTime)
+  const party = `${booking.partySize} ${sl.guests(booking.partySize)}`
+
+  return {
+    subject: `Gost je odpovedal rezervacijo: ${day} ob ${time}, ${party}`,
+    title: 'Gost je odpovedal rezervacijo',
+    intro: 'Mesta so spet prosta. Storiti vam ni treba ničesar.',
+    rows: rows(
+      ['Datum', formatDate(booking.date, 'sl-SI', LONG_DATE)],
+      ['Ura', time],
+      ['Število gostov', booking.partySize],
+      ['Ime', [booking.firstName, booking.lastName].filter(Boolean).join(' ')],
+      ['Telefon', booking.phone],
+      ['E-pošta', booking.email],
+      ['Referenca', booking.number],
+    ),
+    link: appLink(`/bookings?date=${booking.date}`, 'Odpri v aplikaciji'),
   }
 }
 

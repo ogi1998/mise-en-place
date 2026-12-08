@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { openingHoursSchema } from '@/schemas/manager/settings/opening-hours'
 import {
-  closedDays, easterSunday, hoursError, hoursOn, isSummer, KNOWN_HOLIDAYS, lastBooking, newService, offeredTimes, publishedHours, servicesError,
+  easterSunday, hoursError, hoursOn, isSummer, KNOWN_HOLIDAYS, lastBooking, newService, offeredTimes, openDays, publishedHours, servicesError,
   STARTING_HOURS as HOURS, type ClosedDate, type Service,
 } from './opening-hours'
 
@@ -56,7 +56,11 @@ describe('closed dates', () => {
     expect(open('2026-12-26', range)).toEqual(['12:00–15:00', '18:00–21:00'])
   })
   it('are left out of the booking page, like the days closed in the week', () => {
-    expect(closedDays(HOURS, [closed('2026-12-11')], '2026-12-07', 7)).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-11'])
+    expect(openDays(HOURS, [closed('2026-12-11')], '2026-12-07', 0, 7)).toEqual(['2026-12-10', '2026-12-12', '2026-12-13'])
+  })
+  it('today is left out when its last booking is over', () => {
+    expect(openDays(HOURS, [], '2026-12-13', 14 * 60 + 59, 1)).toEqual(['2026-12-13'])
+    expect(openDays(HOURS, [], '2026-12-13', 15 * 60, 1)).toEqual([])
   })
 })
 

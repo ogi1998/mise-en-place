@@ -44,7 +44,7 @@ const LINES: Record<SectionKey, Line[]> = {
     ['booking_date', 'date', date], [['start_time', 'end_time'], 'time', (_, { row }) => `${formatTime(String(row.start_time))}–${formatTime(String(row.end_time))}`],
     ['party_size', 'guests'], ['area', 'area'], ['area_wish', 'area_wish', word((t) => t.area_wish)], ['table_note', 'table'], ['status', 'status', word((t) => t.booking_status)], ['booking_number', 'number'], ['source', 'source', word((t) => t.source)],
     ['notes', 'guest_note'], ['guest_message', 'message'], ['allergens', 'allergies', allergens], ['internal_notes', 'staff_notes'], ['company_name', 'company'], ['spend_amount', 'spend', euros],
-    ['cancellation_reason', 'reason'], ['language', 'language', languageName], ['created_at', 'saved', moment], ['confirmed_at', 'confirmed', moment], ['cancelled_at', 'cancelled', moment],
+    ['cancellation_reason', 'reason'], ['language', 'language', languageName], ['created_at', 'saved', moment], ['confirmed_at', 'confirmed', moment], ['cancelled_at', 'cancelled', moment], ['consent_at', 'consent', moment], ['newsletter', 'marketing', yesNo],
   ],
   vouchers: [
     ['code', 'number'], [['type', 'amount', 'courses', 'hotel_addon', 'wine_guests'], 'item', (_, { row, language }) => voucherItem(row as Voucher, language) ?? String(row.type)], ['wines', 'wines'],

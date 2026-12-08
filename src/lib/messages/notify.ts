@@ -5,7 +5,7 @@ import { toLanguage } from '@/lib/i18n/languages'
 import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import type { Voucher } from '@/services/manager/vouchers/types'
-import { bookingReceived, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData } from './content'
+import { bookingReceived, ownerBookingCancelled, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData } from './content'
 import { sendMessage } from './send'
 
 /**
@@ -18,13 +18,16 @@ import { sendMessage } from './send'
 
 const RESTAURANT = `id, name, email, notify_voucher_order, notify_voucher_paid, ${BUSINESS_COLUMNS}` as const
 
-export async function notifyNewBooking(bookingId: string) {
+async function loadBooking(bookingId: string) {
   const { data, error } = await createAdminSupabaseClient()
     .from('bookings')
-    .select('id, booking_number, booking_date, start_time, party_size, notes, allergens, language, area_wish, guests(first_name, last_name, email, phone), restaurants(id, name, email, notify_new_booking)')
+    .select('booking_number, booking_date, start_time, party_size, notes, allergens, language, area_wish, access_token, guests(first_name, last_name, email, phone), restaurants(id, name, email, notify_new_booking, notify_booking_cancelled)')
     .eq('id', bookingId)
     .single()
-  if (error || !data?.restaurants) return console.error('[messages] booking not found', bookingId, error)
+  if (error || !data?.restaurants) {
+    console.error('[messages] booking not found', bookingId, error)
+    return null
+  }
 
   const restaurant = data.restaurants
   const booking: BookingMessageData = {
@@ -41,7 +44,15 @@ export async function notifyNewBooking(bookingId: string) {
     notes: data.notes,
     allergens: data.allergens ?? [],
     language: toLanguage(data.language),
+    token: data.access_token,
   }
+  return { booking, restaurant }
+}
+
+export async function notifyNewBooking(bookingId: string) {
+  const loaded = await loadBooking(bookingId)
+  if (!loaded) return
+  const { booking, restaurant } = loaded
 
   const result = booking.email && await sendMessage({
     restaurant, bookingId, audience: 'guest', type: 'booking_received', to: booking.email, language: booking.language,
@@ -50,6 +61,17 @@ export async function notifyNewBooking(bookingId: string) {
   if (restaurant.email && restaurant.notify_new_booking) await sendMessage({
     restaurant, bookingId, audience: 'owner', type: 'owner_new_booking', to: restaurant.email, language: 'sl', replyTo: booking.email,
     content: ownerNewBooking(booking, result === 'sent'),
+  })
+}
+
+/** The guest cancelled themselves: only the restaurant hears about it. */
+export async function notifyGuestCancelled(bookingId: string) {
+  const loaded = await loadBooking(bookingId)
+  if (!loaded?.restaurant.email || !loaded.restaurant.notify_booking_cancelled) return
+  const { booking, restaurant } = loaded
+  await sendMessage({
+    restaurant, bookingId, audience: 'owner', type: 'owner_booking_cancelled', to: loaded.restaurant.email, language: 'sl', replyTo: booking.email,
+    content: ownerBookingCancelled(booking),
   })
 }
 

@@ -13,7 +13,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 export const getGuestRestaurant = cache(async (slug: string) => {
   const { data, error } = await createAdminSupabaseClient()
     .from('restaurants')
-    .select(`id, slug, name, phone, email, available_languages, vouchers_enabled, ${BUSINESS_COLUMNS}` as const)
+    .select(`id, slug, name, phone, email, available_languages, vouchers_enabled, table_booking_enabled, ${BUSINESS_COLUMNS}` as const)
     .eq('slug', slug)
     .eq('is_active', true)
     .maybeSingle()
