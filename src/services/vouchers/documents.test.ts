@@ -13,16 +13,20 @@ const paid = (title: 'racun' | 'predracun', changes: Partial<DocumentVoucher> = 
 
 describe('which papers there are', () => {
   it('follows the payment and the setting', () => {
-    expect(voucherDocuments(ORDER)).toEqual({ predracun: 'open', racun: 'later' })
-    expect(voucherDocuments(paid('racun'))).toEqual({ predracun: 'closed', racun: 'paid' })
+    expect(voucherDocuments(ORDER)).toEqual({ bon: 'later', predracun: 'open', racun: 'later' })
+    expect(voucherDocuments(paid('racun'))).toEqual({ bon: 'ready', predracun: 'closed', racun: 'paid' })
     expect(voucherDocuments(paid('racun', { status: 'redeemed' }))).toEqual({ predracun: 'closed', racun: 'paid' })
-    expect(voucherDocuments(paid('predracun'))).toEqual({ predracun: 'paid' })
+    expect(voucherDocuments(paid('predracun'))).toEqual({ bon: 'ready', predracun: 'paid' })
   })
   it('a voucher issued already paid has a receipt, whatever the setting', () => {
-    for (const title of ['racun', 'predracun'] as const) expect(voucherDocuments(paid(title, { order_number: null }))).toEqual({ racun: 'paid' })
+    for (const title of ['racun', 'predracun'] as const) expect(voucherDocuments(paid(title, { order_number: null }))).toEqual({ bon: 'ready', racun: 'paid' })
   })
-  it('none for gifts, cancelled orders, orders without a price or bank details', () => {
-    const none: Partial<DocumentVoucher>[] = [{ status: 'void' }, { status: 'gift', is_gift: true }, { price_cents: null }, { seller: { ...SELLER, bank_iban: null } }, { seller: null }]
+  it('a gift has only the voucher; without a price or bank details there is no pro-forma', () => {
+    expect(voucherDocuments({ ...ORDER, status: 'gift', is_gift: true })).toEqual({ bon: 'ready' })
+    for (const changes of [{ price_cents: null }, { seller: { ...SELLER, bank_iban: null } }]) expect(voucherDocuments({ ...ORDER, ...changes })).toEqual({ bon: 'later' })
+  })
+  it('none for cancelled orders and redeemed gifts', () => {
+    const none: Partial<DocumentVoucher>[] = [{ status: 'void' }, { seller: null }]
     for (const changes of none) expect(voucherDocuments({ ...ORDER, ...changes }), JSON.stringify(changes)).toEqual({})
     expect(voucherDocuments(paid('racun', { status: 'redeemed', is_gift: true }))).toEqual({})
   })

@@ -4,7 +4,7 @@ import { getApiManager } from '@/lib/manager-api'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { canEditVoucher, DELETABLE, VOUCHER_STATUSES } from '@/lib/vouchers'
 import { voucherContact, voucherRow, voucherSchema } from '@/schemas/manager/vouchers'
-import { deleteDocuments, renewProforma } from '@/services/vouchers/document-files'
+import { deleteDocuments, renewDocument } from '@/services/vouchers/document-files'
 import { VOUCHER_CHANGED, VOUCHER_COLUMNS, voucherErrorMessage } from '@/services/manager/vouchers/queries'
 
 type Context = { params: Promise<{ id: string }> }
@@ -33,7 +33,7 @@ export async function PUT(request: NextRequest, { params }: Context) {
     .maybeSingle()
   if (error) return refuse(voucherErrorMessage(error), error.code === 'P0001' ? 409 : 500)
   if (!data) return refuse(VOUCHER_CHANGED, 409)
-  if (data.status === 'awaiting_payment') await renewProforma(data)
+  await renewDocument(data)
   return NextResponse.json(data)
 }
 

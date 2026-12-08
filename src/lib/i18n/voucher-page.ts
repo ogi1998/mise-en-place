@@ -152,8 +152,8 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
       price: 'Cena se je medtem spremenila. Preverite nov znesek in naročite znova.',
     },
     documents: 'Dokumenti',
-    document_names: { predracun: 'Predračun', racun: 'Račun' },
-    document_states: { open: 'Čaka na plačilo', closed: 'Zaključen, velja račun', paid: 'Plačano', later: 'Na voljo po plačilu' },
+    document_names: { bon: 'Darilni bon', predracun: 'Predračun', racun: 'Račun' },
+    document_states: { open: 'Čaka na plačilo', closed: 'Zaključen, velja račun', paid: 'Plačano', later: 'Na voljo po plačilu', ready: 'Za tisk ali na telefonu' },
     link_wrong: 'Ta povezava ne deluje. Odprite povezavo iz našega e-sporočila ali nas pokličite.',
     link_expired: 'Ta povezava je potekla.',
     ticket: {
@@ -238,8 +238,8 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
       price: 'The price has changed in the meantime. Please check the new total and order again.',
     },
     documents: 'Documents',
-    document_names: { predracun: 'Pro-forma invoice', racun: 'Receipt' },
-    document_states: { open: 'Awaiting payment', closed: 'Closed, the receipt replaces it', paid: 'Paid', later: 'Available after payment' },
+    document_names: { bon: 'Gift voucher', predracun: 'Pro-forma invoice', racun: 'Receipt' },
+    document_states: { open: 'Awaiting payment', closed: 'Closed, the receipt replaces it', paid: 'Paid', later: 'Available after payment', ready: 'To print or show on your phone' },
     link_wrong: 'This link does not work. Open the link from our email or give us a call.',
     link_expired: 'This link has expired.',
     ticket: {
@@ -324,8 +324,8 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
       price: 'Nel frattempo il prezzo è cambiato. Controllate il nuovo totale e ordinate di nuovo.',
     },
     documents: 'Documenti',
-    document_names: { predracun: 'Fattura proforma', racun: 'Ricevuta' },
-    document_states: { open: 'In attesa di pagamento', closed: 'Chiusa, vale la ricevuta', paid: 'Pagato', later: 'Disponibile dopo il pagamento' },
+    document_names: { bon: 'Buono regalo', predracun: 'Fattura proforma', racun: 'Ricevuta' },
+    document_states: { open: 'In attesa di pagamento', closed: 'Chiusa, vale la ricevuta', paid: 'Pagato', later: 'Disponibile dopo il pagamento', ready: 'Da stampare o mostrare sul telefono' },
     link_wrong: 'Questo link non funziona. Aprite il link dalla nostra e-mail o chiamateci.',
     link_expired: 'Questo link è scaduto.',
     ticket: {
@@ -410,8 +410,8 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
       price: 'Der Preis hat sich inzwischen geändert. Bitte prüfen Sie den neuen Betrag und bestellen Sie erneut.',
     },
     documents: 'Dokumente',
-    document_names: { predracun: 'Proforma-Rechnung', racun: 'Rechnung' },
-    document_states: { open: 'Wartet auf Zahlung', closed: 'Abgeschlossen, es gilt die Rechnung', paid: 'Bezahlt', later: 'Nach der Zahlung verfügbar' },
+    document_names: { bon: 'Geschenkgutschein', predracun: 'Proforma-Rechnung', racun: 'Rechnung' },
+    document_states: { open: 'Wartet auf Zahlung', closed: 'Abgeschlossen, es gilt die Rechnung', paid: 'Bezahlt', later: 'Nach der Zahlung verfügbar', ready: 'Zum Drucken oder auf dem Handy' },
     link_wrong: 'Dieser Link funktioniert nicht. Öffnen Sie den Link aus unserer E-Mail oder rufen Sie uns an.',
     link_expired: 'Dieser Link ist abgelaufen.',
     ticket: {

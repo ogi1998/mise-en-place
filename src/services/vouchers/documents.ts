@@ -5,14 +5,15 @@ import type { Voucher } from '@/services/manager/vouchers/types'
 import { voucherPayment } from '@/services/manager/vouchers/payment'
 
 /**
- * The papers of a voucher (#71): the pro-forma (predračun) from the order on, the receipt (račun) once it is paid. They are
- * always in Slovenian. Each PDF is made once and stored (document-files.ts): what was issued never changes.
+ * The papers of a voucher (#71): the pro-forma (predračun) from the order on, the receipt (račun) and the voucher itself (bon,
+ * see card.ts) once it is paid. Pro-forma and receipt are always in Slovenian. Each PDF is made once and stored (document-files.ts): what was issued never changes.
  */
-export const DOCUMENTS = ['predracun', 'racun'] as const
+export const DOCUMENTS = ['bon', 'predracun', 'racun'] as const
 export type DocumentKind = (typeof DOCUMENTS)[number]
+export type InvoiceKind = Exclude<DocumentKind, 'bon'>
 
-/** open: to be paid · closed: paid, the receipt replaces it · paid: it is the receipt itself · later: not before the payment */
-export type DocumentState = 'open' | 'closed' | 'paid' | 'later'
+/** open: to be paid · closed: paid, the receipt replaces it · paid: it is the receipt itself · later: not before the payment · ready: the voucher */
+export type DocumentState = 'open' | 'closed' | 'paid' | 'later' | 'ready'
 export type DocumentList = Partial<Record<DocumentKind, DocumentState>>
 
 export type Seller = BusinessDetails & { name: string; phone: string | null; email: string | null; vat_id: string | null }
@@ -26,10 +27,24 @@ export type DocumentVoucher = Pick<
 export const DOCUMENT_COLUMNS =
   'type, amount, courses, guests, wines, wine_guests, nights, price_cents, price_parts, order_number, voucher_number, code, status, is_gift, is_practice, buyer_name, buyer_email, delivery_address, created_at, pay_until, paid_on, issued_at, seller, receipt, lines'
 
+/** What a route needs to open any of the papers. */
+export const STORED_COLUMNS = `id, restaurant_id, ${DOCUMENT_COLUMNS}, language, hotel_addon, delivery_type, recipient_name, dedication, expires_at, restaurants(slug)` as const
+
 type State = Pick<DocumentVoucher, 'status' | 'is_gift' | 'price_cents' | 'order_number' | 'seller' | 'receipt'>
 
-/** Which papers there are now. None for gifts, cancelled orders and vouchers without a price. */
-export function voucherDocuments({ status, is_gift, price_cents, order_number, seller, receipt }: State): DocumentList {
+/** Which papers there are now. A gift has only the voucher, a cancelled one nothing, and a redeemed one can't be printed again. */
+export function voucherDocuments(voucher: State): DocumentList {
+  const { status, seller, receipt } = voucher
+  const hasSeller = !!(receipt?.seller ?? seller)
+  return {
+    ...(hasSeller && status === 'awaiting_payment' && { bon: 'later' as const }),
+    ...(hasSeller && (status === 'paid' || status === 'gift') && { bon: 'ready' as const }),
+    ...invoices(voucher),
+  }
+}
+
+/** None for gifts, cancelled orders and vouchers without a price. */
+function invoices({ status, is_gift, price_cents, order_number, seller, receipt }: State): Partial<Record<InvoiceKind, Exclude<DocumentState, 'ready'>>> {
   if (status === 'void' || is_gift || !price_cents) return {}
   const hasProforma = !!order_number && !!getPayee(seller)
   if (status === 'awaiting_payment') return hasProforma ? { predracun: 'open', racun: 'later' } : {}
@@ -81,7 +96,7 @@ export function vatRows(lines: Line[]): { rate: number | null; gross: number; ne
 export type VoucherDocument = {
   title: 'PREDRAČUN' | 'RAČUN'
   number: string
-  state: Exclude<DocumentState, 'later'>
+  state: Exclude<DocumentState, 'later' | 'ready'>
   seller: Seller
   buyer: { name: string; email: string; address: string[] }
   /** 'YYYY-MM-DD' or an instant */
@@ -99,8 +114,8 @@ export type VoucherDocument = {
 }
 
 /** null: there is no such paper (yet). */
-export function voucherDocument(kind: DocumentKind, voucher: DocumentVoucher): VoucherDocument | null {
-  const state = voucherDocuments(voucher)[kind]
+export function voucherDocument(kind: InvoiceKind, voucher: DocumentVoucher): VoucherDocument | null {
+  const state = invoices(voucher)[kind]
   const seller = kind === 'racun' ? voucher.receipt?.seller : voucher.seller
   if (!state || state === 'later' || !seller) return null
   const payee = getPayee(seller)

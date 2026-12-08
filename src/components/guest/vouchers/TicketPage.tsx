@@ -16,7 +16,7 @@ import { VOUCHER_TEXTS, voucherItem } from '@/lib/i18n/vouchers'
 import type { Payee } from '@/lib/payments/bank-transfer'
 import type { Theme } from '@/lib/ui-preferences'
 import { voucherPath, type TicketState } from '@/services/guest/vouchers/ticket'
-import { DOCUMENTS, type DocumentList } from '@/services/vouchers/documents'
+import { DOCUMENTS, type DocumentList, type DocumentState } from '@/services/vouchers/documents'
 import type { voucherPayment } from '@/services/manager/vouchers/payment'
 import type { Voucher } from '@/services/manager/vouchers/types'
 
@@ -44,6 +44,8 @@ const MARKS: Record<TicketState, { icon: LucideIcon; className: string }> = {
   redeemed: { icon: Check, className: 'bg-control text-muted' },
   void: { icon: X, className: 'bg-control text-muted' },
 }
+
+const RANK: Record<DocumentState, number> = { ready: 0, open: 0, paid: 0, later: 1, closed: 2 }
 
 const PILL = 'inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 text-title font-semibold hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
@@ -88,7 +90,7 @@ export default function TicketPage({ slug, restaurant, token, state, documents, 
         {Object.keys(documents).length > 0 && (
           <section aria-label={t.documents} className="mt-2 w-full rounded-card border border-line-strong bg-surface px-5 py-2 text-left">
             {/* What counts now comes first. */}
-            {DOCUMENTS.filter((kind) => documents[kind]).sort((a, b) => Number(documents[a] === 'closed') - Number(documents[b] === 'closed')).map((kind) => {
+            {DOCUMENTS.filter((kind) => documents[kind]).sort((a, b) => RANK[documents[a]!] - RANK[documents[b]!]).map((kind) => {
               const now = documents[kind]!
               const text = <span className="min-w-0"><span className="block font-semibold">{t.document_names[kind]}</span><span className="text-title text-muted">{t.document_states[now]}</span></span>
               const look = 'flex min-h-14 items-center justify-between gap-4 border-t border-line py-2.5 first:border-t-0'

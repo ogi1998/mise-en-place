@@ -1,11 +1,12 @@
 import 'server-only'
-import { Document, Page, Path, StyleSheet, Svg, Text, View } from '@react-pdf/renderer'
+import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import { formatDate } from '@/lib/dates'
 import { formatMoney } from '@/lib/i18n/languages'
 import { formatIban } from '@/lib/payments/iban'
 import { formatReference, upnQrModules } from '@/lib/payments/upn-qr'
 import { vatRows, type VoucherDocument } from '@/services/vouchers/documents'
 import './fonts'
+import QrCode from './QrCode'
 
 const INK = '#1c1c1b'
 const QUIET = '#62615d'
@@ -28,30 +29,6 @@ const s = StyleSheet.create({
 
 const money = (cents: number) => formatMoney(cents / 100, 'sl')
 const day = (value: string) => formatDate(value, 'sl-SI', { day: 'numeric', month: 'numeric', year: 'numeric' })
-
-/** Vector squares, so the code is sharp at every size. 4 squares of white around it, as the standard asks. */
-function QrCode({ modules, side }: { modules: boolean[][]; side: number }) {
-  const border = 4
-  const size = modules.length + 2 * border
-  // One strip per run of dark squares: no hairlines between neighbours.
-  const strips = modules.flatMap((row, y) => {
-    const runs: string[] = []
-    for (let x = 0; x < row.length; x++) {
-      if (!row[x]) continue
-      let end = x
-      while (row[end + 1]) end++
-      runs.push(`M${x + border} ${y + border}h${end - x + 1}v1h-${end - x + 1}z`)
-      x = end
-    }
-    return runs
-  })
-  return (
-    <Svg viewBox={`0 0 ${size} ${size}`} style={{ width: side, height: side }}>
-      <Path d={`M0 0h${size}v${size}h-${size}z`} fill="#ffffff" />
-      <Path d={strips.join('')} fill="#000000" />
-    </Svg>
-  )
-}
 
 function Fact({ label, value, bold = false }: { label: string; value: string | null; bold?: boolean }) {
   return value ? <View style={{ marginBottom: 6 }}><Text style={s.label}>{label}</Text><Text style={bold ? s.bold : {}}>{value}</Text></View> : null

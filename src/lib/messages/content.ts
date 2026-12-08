@@ -207,7 +207,7 @@ export function voucherOrdered(voucher: VoucherMessageData, payee: Payee | null,
   })
 }
 
-/** After staff record the payment. Goes away with #71, when the voucher appears on the order link instead. */
+/** After staff record the payment. The voucher and the receipt are on the private link, not attached. */
 export function voucherReady(voucher: VoucherMessageData, restaurantName: string): EmailContent {
   const { language } = voucher
   const t = EMAIL_TEXTS[language]
@@ -223,7 +223,7 @@ export function voucherReady(voucher: VoucherMessageData, restaurantName: string
       [t.order_item, voucherItem(voucher, language)],
       [t.valid_until, voucher.expires_at && formatDate(voucher.expires_at, LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric' })],
     ),
-    note: [voucher.nights && VOUCHER_TEXTS[language].tourist_tax, kind === 'print' ? t.print_how : t.welcome].filter(Boolean).join(' '),
+    note: [voucher.nights && VOUCHER_TEXTS[language].tourist_tax, t.welcome].filter(Boolean).join(' '),
     link: voucherLink(voucher),
   })
 }
