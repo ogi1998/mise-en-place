@@ -1,23 +1,22 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import type {
   TimetableArea,
   TimetableTable,
   TimetableBooking,
-  DaySchedule,
 } from "@/services/manager/timetable/types";
 import {
   getTimetableBookings,
   getTimetableTables,
-  getDaySchedule,
 } from "@/services/manager/timetable/queries";
 import { getEventsForDate } from "@/services/manager/events/queries";
 import type { Event } from "@/services/manager/events/types";
 
-import { FALLBACK_SCHEDULE } from "@/services/manager/timetable/types";
-import { bookingRows, ZOOM_LEVELS, DEFAULT_ZOOM_INDEX } from "@/services/manager/timetable/utils";
+import { getDayHours } from "@/services/opening-hours";
+import type { DayHours } from "@/lib/opening-hours";
+import { bookingRows, gridHours, ZOOM_LEVELS, DEFAULT_ZOOM_INDEX } from "@/services/manager/timetable/utils";
 import { useDisplay } from '@/components/manager/layout/Preferences'
 import TimetableHeader from "@/components/manager/timetable/TimetableHeader";
 import AreaTabs from "@/components/manager/ui/AreaTabs";
@@ -36,7 +35,6 @@ import NewBookingModal from "@/components/manager/timetable/NewBookingModal";
 export type AreaData = {
   area: TimetableArea;
   tables: TimetableTable[];
-  schedule: DaySchedule;
 };
 
 type TimetableShellProps = {
@@ -48,6 +46,8 @@ type TimetableShellProps = {
   initialEvents: Event[];
   /** null = couldn't be loaded */
   initialLimit: DayLimit | null;
+  /** null = couldn't be loaded */
+  initialHours: DayHours | null;
   openId: string | null;
 };
 
@@ -59,6 +59,7 @@ export default function TimetableShell({
   initialBookings,
   initialEvents,
   initialLimit,
+  initialHours,
   openId,
 }: TimetableShellProps) {
   const display = useDisplay()
@@ -72,6 +73,7 @@ export default function TimetableShell({
   const [bookings, setBookings] = useState(initialBookings);
   const [dayEvents, setDayEvents] = useState<Event[]>(initialEvents);
   const [limit, setLimit] = useState(initialLimit);
+  const [hours, setHours] = useState(initialHours);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedId, setSelectedId] = useState(openId);
   const selectedBooking = bookings.find((b) => b.id === selectedId);
@@ -90,33 +92,20 @@ export default function TimetableShell({
     async (newDate: string, areaIds: string[]) => {
       setIsLoading(true);
       try {
-        const [newBookings, newEvents, newLimit, ...areaResults] = await Promise.all([
+        const [newBookings, newEvents, newLimit, newHours, ...areaTables] = await Promise.all([
           getTimetableBookings(supabase, restaurantId, newDate),
           getEventsForDate(supabase, restaurantId, newDate),
           getGuestLimit(supabase, restaurantId, newDate),
-          ...areaIds.map((areaId) =>
-            Promise.all([
-              getTimetableTables(supabase, restaurantId, areaId),
-              getDaySchedule(supabase, restaurantId, areaId, newDate),
-            ]),
-          ),
+          getDayHours(supabase, restaurantId, newDate),
+          ...areaIds.map((areaId) => getTimetableTables(supabase, restaurantId, areaId)),
         ]);
 
         setBookings(newBookings as TimetableBooking[]);
         setDayEvents(newEvents as Event[]);
         setLimit(newLimit);
+        setHours(newHours);
         setAreaData(
-          areaIds.map((areaId, i) => {
-            const [tables, schedule] = areaResults[i] as [
-              TimetableTable[],
-              DaySchedule,
-            ];
-            return {
-              area: initialAreas.find((a) => a.id === areaId)!,
-              tables,
-              schedule: schedule ?? FALLBACK_SCHEDULE,
-            };
-          }),
+          areaIds.map((areaId, i) => ({ area: initialAreas.find((a) => a.id === areaId)!, tables: areaTables[i] })),
         );
       } finally {
         setIsLoading(false);
@@ -179,6 +168,7 @@ export default function TimetableShell({
   const visibleAreaData = areaData.filter((ad) =>
     activeAreaIds.includes(ad.area.id),
   );
+  const schedule = useMemo(() => gridHours(hours?.services ?? [], bookings), [hours, bookings]);
   const rows = bookingRows(bookings, visibleAreaData, initialAreas.map((a) => a.id));
 
   return (
@@ -189,8 +179,7 @@ export default function TimetableShell({
         guests={guestsOf(bookings)}
         limit={limit}
         onLimitChange={handleLimitChange}
-        specialDayLabel={areaData[0]?.schedule.special_day_label}
-        isClosed={areaData[0]?.schedule.is_closed}
+        hours={hours}
         eventNames={dayEvents.map((e) => {
           return `${e.name}${e.time_start && e.time_end ? ` · ${display.time(e.time_start)}–${display.time(e.time_end)}` : ''}`
         })}
@@ -206,7 +195,7 @@ export default function TimetableShell({
             <p className="text-[13px] text-black/40">Loading...</p>
           </div>
         )}
-        {visibleAreaData.map(({ area, tables, schedule }) => {
+        {visibleAreaData.map(({ area, tables }) => {
           const { labelInterval } = ZOOM_LEVELS[zoomIndex];
           const zoomLabel = labelInterval < 60 ? `${labelInterval} min` : `${labelInterval / 60} hr`;
           return (

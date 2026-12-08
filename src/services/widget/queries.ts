@@ -45,37 +45,6 @@ export async function getUpcomingPublicEvents(
   return (data ?? []) as WidgetEvent[]
 }
 
-export async function getWeeklySchedule(
-  supabase: SupabaseClient,
-  serviceAreaId: string,
-  dayOfWeek: number,
-) {
-  const { data } = await supabase
-    .from("weekly_schedules")
-    .select(
-      "is_open, open_time, close_time, pause_from, pause_to, slot_interval",
-    )
-    .eq("service_area_id", serviceAreaId)
-    .eq("day_of_week", dayOfWeek)
-    .single();
-  return data;
-}
-
-export async function getSpecialDay(
-  supabase: SupabaseClient,
-  restaurantId: string,
-  date: string,
-) {
-  const { data } = await supabase
-    .from("special_days")
-    .select("type, open_time, close_time, pause_from, pause_to, slot_interval")
-    .eq("restaurant_id", restaurantId)
-    .eq("date", date)
-    .is("service_area_id", null)
-    .maybeSingle();
-  return data;
-}
-
 export async function getBookingRules(
   supabase: SupabaseClient,
   serviceAreaId: string,
@@ -83,7 +52,7 @@ export async function getBookingRules(
   const { data } = await supabase
     .from("booking_rules")
     .select(
-      "min_time_before_slot, booking_before_closing, future_booking_window, min_guests, max_guests_online",
+      "min_time_before_slot, future_booking_window, min_guests, max_guests_online",
     )
     .eq("service_area_id", serviceAreaId)
     .single();

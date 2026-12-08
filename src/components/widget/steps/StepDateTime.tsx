@@ -12,13 +12,14 @@ type Props = {
   booking: BookingState
   language: Language
   restaurantId: string
+  closedDays: string[]
   onChange: (updates: Partial<BookingState>) => void
   onNext: () => void
   onBack: () => void
   t: BookingTexts
 }
 
-export default function StepDateTime({ booking, language, restaurantId, onChange, onNext, onBack, t }: Props) {
+export default function StepDateTime({ booking, language, restaurantId, closedDays, onChange, onNext, onBack, t }: Props) {
   const [slots, setSlots] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [closed, setClosed] = useState(false)
@@ -76,6 +77,7 @@ export default function StepDateTime({ booking, language, restaurantId, onChange
           value={booking.date}
           onChange={(date) => onChange({ date })}
           min={today()}
+          closed={closedDays}
           placeholder={t.date_select_placeholder}
           theme="widget"
           language={language}

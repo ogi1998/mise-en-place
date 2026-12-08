@@ -1,14 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowUpRight, Gift, MapPin } from 'lucide-react'
+import { ArrowUpRight, Clock, Gift, MapPin } from 'lucide-react'
 import EventRow from '@/components/guest/events/EventRow'
 import GuestShell, { type GuestRestaurant } from '@/components/guest/GuestShell'
+import HoursList from '@/components/guest/HoursList'
 import { useGuestLanguage } from '@/hooks/guest/useGuestLanguage'
 import { useGuestTheme } from '@/hooks/guest/useGuestTheme'
 import { EVENT_BOOKING_TEXTS } from '@/lib/i18n/event-booking'
 import { GUEST_HOME_TEXTS } from '@/lib/i18n/guest-home'
 import type { Language } from '@/lib/i18n/languages'
+import type { PublishedHours } from '@/lib/opening-hours'
 import type { Theme } from '@/lib/ui-preferences'
 import type { GuestEvent } from '@/services/guest/events/view'
 
@@ -19,6 +21,8 @@ type Props = {
   /** Shows the link to all events. */
   hasMoreEvents: boolean
   hasVouchers: boolean
+  /** null until staff have saved them. */
+  hours: PublishedHours | null
   languages: Language[]
   initialLanguage: Language
   initialTheme: Theme
@@ -27,7 +31,7 @@ type Props = {
 const BUTTON = 'flex min-h-14 items-center justify-between gap-3 rounded-[14px] px-5 text-[17px] font-semibold transition-[background-color,opacity] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 /** Where a link from Instagram, Google or the website lands: the next events and every way to book. */
-export default function GuestHome({ slug, restaurant, events, hasMoreEvents, hasVouchers, languages, initialLanguage, initialTheme }: Props) {
+export default function GuestHome({ slug, restaurant, events, hasMoreEvents, hasVouchers, hours, languages, initialLanguage, initialTheme }: Props) {
   const [language, changeLanguage] = useGuestLanguage(initialLanguage)
   const [theme, changeTheme] = useGuestTheme(initialTheme)
   const t = GUEST_HOME_TEXTS[language]
@@ -50,6 +54,15 @@ export default function GuestHome({ slug, restaurant, events, hasMoreEvents, has
               </Link>
             )}
           </div>
+          {hours && (
+            <div className="flex gap-3 border-t border-line px-5 py-5 md:px-7">
+              <Clock size={20} className="mt-0.5 shrink-0 text-muted" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <h2 className="mb-2 text-[17px] font-semibold">{t.hours}</h2>
+                <HoursList hours={hours} language={language} />
+              </div>
+            </div>
+          )}
           {place && (
             <div className="flex gap-3 border-t border-line px-5 py-5 md:px-7">
               <MapPin size={20} className="mt-0.5 shrink-0 text-muted" aria-hidden />

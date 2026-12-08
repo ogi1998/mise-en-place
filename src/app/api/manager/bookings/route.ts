@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { bookingTimes, DAY_FULL } from '@/lib/bookings'
 import { getApiManager } from '@/lib/manager-api'
+import { DAY_CLOSED } from '@/lib/opening-hours'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { bookingCreateSchema } from '@/schemas/manager/bookings'
 import { dayFullResponse } from '@/services/manager/bookings/day-full'
+import { getDayHours } from '@/services/opening-hours'
 import { timeToMinutes } from '@/services/manager/timetable/utils'
 
 const refuse = (error: string, status: number) => NextResponse.json({ error }, { status })
@@ -16,7 +18,7 @@ export async function POST(request: NextRequest) {
 
   const parsed = bookingCreateSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return refuse('Some of the details are not valid.', 400)
-  const { date, start, minutes, area_id, ...booking } = parsed.data
+  const { date, start, minutes, area_id, on_closed_date, ...booking } = parsed.data
 
   const times = bookingTimes(date, timeToMinutes(start), minutes)
   if (!times) return refuse('Bookings last at least 30 minutes and end by 23:59. Please choose an earlier start.', 400)
@@ -28,6 +30,14 @@ export async function POST(request: NextRequest) {
   ])
   if (!area.data) return refuse('This area no longer exists.', 400)
   if (guest && !guest.data) return refuse('This guest no longer exists.', 400)
+
+  // Only closed dates ask. Staff book at any time on other days, also when the opening hours say closed.
+  if (!on_closed_date) {
+    const day = await getDayHours(supabase, restaurantId, date)
+    if (day?.source === 'closed_date') {
+      return NextResponse.json({ error: `The restaurant is closed on this day${day.label ? `: ${day.label}` : ''}.`, code: DAY_CLOSED }, { status: 409 })
+    }
+  }
 
   const { data, error } = await createAdminSupabaseClient()
     .from('bookings')

@@ -1,66 +1,6 @@
-import { minutesOfDay, today } from '@/lib/dates'
-
 export function timeToMinutes(time: string): number {
   const [h, m] = time.split(':').map(Number)
   return h * 60 + m
-}
-
-export function minutesToTime(minutes: number): string {
-  const h = Math.floor(minutes / 60).toString().padStart(2, '0')
-  const m = (minutes % 60).toString().padStart(2, '0')
-  return `${h}:${m}`
-}
-
-type GenerateSlotsParams = {
-  openTime: string
-  closeTime: string
-  pauseFrom: string | null
-  pauseTo: string | null
-  slotInterval: number
-  bookingBeforeClosing: number
-  minTimeBeforeSlot: number
-  date: string
-}
-
-export function generateRawSlots({
-  openTime,
-  closeTime,
-  pauseFrom,
-  pauseTo,
-  slotInterval,
-  bookingBeforeClosing,
-  minTimeBeforeSlot,
-  date,
-}: GenerateSlotsParams): string[] {
-  const openMin = timeToMinutes(openTime)
-  const closeMin = timeToMinutes(closeTime)
-  const pauseFromMin = pauseFrom ? timeToMinutes(pauseFrom) : null
-  const pauseToMin = pauseTo ? timeToMinutes(pauseTo) : null
-
-  const lastSlot = closeMin - bookingBeforeClosing
-
-  const slots: string[] = []
-  let current = openMin
-
-  while (current <= lastSlot) {
-    const inPause = pauseFromMin !== null && pauseToMin !== null
-      && current >= pauseFromMin && current < pauseToMin
-
-    if (!inPause) {
-      if (date === today()) {
-        const minStart = minutesOfDay() + minTimeBeforeSlot
-        if (current >= minStart) {
-          slots.push(minutesToTime(current))
-        }
-      } else {
-        slots.push(minutesToTime(current))
-      }
-    }
-
-    current += slotInterval
-  }
-
-  return slots
 }
 
 /** A published restaurant event closes normal table booking: the whole day, or the bookings that overlap with it. */

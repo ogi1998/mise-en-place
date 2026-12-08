@@ -107,7 +107,7 @@ export function monthRange(year: number, month: number): { from: string; to: str
   return { from: `${prefix}-01`, to: `${prefix}-${daysInMonth(year, month)}` }
 }
 
-/** 1 = Monday … 7 = Sunday, as in weekly_schedules.day_of_week. */
+/** 1 = Monday … 7 = Sunday. */
 export function dayOfWeek(date: string): number {
   return parseDate(date).getUTCDay() || 7
 }

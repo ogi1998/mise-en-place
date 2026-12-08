@@ -22,6 +22,7 @@ type Props = {
   restaurant: GuestRestaurant & { slug: string }
   serviceAreas: WidgetServiceArea[]
   events: WidgetEvent[]
+  closedDays: string[]
   languages: Language[]
   initialLanguage: Language
 }
