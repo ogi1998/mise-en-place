@@ -17,12 +17,16 @@ import type { Payee } from '@/lib/payments/bank-transfer'
 import { voucherPayment } from '@/services/manager/vouchers/payment'
 import type { VoucherType, DeliveryType, Voucher } from '@/services/manager/vouchers/types'
 import { today } from '@/lib/dates'
+import { isOfferedValue, type VoucherOffer } from '@/lib/voucher-settings'
 
 type Props = {
   restaurantId: string
   restaurant: GuestRestaurant
   /** Off = the page only says that online ordering is not available. */
   enabled: boolean
+  offer: VoucherOffer
+  /** Practice mode: orders are samples. */
+  isPractice: boolean
   payee: Payee | null
   languages: Language[]
   initialLanguage: Language
@@ -71,6 +75,7 @@ type StepProps = {
   order: OrderState
   update: <K extends keyof OrderState>(key: K, value: OrderState[K]) => void
   t: VoucherTexts
+  offer: VoucherOffer
 }
 
 // ─── Step: Type ───────────────────────────────────────────────────────────────
@@ -82,7 +87,7 @@ const TYPE_ICONS: Record<VoucherType, LucideIcon> = {
   hotel_addon: Building2,
 }
 
-function TypeStep({ order, update, t }: StepProps) {
+function TypeStep({ order, update, t, offer }: StepProps) {
   return (
     <div className="p-6 space-y-4">
       <div>
@@ -90,7 +95,7 @@ function TypeStep({ order, update, t }: StepProps) {
         <p className="text-[13px] text-[#7a7060] mt-1">{t.type_subtitle}</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        {(Object.keys(TYPE_ICONS) as VoucherType[]).map(type => {
+        {offer.types.map(type => {
           const Icon = TYPE_ICONS[type]
           const selected = order.type === type
           return (
@@ -122,7 +127,8 @@ function TypeStep({ order, update, t }: StepProps) {
 
 // ─── Step: Configure ──────────────────────────────────────────────────────────
 
-function ConfigureStep({ order, update, t, minAmount }: StepProps & { minAmount: string }) {
+function ConfigureStep({ order, update, t, offer, language }: StepProps & { language: Language }) {
+  const [min, max, step] = [offer.value.min, offer.value.max, offer.value.step].map((cents) => cents / 100)
   return (
     <div className="p-6 space-y-5">
       <div>
@@ -139,16 +145,16 @@ function ConfigureStep({ order, update, t, minAmount }: StepProps & { minAmount:
             </span>
             <input
               type="number"
-              min={1}
-              max={10000}
-              step={0.01}
-              placeholder="50"
+              min={min}
+              max={max}
+              step={step}
+              placeholder={String(min)}
               value={order.amount ?? ''}
               onChange={e => update('amount', e.target.value ? Number(e.target.value) : null)}
               className={`${inputClass} pl-8`}
             />
           </div>
-          <p className="text-[11px] text-[#a09880] mt-1.5">{t.amount_min(minAmount)}</p>
+          <p className="text-[11px] text-[#a09880] mt-1.5">{t.amount_range(formatMoney(min, language), formatMoney(max, language), formatMoney(step, language))}</p>
         </div>
       )}
 
@@ -174,7 +180,7 @@ function ConfigureStep({ order, update, t, minAmount }: StepProps & { minAmount:
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-4 bg-[#faf9f6] rounded-xl border border-[#e8e4dc]">
+          {offer.canAddStay && <div className="flex items-center justify-between p-4 bg-[#faf9f6] rounded-xl border border-[#e8e4dc]">
             <div>
               <p className="text-[13px] font-medium text-[#1a1a18]">{t.hotel}</p>
               <p className="text-[11px] text-[#7a7060] mt-0.5">{t.hotel_note}</p>
@@ -193,7 +199,7 @@ function ConfigureStep({ order, update, t, minAmount }: StepProps & { minAmount:
                 order.hotel_addon ? 'translate-x-5' : 'translate-x-0.5'
               }`} />
             </button>
-          </div>
+          </div>}
         </div>
       )}
 
@@ -218,7 +224,7 @@ function ConfigureStep({ order, update, t, minAmount }: StepProps & { minAmount:
 
 const DELIVERY_ICONS: Record<DeliveryType, LucideIcon> = { digital: Mail, print: Printer, physical: Package }
 
-function DeliveryStep({ order, update, t }: StepProps) {
+function DeliveryStep({ order, update, t, offer }: StepProps) {
   return (
     <div className="p-6 space-y-4">
       <div>
@@ -227,7 +233,7 @@ function DeliveryStep({ order, update, t }: StepProps) {
       </div>
 
       <div className="space-y-2">
-        {(Object.keys(DELIVERY_ICONS) as DeliveryType[]).map(type => {
+        {offer.deliveries.map(type => {
           const Icon = DELIVERY_ICONS[type]
           const selected = order.delivery_type === type
           return (
@@ -307,7 +313,7 @@ function FieldError({ message }: { message?: string }) {
   return message ? <p role="alert" className="mt-1 text-xs text-red-500">{message}</p> : null
 }
 
-function DetailsStep({ order, update, t, errors }: StepProps & { errors: DetailErrors }) {
+function DetailsStep({ order, update, t, errors }: Omit<StepProps, 'offer'> & { errors: DetailErrors }) {
   return (
     <div className="p-6 space-y-4">
       <div>
@@ -499,11 +505,11 @@ function ConfirmationStep({ voucher, payee, language }: {
 
 // ─── Main shell ───────────────────────────────────────────────────────────────
 
-export default function VoucherOrderShell({ restaurantId, restaurant, enabled, payee, languages, initialLanguage }: Props) {
+export default function VoucherOrderShell({ restaurantId, restaurant, enabled, offer, isPractice, payee, languages, initialLanguage }: Props) {
   const [language, setLanguage] = useGuestLanguage(initialLanguage)
   const t = VOUCHER_TEXTS[language]
   const [step, setStep] = useState<Step>('type')
-  const [order, setOrder] = useState<OrderState>({ ...DEFAULT_ORDER })
+  const [order, setOrder] = useState<OrderState>({ ...DEFAULT_ORDER, type: offer.types[0] ?? 'value' })
   const [createdVoucher, setCreatedVoucher] = useState<Voucher | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -544,7 +550,7 @@ export default function VoucherOrderShell({ restaurantId, restaurant, enabled, p
     switch (step) {
       case 'type': return true
       case 'configure':
-        if (order.type === 'value') return (order.amount ?? 0) >= 1 && (order.amount ?? 0) <= 10_000
+        if (order.type === 'value') return isOfferedValue(offer.value, Math.round((order.amount ?? 0) * 100))
         if (order.type === 'experience_menu') return !!order.courses
         return true
       case 'delivery':
@@ -613,6 +619,7 @@ export default function VoucherOrderShell({ restaurantId, restaurant, enabled, p
     order_number: null,
     voucher_number: null,
     is_gift: false,
+    is_practice: isPractice,
     paid_on: null,
     voided_at: null,
     void_reason: null,
@@ -629,12 +636,13 @@ export default function VoucherOrderShell({ restaurantId, restaurant, enabled, p
   function page(content: ReactNode) {
     return (
       <GuestShell restaurant={restaurant} language={language} languages={languages} onLanguageChange={setLanguage}>
+        {isPractice && <p role="status" className="mx-auto mb-6 w-full max-w-md rounded-card bg-wait-bg px-4 py-3 text-center font-semibold text-wait">{t.sample_note}</p>}
         {content}
       </GuestShell>
     )
   }
 
-  if (!enabled) {
+  if (!enabled || !offer.types.length) {
     return page(
       <div className="m-auto max-w-sm text-center">
         <h1 className="mb-4 text-page font-semibold">{t.title}</h1>
@@ -680,9 +688,9 @@ export default function VoucherOrderShell({ restaurantId, restaurant, enabled, p
 
         {/* Content card */}
         <div className="bg-white rounded-2xl border border-[#e8e4dc] overflow-hidden shadow-sm">
-          {step === 'type' && <TypeStep order={order} update={update} t={t} />}
-          {step === 'configure' && <ConfigureStep order={order} update={update} t={t} minAmount={formatMoney(1, language)} />}
-          {step === 'delivery' && <DeliveryStep order={order} update={update} t={t} />}
+          {step === 'type' && <TypeStep order={order} update={update} t={t} offer={offer} />}
+          {step === 'configure' && <ConfigureStep order={order} update={update} t={t} offer={offer} language={language} />}
+          {step === 'delivery' && <DeliveryStep order={order} update={update} t={t} offer={offer} />}
           {step === 'details' && <DetailsStep order={order} update={update} t={t} errors={detailErrors} />}
           {step === 'summary' && (
             <SummaryStep

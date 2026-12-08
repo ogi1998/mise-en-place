@@ -15,6 +15,9 @@ type Props = {
   initialVouchers: Voucher[]
   payee: Payee | null
   vouchersEnabled?: boolean
+  /** Until the first voucher number is set, nothing can be issued. */
+  needsFirstNumber: boolean
+  isPractice: boolean
   /** Marked and scrolled to. */
   openId: string | null
 }
@@ -74,7 +77,7 @@ function scrollToRow(row: HTMLElement | null) {
   row?.scrollIntoView({ block: 'center' })
 }
 
-export default function VouchersShell({ initialVouchers, payee, vouchersEnabled = false, openId }: Props) {
+export default function VouchersShell({ initialVouchers, payee, vouchersEnabled = false, needsFirstNumber, isPractice, openId }: Props) {
   const display = useDisplay()
   const { restaurant } = useAuthStore()
   const restaurantName = restaurant?.name ?? ''
@@ -148,8 +151,8 @@ export default function VouchersShell({ initialVouchers, payee, vouchersEnabled 
   const inTab = (tab: FilterTab) => vouchers.filter(v => tab === 'all' || v.status === tab)
   const filtered = inTab(activeTab)
 
-  // Gifts, unpaid and cancelled ones bring no money.
-  const sold = vouchers.filter(v => !v.is_gift && (v.status === 'paid' || v.status === 'redeemed'))
+  // Gifts, samples, unpaid and cancelled ones bring no money.
+  const sold = vouchers.filter(v => !v.is_gift && !v.is_practice && (v.status === 'paid' || v.status === 'redeemed'))
   const valueOf = (list: Voucher[]) => list.reduce((sum, v) => sum + (v.type === 'value' ? v.amount ?? 0 : 0), 0)
   const totalSoldValue = valueOf(sold)
   const outstandingValue = valueOf(sold.filter(v => v.status === 'paid'))
@@ -182,6 +185,24 @@ export default function VouchersShell({ initialVouchers, payee, vouchersEnabled 
               <a href="/settings/vouchers" className="underline text-[#1a1a18] hover:text-[#7a7060]">
                 Voucher settings
               </a>.
+            </p>
+          </div>
+        )}
+        {isPractice && (
+          <div className="flex items-center gap-3 px-4 py-3 bg-blue-50 border border-blue-200 rounded-xl">
+            <AlertTriangle size={16} className="text-blue-600 shrink-0" />
+            <p className="text-[13px] text-blue-900">
+              <strong>Practice mode is on.</strong> New vouchers are samples (VZOREC) and don’t count. Switch it off in{' '}
+              <a href="/settings/vouchers" className="underline font-medium hover:opacity-70">Voucher settings</a>.
+            </p>
+          </div>
+        )}
+        {needsFirstNumber && !isPractice && (
+          <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl">
+            <AlertTriangle size={16} className="text-amber-500 shrink-0" />
+            <p className="text-[13px] text-amber-800">
+              Before you can mark a voucher paid, set your first voucher number in{' '}
+              <a href="/settings/vouchers" className="underline font-medium hover:opacity-70">Voucher settings</a>.
             </p>
           </div>
         )}
@@ -287,6 +308,7 @@ export default function VouchersShell({ initialVouchers, payee, vouchersEnabled 
                     <p className="text-sm font-mono font-medium text-[#1a1a18]">{voucher.code}</p>
                     {voucher.order_number && voucher.order_number !== voucher.code && <p className="text-[11px] text-[#a09880]">Order {voucher.order_number}</p>}
                     {voucher.status === 'awaiting_payment' && <p className="text-[11px] text-[#a09880]">Voucher no. after payment</p>}
+                    {voucher.is_practice && <span className="mt-1 mr-1 inline-block rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-medium text-white">Sample</span>}
                     <span className={`mt-1 inline-block text-[10px] font-medium px-1.5 py-0.5 rounded ${TYPE_STYLES[voucher.type]}`}>
                       {formatTypeLabel(voucher.type)}
                     </span>
@@ -374,7 +396,7 @@ export default function VouchersShell({ initialVouchers, payee, vouchersEnabled 
                             <Ban size={13} />
                           </button>
                         )}
-                        {canDeleteVoucher(voucher.status) && (
+                        {canDeleteVoucher(voucher) && (
                           <button onClick={() => handleDelete(voucher)} disabled={isLoading} title="Delete" className="p-1.5 text-[#a09880] hover:text-red-500 transition-colors disabled:opacity-40">
                             <Trash2 size={13} />
                           </button>

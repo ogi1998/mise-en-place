@@ -16,7 +16,7 @@ const VOUCHER: Voucher = {
   id: 'v', restaurant_id: 'r', type: 'value', amount: 12.5, courses: null, wines: null, wine_guests: null, hotel_addon: false,
   delivery_type: 'physical', delivery_address: { street: 'TYPEDstreet 1', city: 'Koper', postal_code: '6000', country: 'SI' },
   buyer_name: 'Žiga TYPEDlast', buyer_email: 'ziga@example.com', buyer_phone: null, recipient_name: 'TYPEDrecipient', dedication: 'TYPEDdedication',
-  code: 'DM-2026-11', order_number: 'PR-2026-12', voucher_number: 'DM-2026-11', is_gift: false, paid_on: '2026-12-06', voided_at: null, void_reason: null, language: 'sl', status: 'paid', issued_at: null, expires_at: '2027-06-06T21:59:59Z',
+  code: 'DM-2026-11', order_number: 'PR-2026-12', voucher_number: 'DM-2026-11', is_gift: false, is_practice: false, paid_on: '2026-12-06', voided_at: null, void_reason: null, language: 'sl', status: 'paid', issued_at: null, expires_at: '2027-06-06T21:59:59Z',
   redeemed_at: null, redeemed_by_guest_id: null, created_at: '2026-12-06T10:00:00Z', updated_at: '2026-12-06T10:00:00Z',
 }
 
@@ -98,6 +98,15 @@ describe('guest messages', () => {
     expect(text).toContain('Sorry, <b>water</b> damage')
     expect(html).toContain('&lt;b&gt;water')
     expect(render(bookingOff('booking_cancelled', { ...BOOKING, language: 'en' }, 'Test')).text).not.toContain('Message from')
+  })
+
+  it('samples say so in the subject and first in the text', () => {
+    for (const write of [(v: Voucher) => voucherOrdered(v, PAYEE, 'Test'), (v: Voucher) => voucherReady(v, 'Test'), (v: Voucher) => ownerVoucherOrdered(v, PAYEE, true), (v: Voucher) => ownerVoucherPaid(v, true)]) {
+      const sample = write({ ...VOUCHER, is_practice: true })
+      expect(sample.subject).toMatch(/^VZOREC: /)
+      expect(sample.intro).toMatch(/^To je preizkusno sporočilo/)
+      expect(write(VOUCHER).subject).not.toContain('VZOREC')
+    }
   })
 
   it('voucher order has the bank details only when bank transfer is ready', () => {

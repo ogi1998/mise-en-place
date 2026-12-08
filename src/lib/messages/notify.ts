@@ -5,6 +5,7 @@ import { toLanguage } from '@/lib/i18n/languages'
 import { packageTexts } from '@/lib/packages'
 import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
+import { getVoucherSettings } from '@/services/vouchers'
 import type { Voucher } from '@/services/manager/vouchers/types'
 import { bookingConfirmed, bookingOff, bookingPayment, bookingReceived, bookingUnpaid, ownerBookingOff, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData } from './content'
 import { sendMessage } from './send'
@@ -133,14 +134,16 @@ export async function notifyVoucherOrdered(voucherId: string) {
   const loaded = await loadVoucher(voucherId)
   if (!loaded) return
   const { voucher, restaurant, payee } = loaded
+  // Staff can switch this email off; then the order page is all the buyer gets.
+  const isWanted = (await getVoucherSettings(voucher.restaurant_id))?.mail_buyer ?? true
 
-  const result = await sendMessage({
+  const result = isWanted && await sendMessage({
     restaurant, voucherId, audience: 'guest', type: 'voucher_ordered', to: voucher.buyer_email, language: voucher.language,
     content: voucherOrdered(voucher, payee, restaurant.name),
   })
   if (restaurant.email && restaurant.notify_voucher_order) await sendMessage({
     restaurant, voucherId, audience: 'owner', type: 'owner_voucher_ordered', to: restaurant.email, language: 'sl', replyTo: voucher.buyer_email,
-    content: ownerVoucherOrdered(voucher, payee, result === 'sent'),
+    content: ownerVoucherOrdered(voucher, payee, !isWanted || result === 'sent'),
   })
 }
 

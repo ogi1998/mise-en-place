@@ -161,6 +161,13 @@ export function bookingOff(kind: 'booking_declined' | 'booking_cancelled', booki
   }
 }
 
+/** Everything made in practice mode says so, first thing. */
+function asSample(voucher: Voucher, language: Language, content: EmailContent): EmailContent {
+  if (!voucher.is_practice) return content
+  const t = EMAIL_TEXTS[language]
+  return { ...content, subject: `${t.sample}: ${content.subject}`, title: `${t.sample}: ${content.title}`, intro: `${t.sample_note} ${content.intro}` }
+}
+
 /** Right after a voucher order, with the payment details. `payee` null = bank transfer is not set up. */
 export function voucherOrdered(voucher: Voucher, payee: Payee | null, restaurantName: string): EmailContent {
   const { language } = voucher
@@ -168,7 +175,7 @@ export function voucherOrdered(voucher: Voucher, payee: Payee | null, restaurant
   const v = VOUCHER_TEXTS[language]
   const payment = voucherPayment(voucher)
 
-  return {
+  return asSample(voucher, language, {
     subject: t.order_subject(restaurantName),
     title: t.order_title,
     greeting: t.hello(greetingName(voucher.buyer_name)),
@@ -190,7 +197,7 @@ export function voucherOrdered(voucher: Voucher, payee: Payee | null, restaurant
         }
       : undefined,
     note: payee ? t.questions : t.bank_later,
-  }
+  })
 }
 
 /** After staff record the payment. Goes away with #71, when the voucher appears on the order link instead. */
@@ -199,7 +206,7 @@ export function voucherReady(voucher: Voucher, restaurantName: string): EmailCon
   const t = EMAIL_TEXTS[language]
   const kind = { digital: 'ready', print: 'print', physical: 'post' }[voucher.delivery_type] as 'ready' | 'print' | 'post'
 
-  return {
+  return asSample(voucher, language, {
     subject: t[`${kind}_subject`](restaurantName),
     title: t.voucher,
     greeting: t.hello(greetingName(voucher.buyer_name)),
@@ -210,7 +217,7 @@ export function voucherReady(voucher: Voucher, restaurantName: string): EmailCon
       [t.valid_until, voucher.expires_at && formatDate(voucher.expires_at, LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric' })],
     ),
     note: kind === 'print' ? t.print_how : t.welcome,
-  }
+  })
 }
 
 // ─── To the restaurant, always in Slovenian ──────────────────────────────────
@@ -307,7 +314,7 @@ function ownerVoucherRows(voucher: Voucher): Row[] {
 }
 
 export function ownerVoucherOrdered(voucher: Voucher, payee: Payee | null, guestInformed: boolean): EmailContent {
-  return {
+  return asSample(voucher, 'sl', {
     subject: `Novo naročilo darilnega bona ${voucher.code}`,
     title: 'Novo naročilo darilnega bona',
     intro: payee
@@ -316,11 +323,11 @@ export function ownerVoucherOrdered(voucher: Voucher, payee: Payee | null, guest
     rows: ownerVoucherRows(voucher),
     note: guestInformed ? undefined : NOT_INFORMED,
     link: appLink('/vouchers', 'Odpri v aplikaciji'),
-  }
+  })
 }
 
 export function ownerVoucherPaid(voucher: Voucher, guestInformed: boolean): EmailContent {
-  return {
+  return asSample(voucher, 'sl', {
     subject: `Darilni bon ${voucher.code} je plačan`,
     title: 'Darilni bon je plačan',
     intro: voucher.delivery_type === 'physical' ? 'Bon je veljaven. Pošljite ga po pošti na spodnji naslov.' : 'Bon je veljaven.',
@@ -330,5 +337,5 @@ export function ownerVoucherPaid(voucher: Voucher, guestInformed: boolean): Emai
     ],
     note: guestInformed ? undefined : NOT_INFORMED,
     link: appLink('/vouchers', 'Odpri v aplikaciji'),
-  }
+  })
 }

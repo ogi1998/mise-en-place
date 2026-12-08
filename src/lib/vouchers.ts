@@ -20,8 +20,9 @@ export const voucherActions = (status: VoucherStatus) => ALLOWED[status]
 const NEXT: Record<VoucherAction, VoucherStatus> = { mark_paid: 'paid', redeem: 'redeemed', void: 'void' }
 export const voucherStatusAfter = (action: VoucherAction) => NEXT[action]
 
-/** A paid voucher is cancelled instead: its number must stay in the books. */
-export const canDeleteVoucher = (status: VoucherStatus) => status === 'awaiting_payment' || status === 'gift'
+/** A paid voucher is cancelled instead: its number must stay in the books. Samples can always go. */
+export const DELETABLE: VoucherStatus[] = ['awaiting_payment', 'gift']
+export const canDeleteVoucher = ({ status, is_practice }: { status: VoucherStatus; is_practice: boolean }) => is_practice || DELETABLE.includes(status)
 
 /** Names, address and dedication. What was bought can change only before the payment. */
 export const canEditVoucher = (status: VoucherStatus) => status !== 'redeemed' && status !== 'void'

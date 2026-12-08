@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getApiManager } from '@/lib/manager-api'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
-import { canDeleteVoucher, canEditVoucher, VOUCHER_STATUSES } from '@/lib/vouchers'
+import { canEditVoucher, DELETABLE, VOUCHER_STATUSES } from '@/lib/vouchers'
 import { voucherRow, voucherSchema } from '@/schemas/manager/vouchers'
 import { VOUCHER_CHANGED, VOUCHER_COLUMNS, voucherErrorMessage } from '@/services/manager/vouchers/queries'
 
@@ -31,7 +31,7 @@ export async function PUT(request: NextRequest, { params }: Context) {
   return data ? NextResponse.json(data) : refuse(VOUCHER_CHANGED, 409)
 }
 
-/** Only unpaid orders and gifts. Their number is never used again. */
+/** Only unpaid orders, gifts and samples. Their number is never used again. */
 export async function DELETE(_: NextRequest, { params }: Context) {
   const { id } = await params
   const manager = await getApiManager('vouchers')
@@ -43,7 +43,7 @@ export async function DELETE(_: NextRequest, { params }: Context) {
     .delete()
     .eq('id', id)
     .eq('restaurant_id', manager.restaurantId)
-    .in('status', VOUCHER_STATUSES.filter(canDeleteVoucher))
+    .or(`is_practice.eq.true,status.in.(${DELETABLE.join(',')})`)
     .select('id')
     .maybeSingle()
   if (error) return refuse(voucherErrorMessage(error), 500)

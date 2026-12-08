@@ -34,6 +34,8 @@ export type Voucher = {
   /** The voucher number, until then the order number. */
   code: string
   is_gift: boolean
+  /** Made in practice mode: a sample, not a real voucher. */
+  is_practice: boolean
   /** Language of the buyer's messages. */
   language: Language
   status: VoucherStatus

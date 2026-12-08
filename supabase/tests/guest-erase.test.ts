@@ -30,6 +30,7 @@ beforeEach(async () => {
     INSERT INTO public.guests (id, first_name, last_name, email, auth_user_id, internal_notes) VALUES ('${ANA}', 'Ana', 'Novak', 'ana@x.si', '${LOGIN}', 'from B'), ('${OTHER}', 'Bor', 'Kos', 'bor@x.si', NULL, NULL);
     INSERT INTO public.guest_book (id, restaurant_id, name, email, notes) VALUES ('${ENTRY}', '${A}', 'Ana Novak', 'ana@x.si', 'likes Teran');
     ${booking(PAST, A, ANA, -3)} ${booking(OTHERS, A, OTHER, -3)}
+    INSERT INTO public.number_series SELECT r.id, 'voucher', 2020, 10 FROM public.restaurants r;
     INSERT INTO public.vouchers (id, restaurant_id, type, amount, buyer_name, buyer_email, recipient_name, dedication, delivery_address, status)
       VALUES ('${VOUCHER}', '${A}', 'value', 100, 'Ana Novak', 'ana@x.si', 'Mama', 'Vse najboljše', '{"street": "Trg 1"}', 'paid');
     INSERT INTO public.events (id, restaurant_id, name, kind, date, time_start, time_end, capacity, is_public) VALUES ('${EVENT}', '${A}', 'Wine', 'standalone', ${TODAY} - 5, '18:00', '22:00', 10, true);

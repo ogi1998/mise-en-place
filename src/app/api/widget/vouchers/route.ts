@@ -2,6 +2,8 @@ import { after, NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { voucherOrderSchema } from '@/schemas/guest/voucher-order'
 import { enabledLanguages, pickLanguage } from '@/lib/i18n/languages'
+import { isOffered, voucherOffer } from '@/lib/voucher-settings'
+import { getVoucherSettings } from '@/services/vouchers'
 import { orderVoucher } from '@/services/manager/vouchers/queries'
 import { notifyVoucherOrdered } from '@/lib/messages/notify'
 
@@ -28,6 +30,11 @@ export async function POST(req: NextRequest) {
   if (!restaurant.vouchers_enabled) {
     return NextResponse.json({ error: 'Online ordering is off' }, { status: 403 })
   }
+
+  // Only what the page offers, at the limits that count now.
+  const settings = await getVoucherSettings(restaurant_id)
+  if (!settings) return NextResponse.json({ error: 'Failed to create voucher' }, { status: 500 })
+  if (!isOffered(voucherOffer(settings), order)) return NextResponse.json({ error: 'Not on offer' }, { status: 409 })
 
   const language = pickLanguage(enabledLanguages(restaurant.available_languages), requestedLanguage)
 
