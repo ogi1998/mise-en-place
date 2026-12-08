@@ -23,6 +23,8 @@ export const bookingCreateSchema = z
     area_id: z.guid(),
     guest_id: z.guid().nullable(),
     over_limit,
+    /** "Add anyway": staff saw that the restaurant is closed. */
+    on_closed_date: z.boolean().default(false),
     ...fields,
   })
   .strict()

@@ -10,6 +10,12 @@ type Texts = {
   book_table: string
   vouchers: string
   directions: string
+  hours: string
+  hours_closed: string
+  /** The other season starts after this day. */
+  hours_until: (date: string) => string
+  /** Title above holidays and closed dates. */
+  hours_exceptions: string
   to_light: string
   to_dark: string
 }
@@ -32,6 +38,10 @@ export const GUEST_HOME_TEXTS: Record<Language, Texts> = {
     book_table: 'Rezervirajte mizo',
     vouchers: 'Darilni boni',
     directions: 'Navodila za pot',
+    hours: 'Odpiralni čas',
+    hours_closed: 'Zaprto',
+    hours_until: (date) => `Velja do ${date}`,
+    hours_exceptions: 'Prihodnje posebnosti',
     to_light: 'Svetel prikaz',
     to_dark: 'Temen prikaz',
   },
@@ -44,6 +54,10 @@ export const GUEST_HOME_TEXTS: Record<Language, Texts> = {
     book_table: 'Book a table',
     vouchers: 'Gift vouchers',
     directions: 'Get directions',
+    hours: 'Opening hours',
+    hours_closed: 'Closed',
+    hours_until: (date) => `Until ${date}`,
+    hours_exceptions: 'Coming up',
     to_light: 'Light mode',
     to_dark: 'Dark mode',
   },
@@ -56,6 +70,10 @@ export const GUEST_HOME_TEXTS: Record<Language, Texts> = {
     book_table: 'Prenotate un tavolo',
     vouchers: 'Buoni regalo',
     directions: 'Indicazioni stradali',
+    hours: 'Orari di apertura',
+    hours_closed: 'Chiuso',
+    hours_until: (date) => `Validi fino al ${date}`,
+    hours_exceptions: 'Prossime variazioni',
     to_light: 'Tema chiaro',
     to_dark: 'Tema scuro',
   },
@@ -68,6 +86,10 @@ export const GUEST_HOME_TEXTS: Record<Language, Texts> = {
     book_table: 'Tisch reservieren',
     vouchers: 'Geschenkgutscheine',
     directions: 'Wegbeschreibung',
+    hours: 'Öffnungszeiten',
+    hours_closed: 'Geschlossen',
+    hours_until: (date) => `Gültig bis ${date}`,
+    hours_exceptions: 'Demnächst abweichend',
     to_light: 'Helle Ansicht',
     to_dark: 'Dunkle Ansicht',
   },

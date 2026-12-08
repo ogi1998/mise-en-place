@@ -5,6 +5,7 @@ import { useDisplay } from '@/components/manager/layout/Preferences'
 import GuestMeter from '@/components/manager/ui/GuestMeter'
 import LimitStepper from '@/components/manager/ui/LimitStepper'
 import { addDays, today } from '@/lib/dates'
+import type { DayHours } from '@/lib/opening-hours'
 import { limitOf, type DayLimit } from '@/services/bookings/guest-limit'
 
 type TimetableHeaderProps = {
@@ -15,13 +16,18 @@ type TimetableHeaderProps = {
   limit?: DayLimit | null
   /** null = use the standard again */
   onLimitChange?: (limit: DayLimit, own: number | null) => void
-  specialDayLabel?: string
-  isClosed?: boolean
+  /** Shown when the day is closed or has holiday hours. */
+  hours?: DayHours | null
   eventNames?: string[]
 }
 
-export default function TimetableHeader({ date, onDateChange, guests = 0, limit = null, onLimitChange, specialDayLabel, isClosed, eventNames }: TimetableHeaderProps) {
+export default function TimetableHeader({ date, onDateChange, guests = 0, limit = null, onLimitChange, hours, eventNames }: TimetableHeaderProps) {
   const display = useDisplay()
+  const isClosed = hours?.services.length === 0
+  const dayNote = !hours ? null
+    : hours.source === 'closed_date' ? `Closed${hours.label ? `: ${hours.label}` : ''}`
+    : hours.source === 'holiday' ? isClosed ? `Closed online: ${hours.label}` : `Holiday hours · ${hours.services.map(({ from, to }) => `${display.time(from)}–${display.time(to)}`).join(', ')}`
+    : isClosed ? 'Closed by the opening hours' : null
 
   return (
     <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-black/6 bg-white px-6 py-2">
@@ -43,13 +49,13 @@ export default function TimetableHeader({ date, onDateChange, guests = 0, limit 
         {display.date(date, { weekday: 'long', month: 'long' })}
       </p>
 
-      {specialDayLabel && (
+      {dayNote && (
         <span className={`px-2 py-0.5 rounded-md text-[11px] font-medium ${
           isClosed
             ? 'bg-red-50 text-red-600'
             : 'bg-amber-50 text-amber-700'
         }`}>
-          {isClosed ? `Closed · ${specialDayLabel}` : `Modified hours · ${specialDayLabel}`}
+          {dayNote}
         </span>
       )}
 

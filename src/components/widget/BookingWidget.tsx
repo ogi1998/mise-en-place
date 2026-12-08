@@ -57,6 +57,8 @@ type Props = {
   restaurant: GuestRestaurant & { slug: string }
   serviceAreas: WidgetServiceArea[]
   events: WidgetEvent[]
+  /** Days that can't be picked, 'YYYY-MM-DD'. */
+  closedDays: string[]
   languages: Language[]
   initialLanguage: Language
 }
@@ -66,6 +68,7 @@ export default function BookingWidget({
   restaurant,
   serviceAreas,
   events,
+  closedDays,
   languages,
   initialLanguage,
 }: Props) {
@@ -172,6 +175,7 @@ export default function BookingWidget({
           )}
           {step === 'datetime' && (
             <StepDateTime
+              closedDays={closedDays}
               booking={booking}
               language={language}
               restaurantId={restaurantId}

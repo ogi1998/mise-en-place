@@ -1,6 +1,7 @@
 import type { DaySchedule, TimetableBooking, TimetableTable } from './types'
 import { holdsPlace, isAtTable } from '@/lib/bookings'
 import { minutesOfDay } from '@/lib/dates'
+import type { Service } from '@/lib/opening-hours'
 
 export const COL_WIDTH = 20   // px per 15min slot (default, kept for backward compat)
 export const ROW_HEIGHT = 52  // px per table row
@@ -19,6 +20,14 @@ export const DEFAULT_ZOOM_INDEX = 2
 export function timeToMinutes(time: string): number {
   const [h, m] = time.split(':').map(Number)
   return h * 60 + m
+}
+
+/** 16:00–23:00, extended to the opening hours and the bookings of the day, in whole hours from 06:00 to 24:00. */
+export function gridHours(services: Service[], bookings: Pick<TimetableBooking, 'start_time' | 'end_time'>[]): DaySchedule {
+  const starts = [16 * 60, ...services.map(({ from }) => timeToMinutes(from)), ...bookings.map((b) => minutesOfDay(b.start_time))]
+  const ends = [23 * 60, ...services.map(({ to }) => timeToMinutes(to)), ...bookings.map((b) => minutesOfDay(b.end_time))]
+  const hour = (value: number) => `${String(Math.min(24, Math.max(6, value))).padStart(2, '0')}:00`
+  return { open_time: hour(Math.floor(Math.min(...starts) / 60)), close_time: hour(Math.ceil(Math.max(...ends) / 60)) }
 }
 
 // Generate time labels for the grid header

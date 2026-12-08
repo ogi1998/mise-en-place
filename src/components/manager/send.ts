@@ -1,5 +1,7 @@
+export type ChangeResult<T> = (T & { error?: undefined }) | { error: string; code?: string }
+
 /** A change through one of our manager routes. `error` is ready to show, `code` tells special ones apart. A Blob is sent as the file itself. */
-export async function sendChange<T extends object>(url: string, method: string, body?: object): Promise<(T & { error?: undefined }) | { error: string; code?: string }> {
+export async function sendChange<T extends object>(url: string, method: string, body?: object): Promise<ChangeResult<T>> {
   const isFile = body instanceof Blob
   const response = await fetch(url, {
     method,

@@ -332,6 +332,42 @@ export type Database = {
           },
         ]
       }
+      closed_dates: {
+        Row: {
+          created_at: string
+          date_from: string
+          date_to: string
+          id: string
+          reason: string | null
+          restaurant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          date_from: string
+          date_to: string
+          id?: string
+          reason?: string | null
+          restaurant_id: string
+        }
+        Update: {
+          created_at?: string
+          date_from?: string
+          date_to?: string
+          id?: string
+          reason?: string | null
+          restaurant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "closed_dates_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_signups: {
         Row: {
           access_token: string
@@ -843,6 +879,48 @@ export type Database = {
             foreignKeyName: "number_series_restaurant_id_fkey"
             columns: ["restaurant_id"]
             isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      opening_hours: {
+        Row: {
+          holidays: NonNullable<Json>
+          rest: NonNullable<Json>
+          restaurant_id: string
+          slot_interval: number
+          summer: NonNullable<Json>
+          summer_from: string
+          summer_to: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          holidays: NonNullable<Json>
+          rest: NonNullable<Json>
+          restaurant_id: string
+          slot_interval: number
+          summer: NonNullable<Json>
+          summer_from: string
+          summer_to: string
+          updated_at?: string
+        }
+        Update: {
+          holidays?: NonNullable<Json>
+          rest?: NonNullable<Json>
+          restaurant_id?: string
+          slot_interval?: number
+          summer?: NonNullable<Json>
+          summer_from?: string
+          summer_to?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opening_hours_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: true
             referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },

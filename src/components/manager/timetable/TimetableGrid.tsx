@@ -118,14 +118,6 @@ export default function TimetableGrid({
 	const rowHeight = (row: string) => stackBookings(bookingsIn(row)).count * ROW_HEIGHT;
 	const unassignedBookings = bookingsIn(areaId);
 
-	if (schedule.is_closed) {
-		return (
-			<div className='flex h-full items-center justify-center bg-[#faf9f6]'>
-				<p className='text-sm text-[#a09880]'>Closed on this date</p>
-			</div>
-		)
-	}
-
 	return (
 		<div className='flex h-full flex-col overflow-hidden bg-[#faf9f6]'>
 			<div className='flex flex-1 overflow-hidden' style={{ minHeight: 0 }}>

@@ -1,10 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { LATEST_START, STANDARD_MINUTES } from '@/lib/bookings'
-import { addDays, dayOfWeek, today } from '@/lib/dates'
+import { addDays, minutesOfDay, today } from '@/lib/dates'
+import { hoursOn, offeredTimes } from '@/lib/opening-hours'
 import type { Database } from '@/types/supabase'
 import { getDayGuests } from '@/services/bookings/guest-limit'
-import { getBookingRules, getSpecialDay, getWeeklySchedule } from './queries'
-import { closesTables, eventMinutes, generateRawSlots, timeToMinutes } from './utils'
+import { getOpeningHours } from '@/services/opening-hours'
+import { getBookingRules } from './queries'
+import { closesTables, eventMinutes, timeToMinutes } from './utils'
 
 type Params = {
   restaurantId: string
@@ -35,59 +37,20 @@ export async function getAvailableSlots(
     return { slots: [] }
   }
 
-  // 3. Get hours for the date
-  const specialDay = await getSpecialDay(supabase, restaurantId, date)
+  // 3. The times of the day's opening hours
+  const opening = await getOpeningHours(supabase, restaurantId, date)
+  if (!opening) return { slots: [] }
+  const { services } = hoursOn(date, opening.hours, opening.closedDates)
+  if (!services.length) return { slots: [], closed: true }
+  const earliest = date === today() ? minutesOfDay() + rules.min_time_before_slot : 0
+  const times = offeredTimes(services, opening.hours.slot_interval, earliest)
+  if (times.length === 0) return { slots: [] }
 
-  let openTime: string | null = null
-  let closeTime: string | null = null
-  let pauseFrom: string | null = null
-  let pauseTo: string | null = null
-  let slotInterval: number = 30
-
-  if (specialDay) {
-    if (specialDay.type === 'closed') {
-      return { slots: [], closed: true }
-    }
-    openTime = specialDay.open_time
-    closeTime = specialDay.close_time
-    pauseFrom = specialDay.pause_from
-    pauseTo = specialDay.pause_to
-    slotInterval = specialDay.slot_interval ?? 30
-  } else {
-    const schedule = await getWeeklySchedule(supabase, serviceAreaId, dayOfWeek(date))
-    if (!schedule || !schedule.is_open) {
-      return { slots: [], closed: true }
-    }
-    openTime = schedule.open_time
-    closeTime = schedule.close_time
-    pauseFrom = schedule.pause_from
-    pauseTo = schedule.pause_to
-    slotInterval = schedule.slot_interval
-  }
-
-  if (!openTime || !closeTime) {
-    return { slots: [] }
-  }
-
-  // 4. Generate raw slots
-  const rawSlots = generateRawSlots({
-    openTime,
-    closeTime,
-    pauseFrom,
-    pauseTo,
-    slotInterval,
-    bookingBeforeClosing: rules.booking_before_closing,
-    minTimeBeforeSlot: rules.min_time_before_slot,
-    date,
-  })
-
-  if (rawSlots.length === 0) return { slots: [] }
-
-  // 5. The whole party must fit under the guest limit. The database checks it again when the booking is saved.
+  // 4. The whole party must fit under the guest limit. The database checks it again when the booking is saved.
   const day = await getDayGuests(supabase, restaurantId, date)
   if (!day || day.guests + partySize > day.limit) return { slots: [] }
 
-  // 6. Restaurant events close table booking. Other kinds don't affect tables (#51); #59 shows the event instead.
+  // 5. Restaurant events close table booking. Other kinds don't affect tables (#51); #59 shows the event instead.
   const { data: eventRows, error: eventsError } = await supabase
     .from('events')
     .select('span, time_start, time_end')
@@ -104,7 +67,7 @@ export async function getAvailableSlots(
     return minutes ? [{ span, ...minutes }] : []
   })
 
-  const availableSlots = rawSlots.filter(slot => {
+  const availableSlots = times.filter(slot => {
     const slotStartMin = timeToMinutes(slot)
     const slotEndMin = slotStartMin + STANDARD_MINUTES
     return slotStartMin <= LATEST_START && !events.some(event => closesTables(event, slotStartMin, slotEndMin))

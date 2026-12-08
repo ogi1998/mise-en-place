@@ -30,7 +30,8 @@ export default function TableRow({
 	function handleDoubleClick(e: React.MouseEvent<HTMLDivElement>) {
 		const originMinutes = timeToMinutes(schedule.open_time)
 		const minutesFromStart = Math.floor(e.nativeEvent.offsetX / colWidth) * 15
-		const totalMinutes = originMinutes + minutesFromStart
+		// The cell after the closing time may already be the next day.
+		const totalMinutes = Math.min(originMinutes + minutesFromStart, 23 * 60 + 15)
 		const h = Math.floor(totalMinutes / 60).toString().padStart(2, '0')
 		const m = (totalMinutes % 60).toString().padStart(2, '0')
 		onNewBooking(table, areaId, `${h}:${m}`)

@@ -59,7 +59,7 @@ const SECTIONS: NavSection[] = [
 
 export type SettingsGroup = { label: string; pages: NavLink[] }
 
-/** The one settings menu. Opening hours and Inside & Terrace (#64, #65) go under Restaurant. */
+/** The one settings menu. Inside & Terrace (#65) goes under Restaurant. */
 const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     label: 'General',
@@ -72,10 +72,9 @@ const SETTINGS_GROUPS: SettingsGroup[] = [
     label: 'Restaurant',
     pages: [
       { href: '/settings/guest-limit', label: 'Guest limit', icon: 'guests', module: 'guest_limit' },
-      { href: '/settings/schedule', label: 'Weekly schedule', icon: 'clock', module: 'schedule' },
+      { href: '/settings/opening-hours', label: 'Opening hours', icon: 'clock', module: 'opening_hours' },
       { href: '/settings/service-areas', label: 'Service areas', icon: 'map', module: 'service_areas' },
       { href: '/settings/tables', label: 'Tables', icon: 'tables', module: 'tables' },
-      { href: '/settings/special-days', label: 'Special days', icon: 'calendar', module: 'special_days' },
       { href: '/settings/guest-pages', label: 'Guest pages', icon: 'globe' },
     ],
   },
@@ -112,7 +111,6 @@ export function isActivePath(pathname: string, href: string): boolean {
 const LIGHT_ONLY_PATHS = [
   '/timetable', '/calendar', '/bookings', '/floor-plan', '/vouchers',
   '/settings/service-areas', '/settings/tables',
-  '/settings/special-days',
 ]
 
 export function isLightOnlyPath(pathname: string): boolean {
