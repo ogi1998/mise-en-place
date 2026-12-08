@@ -1,4 +1,5 @@
 import type { PriceParts } from '@/lib/voucher-settings'
+import type { DocumentKind, Line, Seller } from '@/services/vouchers/documents'
 import type { VoucherStatus } from '@/lib/vouchers'
 import type { Language } from '@/lib/i18n/languages'
 
@@ -57,6 +58,10 @@ export type Voucher = {
   redeemed_at: string | null
   redeemed_by_guest_id: string | null
   voided_at: string | null
+  /** For the documents; see services/vouchers/documents.ts. */
+  seller: Seller | null
+  receipt: { seller: Seller; title: DocumentKind } | null
+  lines: Line[] | null
   void_reason: string | null
   created_at: string
   updated_at: string

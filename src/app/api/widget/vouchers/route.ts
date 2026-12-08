@@ -1,4 +1,5 @@
 import { after, NextRequest, NextResponse } from 'next/server'
+import { issueDocuments } from '@/lib/documents/render'
 import { enabledLanguages, pickLanguage } from '@/lib/i18n/languages'
 import { notifyVoucherOrdered } from '@/lib/messages/notify'
 import { isModuleEnabled } from '@/lib/modules'
@@ -8,7 +9,8 @@ import { refusedPart, voucherOffer, voucherPrice } from '@/lib/voucher-settings'
 import { endWidgetLogin, getWidgetUser } from '@/lib/widget-auth'
 import { voucherOrderSchema } from '@/schemas/guest/voucher-order'
 import { voucherPath } from '@/services/guest/vouchers/ticket'
-import { getVoucherSettings } from '@/services/vouchers'
+import { documentLines } from '@/services/vouchers/documents'
+import { getVoucherSettings } from '@/services/vouchers/settings'
 
 const failed = (status = 500) => NextResponse.json({ error: 'Order failed' }, { status })
 
@@ -46,22 +48,24 @@ export async function POST(request: NextRequest) {
   const price = voucherPrice(offer, order)
   if (reason || price.total !== order.total_cents) return NextResponse.json({ reason: reason ?? 'price', offer }, { status: 409 })
 
+  const menu = order.kind === 'menu' ? order : null
+  const sold = {
+    type: menu ? 'experience_menu' as const : 'value' as const,
+    amount: order.kind === 'value' ? order.value_cents / 100 : null,
+    courses: menu?.courses ?? null, guests: menu?.guests ?? null, nights: menu?.nights ?? null,
+    wines: menu?.glasses || null, wine_guests: menu?.glasses ? menu.wine_guests : null,
+    price_cents: price.total, price_parts: price.parts,
+  }
   const { data, error } = await supabase
     .from('vouchers')
     .insert({
+      ...sold,
+      lines: documentLines(sold),
       restaurant_id: order.restaurant_id,
       request_id: order.request_id,
       status: 'awaiting_payment',
-      ...(order.kind === 'value'
-        ? { type: 'value', amount: order.value_cents / 100 }
-        : {
-            type: 'experience_menu', courses: order.courses, guests: order.guests, nights: order.nights,
-            wines: order.glasses || null, wine_guests: order.glasses ? order.wine_guests : null,
-          }),
       delivery_type: order.delivery,
       delivery_address: order.address,
-      price_cents: price.total,
-      price_parts: price.parts,
       buyer_name: `${order.first_name} ${order.last_name}`,
       buyer_email: user.email,
       consent_at: new Date().toISOString(),
@@ -78,6 +82,6 @@ export async function POST(request: NextRequest) {
   }
 
   await endWidgetLogin(request)
-  after(() => notifyVoucherOrdered(data.id))
+  after(() => Promise.all([issueDocuments(data.id), notifyVoucherOrdered(data.id)]))
   return NextResponse.json({ path: `${voucherPath(data.access_token)}?lang=${data.language}` }, { status: 201 })
 }

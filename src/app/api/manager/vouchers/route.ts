@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
+import { issueDocuments } from '@/lib/documents/render'
 import { getApiManager } from '@/lib/manager-api'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { voucherRow, voucherSchema } from '@/schemas/manager/vouchers'
@@ -12,5 +13,6 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: 'Some of the details are not valid.' }, { status: 400 })
 
   const voucher = await orderVoucher(createAdminSupabaseClient(), manager.restaurantId, voucherRow(parsed.data))
+  if (voucher) after(() => issueDocuments(voucher.id))
   return voucher ? NextResponse.json(voucher) : NextResponse.json({ error: 'Not saved. Please try again.' }, { status: 500 })
 }

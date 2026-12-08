@@ -106,6 +106,15 @@ export function refusedPart(offer: VoucherOffer, order: VoucherOrder): Refusal |
   return null
 }
 
+/**
+ * A menu with wine is sold as one package per person, also on the receipt: that is why it has one VAT rate (client, 8 Dec 2026).
+ * When only some of the guests take wine, there are two packages.
+ */
+export function menuPackages({ guests, glasses, wine_guests }: Pick<MenuOrder, 'guests' | 'glasses' | 'wine_guests'>, menu: number, wine: number) {
+  const withWine = glasses ? Math.min(wine_guests, guests) : 0
+  return [{ glasses, count: withWine, unit: menu + wine }, { glasses: 0 as const, count: guests - withWine, unit: menu }].filter(({ count }) => count > 0)
+}
+
 /** In cents, VAT included; only what costs something. */
 export type PriceParts = Partial<Record<'menu' | 'wine' | 'stay' | 'value' | 'post', number>>
 

@@ -12,7 +12,7 @@ import Toggle from '@/components/ui/Toggle'
 import { formatMoney } from '@/lib/i18n/languages'
 import { COURSES, possibleGlasses, voucherNumber, type Courses, type Glasses } from '@/lib/voucher-settings'
 import { voucherSettingsSchema, type VoucherSettingsInput } from '@/schemas/manager/settings/vouchers'
-import type { VoucherNumbers } from '@/services/vouchers'
+import type { VoucherNumbers } from '@/services/vouchers/settings'
 import { SettingRow, SettingsPanel } from './SettingsParts'
 
 type Key = keyof VoucherSettingsInput
@@ -205,10 +205,11 @@ function PairingRow({ courses, values, onChange }: { courses: Courses; values: V
     const next = chosen.includes(glasses) ? chosen.filter((other) => other !== glasses) : [...chosen, glasses].sort((a, b) => a - b)
     onChange({ pairings: { ...values.pairings, [courses]: next } })
   }
+  const menu = values[`menu_${courses}_cents`] || 0
   const glass = Number.isFinite(values.wine_glass_cents) && values.wine_glass_cents !== null ? values.wine_glass_cents : 0
 
   return (
-    <SettingRow label={`${courses} courses`} hint={chosen.length ? chosen.map((count) => `${count} glasses ${formatMoney((count * glass) / 100, 'en')}`).join(' · ') : 'No wine with this menu'}>
+    <SettingRow label={`${courses} courses`} hint={chosen.length ? chosen.map((count) => `with ${count} glasses ${formatMoney((menu + count * glass) / 100, 'en')} per guest`).join(' · ') : 'No wine with this menu'}>
       <div role="group" aria-label={`Glasses with ${courses} courses`} className="flex gap-1.5">
         {possibleGlasses(courses).map((glasses) => (
           <PressButton key={glasses} pressed={chosen.includes(glasses)} disabled={!values.offer_wine} aria-label={`${glasses} glasses`} onClick={() => pick(glasses)}>{glasses}</PressButton>

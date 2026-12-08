@@ -2,7 +2,7 @@ import { readOpenLink, type OpenLinkParams } from '@/lib/open-link'
 import { requireModule } from '@/lib/require-module'
 import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import { getVouchers } from '@/services/manager/vouchers/queries'
-import { getVoucherNumbers, getVoucherSettings } from '@/services/vouchers'
+import { getVoucherNumbers, getVoucherSettings } from '@/services/vouchers/settings'
 import VouchersShell from '@/components/manager/vouchers/VouchersShell'
 
 export default async function VouchersPage({ searchParams }: { searchParams: OpenLinkParams }) {

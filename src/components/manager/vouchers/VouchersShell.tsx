@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Ban, Plus, Pencil, Trash2, Gift, Eye, BadgeCheck, AlertTriangle, ToggleLeft } from 'lucide-react'
+import { Ban, FileText, Plus, Pencil, Trash2, Gift, Eye, BadgeCheck, AlertTriangle, ToggleLeft } from 'lucide-react'
 import { sendChange } from '@/components/manager/send'
 import { canDeleteVoucher, canEditVoucher, isPastValidity, voucherActions, type VoucherAction, type VoucherStatus } from '@/lib/vouchers'
 import VoucherModal from '@/components/manager/vouchers/VoucherModal'
@@ -11,6 +11,7 @@ import { useAuthStore } from '@/store/authStore'
 import type { Voucher } from '@/services/manager/vouchers/types'
 import { formatMoney } from '@/lib/i18n/languages'
 import { plural } from '@/lib/plural'
+import { DOCUMENTS, voucherDocuments } from '@/services/vouchers/documents'
 import { useDisplay } from '@/components/manager/layout/Preferences'
 
 type Props = {
@@ -395,6 +396,11 @@ export default function VouchersShell({ initialVouchers, payee, vouchersEnabled 
                         >
                           <Eye size={13} />
                         </button>
+                        {DOCUMENTS.filter((kind) => !['later', 'closed', undefined].includes(voucherDocuments(voucher)[kind])).map((kind) => (
+                          <a key={kind} href={`/api/manager/vouchers/${voucher.id}/documents/${kind}.pdf`} target="_blank" rel="noreferrer" title={kind === 'racun' ? 'Open receipt' : 'Open pro-forma'} className="p-1.5 text-[#a09880] hover:text-[#1a1a18] transition-colors">
+                            <FileText size={13} />
+                          </a>
+                        ))}
                         {canEditVoucher(voucher.status) && (
                           <button onClick={() => openEdit(voucher)} disabled={isLoading} title="Edit" className="p-1.5 text-[#a09880] hover:text-[#1a1a18] transition-colors disabled:opacity-40">
                             <Pencil size={13} />

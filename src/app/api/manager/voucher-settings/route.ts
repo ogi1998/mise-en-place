@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getApiManager } from '@/lib/manager-api'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { voucherSettingsSchema } from '@/schemas/manager/settings/vouchers'
-import { getVoucherNumbers } from '@/services/vouchers'
+import { getVoucherNumbers } from '@/services/vouchers/settings'
 
 /** Saves all voucher settings together. New prices count for new orders only. Answers with the numbers as they are now. */
 export async function PUT(request: NextRequest) {

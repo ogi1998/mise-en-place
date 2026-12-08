@@ -3,6 +3,7 @@ import { getApiManager } from '@/lib/manager-api'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { eraseGuestSchema } from '@/schemas/manager/guests'
 import { confirmsErase, personRecords, toGuest } from '@/services/manager/guests/people'
+import { keepOnlyReceipts } from '@/services/vouchers/document-files'
 import { getPerson } from '@/services/manager/guests/queries'
 
 const refuse = (error: string, status: number) => NextResponse.json({ error }, { status })
@@ -30,11 +31,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!person) return refuse(FAILED, 500)
   if (!confirmsErase(toGuest(person), parsed.data.confirm)) return refuse('What you typed doesn’t match this guest. Nothing was erased.', 400)
 
-  const { error } = await createAdminSupabaseClient().rpc('erase_guest', { p_restaurant_id: restaurantId, ...personRecords(person) })
+  const records = personRecords(person)
+  const { error } = await createAdminSupabaseClient().rpc('erase_guest', { p_restaurant_id: restaurantId, ...records })
   if (error) {
     const reason = REFUSED[error.message]
     if (!reason) console.error('[manager/guests erase]', error)
     return reason ? refuse(reason, 409) : refuse(FAILED, 500)
   }
+  // Their pro-formas have the name and address too.
+  await Promise.all(records.p_vouchers.map((voucher) => keepOnlyReceipts({ id: voucher, restaurant_id: restaurantId })))
   return NextResponse.json({ erased: true })
 }

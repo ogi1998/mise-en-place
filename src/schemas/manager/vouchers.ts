@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { VOUCHER_ACTIONS } from '@/lib/vouchers'
+import { documentLines } from '@/services/vouchers/documents'
 
 const short = z.string().trim().max(120)
 
@@ -38,10 +39,14 @@ export type VoucherFormData = z.infer<typeof voucherSchema>
 
 /** The columns to save: only what belongs to the type and delivery, empty texts as null. */
 export function voucherRow(data: VoucherFormData) {
+  const amount = data.type === 'value' ? data.amount : null
+  const price_cents = amount ? Math.round(amount * 100) : null
   return {
     ...data,
-    amount: data.type === 'value' ? data.amount : null,
-    price_cents: data.type === 'value' && data.amount ? Math.round(data.amount * 100) : null,
+    amount,
+    price_cents,
+    // Menus added by hand have no price until #74.
+    lines: price_cents ? documentLines({ ...data, amount, price_cents, guests: null, nights: null, price_parts: null }) : null,
     courses: data.type === 'experience_menu' ? data.courses : null,
     wine_guests: data.type === 'wine_pairing' ? data.wine_guests : null,
     hotel_addon: data.type === 'experience_menu' && data.hotel_addon,
