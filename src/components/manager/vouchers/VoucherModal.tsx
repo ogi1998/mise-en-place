@@ -226,14 +226,14 @@ export default function VoucherModal({ voucher, onClose, onSaved }: Props) {
 
           <div className="border-t border-[#e8e4dc] pt-4 space-y-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#a09880]">Recipient</p>
-            <Field label="Recipient name (if different from buyer)" error={errors.recipient_name?.message}>
+            <Field label="Gift for (only for you, not printed)" error={errors.recipient_name?.message}>
               <input
                 {...register('recipient_name')}
-                placeholder="Leave blank if same as buyer"
+                placeholder="Who the voucher is for"
                 className={inputClass}
               />
             </Field>
-            <Field label="Personal dedication (optional)" error={errors.dedication?.message}>
+            <Field label="Text on the voucher (instead of our greeting)" error={errors.dedication?.message}>
               <textarea
                 {...register('dedication')}
                 placeholder="e.g. Happy Birthday! Enjoy your special evening."

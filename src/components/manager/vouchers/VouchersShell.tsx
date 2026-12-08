@@ -1,448 +1,218 @@
 'use client'
 
-import { useState } from 'react'
-import { Ban, FileText, Plus, Pencil, Trash2, Gift, Eye, BadgeCheck, AlertTriangle, ToggleLeft } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react'
+import { useDisplay } from '@/components/manager/layout/Preferences'
 import { sendChange } from '@/components/manager/send'
-import { canDeleteVoucher, canEditVoucher, isPastValidity, voucherActions, type VoucherAction, type VoucherStatus } from '@/lib/vouchers'
-import VoucherModal from '@/components/manager/vouchers/VoucherModal'
-import type { Payee } from '@/lib/payments/bank-transfer'
-import VoucherPreviewModal from '@/components/manager/vouchers/VoucherPreviewModal'
-import { useAuthStore } from '@/store/authStore'
-import type { Voucher } from '@/services/manager/vouchers/types'
+import { Figure } from '@/components/manager/ui/Tile'
+import Button from '@/components/ui/Button'
+import { FilterChip } from '@/components/ui/Chip'
+import { cn } from '@/components/ui/cn'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import { Input } from '@/components/ui/Field'
+import IconButton from '@/components/ui/IconButton'
+import { useToast } from '@/components/ui/Toast'
 import { formatMoney } from '@/lib/i18n/languages'
 import { plural } from '@/lib/plural'
-import { DOCUMENTS, voucherDocuments } from '@/services/vouchers/documents'
-import { useDisplay } from '@/components/manager/layout/Preferences'
+import { isPastValidity } from '@/lib/vouchers'
+import { isInVoucherTab, searchVouchers, voucherFigures, VOUCHER_TABS, type VoucherTab } from '@/services/manager/vouchers/list'
+import type { Voucher } from '@/services/manager/vouchers/types'
+import type { VoucherTask } from './VoucherMenu'
+import VoucherModal from './VoucherModal'
+import VoucherRow from './VoucherRow'
 
 type Props = {
-  initialVouchers: Voucher[]
-  payee: Payee | null
-  vouchersEnabled?: boolean
-  /** Until the first voucher number is set, nothing can be issued. */
-  needsFirstNumber: boolean
-  isPractice: boolean
-  /** Marked and scrolled to. */
+  vouchers: Voucher[]
+  /** Marked and scrolled to: links from search and Home. */
   openId: string | null
+  /** 'YYYY-MM-DD' in Ljubljana */
+  today: string
+  /** 'DM-2026-36'; null until the first number is set, and nothing can be marked paid before. */
+  nextNumber: string | null
+  needsFirstNumber: boolean
+  needsBankDetails: boolean
+  isOnline: boolean
+  isPractice: boolean
 }
 
-type FilterTab = 'all' | VoucherStatus
+const TABS: Record<VoucherTab, string> = { all: 'All', awaiting_payment: 'Awaiting payment', paid: 'Paid', gift: 'Gifts', closed: 'Closed' }
 
-function formatVoucherDetails(voucher: Voucher): string {
-  switch (voucher.type) {
-    case 'value':
-      return voucher.amount ? `€${voucher.amount}` : '—'
-    case 'experience_menu':
-      return [
-        `${voucher.courses ?? '?'}-course menu${voucher.hotel_addon ? ' + hotel' : ''}`,
-        voucher.guests && plural(voucher.guests, 'guest'),
-        voucher.wines && `${voucher.wines} glasses × ${voucher.wine_guests}`,
-        voucher.nights && plural(voucher.nights, 'night'),
-      ].filter(Boolean).join(' · ')
-    case 'wine_pairing':
-      return `Wine pairing${voucher.wine_guests ? ` · ${voucher.wine_guests} guests` : ''}`
-    case 'hotel_addon':
-      return 'Hotel accommodation'
-  }
-}
+// Smaller screens leave some out, like the cells in VoucherRow.
+const COLUMNS: { label: string; className?: string }[] = [
+  { label: 'Voucher no.' },
+  { label: 'Order no.', className: 'hidden lg:table-cell' },
+  { label: 'Date', className: 'hidden xl:table-cell' },
+  { label: 'Ordered by' },
+  { label: 'Voucher', className: 'hidden md:table-cell' },
+  { label: 'Total', className: 'hidden text-right sm:table-cell' },
+  { label: 'Delivery', className: 'hidden xl:table-cell' },
+  { label: 'Status', className: 'hidden sm:table-cell' },
+]
 
-function formatTypeLabel(type: Voucher['type']): string {
-  switch (type) {
-    case 'value': return 'Value'
-    case 'experience_menu': return 'Experience'
-    case 'wine_pairing': return 'Wine'
-    case 'hotel_addon': return 'Hotel'
-  }
-}
+const PER_PAGE = 50
+const money = (cents: number) => formatMoney(cents / 100, 'en')
 
-function formatDeliveryLabel(type: Voucher['delivery_type']): string {
-  switch (type) {
-    case 'digital': return 'Digital'
-    case 'print': return 'Print at home'
-    case 'physical': return 'Physical post'
-    case 'pickup': return 'Pickup at the desk'
-  }
-}
+export default function VouchersShell({ vouchers, openId, today, nextNumber, needsFirstNumber, needsBankDetails, isOnline, isPractice }: Props) {
+  const router = useRouter()
+  const toast = useToast()
+  const [tab, setTab] = useState<VoucherTab>('all')
+  const [query, setQuery] = useState('')
+  const [wantedPage, setPage] = useState(() => Math.max(0, Math.floor(vouchers.findIndex(({ id }) => id === openId) / PER_PAGE)))
+  const [form, setForm] = useState<{ voucher?: Voucher } | null>(null)
+  const [asked, setAsked] = useState<{ voucher: Voucher; task: Exclude<VoucherTask, 'edit'> } | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const [problem, setProblem] = useState('')
 
-const STATUS: Record<VoucherStatus, { label: string; style: string }> = {
-  awaiting_payment: { label: 'Awaiting payment', style: 'bg-amber-50 text-amber-700' },
-  paid: { label: 'Paid', style: 'bg-green-50 text-green-700' },
-  gift: { label: 'Gift from the house', style: 'bg-blue-50 text-blue-700' },
-  redeemed: { label: 'Redeemed', style: 'bg-[#f0ede6] text-[#7a6a50]' },
-  void: { label: 'Void', style: 'bg-red-50 text-red-600' },
-}
+  // Orders from the website come in while the page is open in another tab.
+  useEffect(() => {
+    const onShow = () => { if (!document.hidden) router.refresh() }
+    document.addEventListener('visibilitychange', onShow)
+    return () => document.removeEventListener('visibilitychange', onShow)
+  }, [router])
 
-const TYPE_STYLES: Record<Voucher['type'], string> = {
-  value: 'bg-blue-50 text-blue-700',
-  experience_menu: 'bg-purple-50 text-purple-700',
-  wine_pairing: 'bg-rose-50 text-rose-700',
-  hotel_addon: 'bg-cyan-50 text-cyan-700',
-}
+  const found = searchVouchers(vouchers, query)
+  const listed = found.filter((voucher) => isInVoucherTab(voucher, tab))
+  const pages = Math.max(1, Math.ceil(listed.length / PER_PAGE))
+  const page = Math.min(wantedPage, pages - 1)
+  const shown = listed.slice(page * PER_PAGE, (page + 1) * PER_PAGE)
+  const { open, awaiting, gifts, paidThisYear } = voucherFigures(vouchers, today)
 
-const TABS: FilterTab[] = ['all', 'awaiting_payment', 'paid', 'gift', 'redeemed', 'void']
-const tabLabel = (tab: FilterTab) => (tab === 'all' ? 'All' : STATUS[tab].label)
-
-// Outside the component: as a ref it then runs once, when the row appears, not on every render.
-function scrollToRow(row: HTMLElement | null) {
-  row?.scrollIntoView({ block: 'center' })
-}
-
-export default function VouchersShell({ initialVouchers, payee, vouchersEnabled = false, needsFirstNumber, isPractice, openId }: Props) {
-  const display = useDisplay()
-  const { restaurant } = useAuthStore()
-  const restaurantName = restaurant?.name ?? ''
-  const logoUrl = restaurant?.logo_url ?? null
-
-  const [vouchers, setVouchers] = useState<Voucher[]>(initialVouchers)
-  const [showModal, setShowModal] = useState(false)
-  const [editing, setEditing] = useState<Voucher | undefined>(undefined)
-  const [previewing, setPreviewing] = useState<Voucher | undefined>(undefined)
-  const [activeTab, setActiveTab] = useState<FilterTab>('all')
-  const [loadingId, setLoadingId] = useState<string | null>(null)
-  const [error, setError] = useState('')
-
-  function openCreate() {
-    setEditing(undefined)
-    setShowModal(true)
+  function pick(voucher: Voucher, task: VoucherTask) {
+    setProblem('')
+    if (task === 'edit') setForm({ voucher })
+    else setAsked({ voucher, task })
   }
 
-  function openEdit(voucher: Voucher) {
-    setEditing(voucher)
-    setShowModal(true)
+  async function confirm() {
+    if (!asked) return
+    const { voucher, task } = asked
+    setIsSaving(true)
+    setProblem('')
+    const url = `/api/manager/vouchers/${voucher.id}`
+    const result = task === 'delete' ? await sendChange<{ id: string; code?: string }>(url, 'DELETE') : await sendChange<Voucher>(`${url}/status`, 'POST', { action: task })
+    setIsSaving(false)
+    if (result.error !== undefined) return setProblem(result.error)
+    setAsked(null)
+    toast({ message: { mark_paid: `Paid. The voucher number is ${result.code}.`, redeem: `${voucher.code} is redeemed.`, void: `${voucher.code} is cancelled.`, delete: `${voucher.code} is deleted.` }[task] })
+    router.refresh()
   }
-
-  function handleSaved(voucher: Voucher) {
-    setVouchers(prev => {
-      const exists = prev.find(v => v.id === voucher.id)
-      return exists
-        ? prev.map(v => v.id === voucher.id ? voucher : v)
-        : [voucher, ...prev]
-    })
-    setShowModal(false)
-  }
-
-  async function act(voucher: Voucher, action: VoucherAction, question: string) {
-    if (!window.confirm(question)) return
-    setLoadingId(voucher.id)
-    setError('')
-    const result = await sendChange<Voucher>(`/api/manager/vouchers/${voucher.id}/status`, 'POST', { action })
-    setLoadingId(null)
-    if (result.error !== undefined) return setError(result.error)
-    setVouchers(prev => prev.map(v => v.id === result.id ? result : v))
-  }
-
-  function markPaid(voucher: Voucher) {
-    const address = voucher.delivery_type === 'physical'
-      ? [voucher.delivery_address?.street, voucher.delivery_address?.postal_code, voucher.delivery_address?.city, voucher.delivery_address?.country].filter(Boolean).join(', ') || 'no address on file'
-      : null
-    return act(voucher, 'mark_paid', [
-      `Has the payment for ${voucher.code} arrived?`,
-      'It gets its voucher number and is valid for six months from today. The buyer gets an email. This can’t be undone.',
-      address && `Print it and post it to: ${address}`,
-    ].filter(Boolean).join('\n\n'))
-  }
-
-  const redeem = (voucher: Voucher) =>
-    act(voucher, 'redeem', `${isPastValidity(voucher) ? `This voucher was valid until ${display.date(voucher.expires_at!)}. You can still accept it.\n\n` : ''}Redeem ${voucher.code}? It is used up completely, and this can’t be undone.`)
-
-  const cancel = (voucher: Voucher) =>
-    act(voucher, 'void', `Cancel ${voucher.code}? This can’t be undone, and the buyer gets no email.${voucher.status === 'paid' ? '\n\nIt is already paid: refund it by bank transfer, the app doesn’t.' : ''}`)
-
-  async function handleDelete(voucher: Voucher) {
-    if (!window.confirm(`Delete ${voucher.code}? This can’t be undone. The number is not used again.`)) return
-    setLoadingId(voucher.id)
-    setError('')
-    const result = await sendChange<{ id: string }>(`/api/manager/vouchers/${voucher.id}`, 'DELETE')
-    setLoadingId(null)
-    if (result.error !== undefined) return setError(result.error)
-    setVouchers(prev => prev.filter(v => v.id !== voucher.id))
-  }
-
-  const inTab = (tab: FilterTab) => vouchers.filter(v => tab === 'all' || v.status === tab)
-  const filtered = inTab(activeTab)
-
-  // Gifts, samples, unpaid and cancelled ones bring no money.
-  const sold = vouchers.filter(v => !v.is_gift && !v.is_practice && (v.status === 'paid' || v.status === 'redeemed'))
-  const valueOf = (list: Voucher[]) => list.reduce((sum, v) => sum + (v.price_cents ?? 0) / 100, 0)
-  const totalSoldValue = valueOf(sold)
-  const outstandingValue = valueOf(sold.filter(v => v.status === 'paid'))
 
   return (
-    <>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="font-serif text-[26px] font-normal text-[#1a1a18]">Vouchers</h1>
-            <p className="mt-0.5 text-[13px] text-black/40">Manage gift vouchers and redemptions</p>
-          </div>
-          <button
-            onClick={openCreate}
-            className="flex items-center gap-1.5 px-4 py-2 text-sm bg-[#1a1a18] text-[#f5f0e8] rounded-md hover:bg-[#2a2a26] transition-colors"
-          >
-            <Plus size={14} />
-            New voucher
-          </button>
+    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-ink">Vouchers</h1>
+          <p className="mt-1 text-ui text-muted">Orders from your website and vouchers you add, newest first.</p>
         </div>
+        <Button variant="primary" onClick={() => setForm({})}><Plus size={16} aria-hidden /> New voucher</Button>
+      </header>
 
-        {/* Status banners */}
-        {!vouchersEnabled && (
-          <div className="flex items-center gap-3 px-4 py-3 bg-[#f5f0e8] border border-[#e0d8cc] rounded-xl">
-            <ToggleLeft size={16} className="text-[#a09880] shrink-0" />
-            <p className="text-[13px] text-[#7a7060]">
-              Online voucher ordering is <strong className="text-[#1a1a18]">disabled</strong>.
-              Enable it in{' '}
-              <a href="/settings/vouchers" className="underline text-[#1a1a18] hover:text-[#7a7060]">
-                Voucher settings
-              </a>.
-            </p>
-          </div>
-        )}
-        {isPractice && (
-          <div className="flex items-center gap-3 px-4 py-3 bg-blue-50 border border-blue-200 rounded-xl">
-            <AlertTriangle size={16} className="text-blue-600 shrink-0" />
-            <p className="text-[13px] text-blue-900">
-              <strong>Practice mode is on.</strong> New vouchers are samples (VZOREC) and don’t count. Switch it off in{' '}
-              <a href="/settings/vouchers" className="underline font-medium hover:opacity-70">Voucher settings</a>.
-            </p>
-          </div>
-        )}
-        {needsFirstNumber && !isPractice && (
-          <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl">
-            <AlertTriangle size={16} className="text-amber-500 shrink-0" />
-            <p className="text-[13px] text-amber-800">
-              Before you can mark a voucher paid, set your first voucher number in{' '}
-              <a href="/settings/vouchers" className="underline font-medium hover:opacity-70">Voucher settings</a>.
-            </p>
-          </div>
-        )}
-        {vouchersEnabled && !payee && (
-          <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl">
-            <AlertTriangle size={16} className="text-amber-500 shrink-0" />
-            <p className="text-[13px] text-amber-800">
-              Business or bank details are incomplete — buyers won&apos;t see payment instructions after ordering.
-              Add them in{' '}
-              <a href="/settings/general" className="underline font-medium hover:opacity-70">
-                General settings
-              </a>.
-            </p>
-          </div>
-        )}
+      {isPractice && <Notice tone="info" href="/settings/vouchers"><b>Practice mode is on.</b> New vouchers are samples (VZOREC) and don’t count.</Notice>}
+      {needsFirstNumber && !isPractice && <Notice tone="wait" href="/settings/vouchers">Before you can mark a voucher paid, set your first voucher number.</Notice>}
+      {!isOnline && <Notice tone="neutral" href="/settings/vouchers">Guests can’t order vouchers online: it is switched off.</Notice>}
+      {isOnline && needsBankDetails && <Notice tone="wait" href="/settings/general">Business or bank details are missing, so guests can’t order vouchers online.</Notice>}
 
-        {/* Revenue stats */}
-        {vouchers.length > 0 && (
-          <div className="grid grid-cols-4 gap-3">
-            {[
-              { label: 'Sold', value: String(sold.length) },
-              { label: 'Redeemed', value: String(inTab('redeemed').length) },
-              { label: 'Value sold', value: totalSoldValue > 0 ? `€${totalSoldValue.toFixed(0)}` : '—' },
-              { label: 'Outstanding', value: outstandingValue > 0 ? `€${outstandingValue.toFixed(0)}` : '—', highlight: outstandingValue > 0 },
-            ].map(stat => (
-              <div key={stat.label} className="bg-white rounded-xl border border-[#e8e4dc] px-4 py-3">
-                <p className="text-[11px] text-[#a09880] uppercase tracking-wider">{stat.label}</p>
-                <p className={`text-xl font-semibold mt-0.5 ${stat.highlight ? 'text-amber-600' : 'text-[#1a1a18]'}`}>
-                  {stat.value}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
+      <section aria-label="Vouchers in numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Figure label="Open value" value={money(open.cents)} note={`${open.count} paid, not yet redeemed`} />
+        <Figure label="Awaiting payment" value={money(awaiting.cents)} note={awaiting.count ? `${plural(awaiting.count, 'transfer')} to match` : 'Nothing to match'} />
+        <Figure label="Gifts from the house" value={gifts} note="Not yet redeemed" />
+        <Figure label={`Paid in ${today.slice(0, 4)}`} value={paidThisYear.count} unit={paidThisYear.count === 1 ? 'voucher' : 'vouchers'} note={[money(paidThisYear.cents), nextNumber && `next ${nextNumber}`].filter(Boolean).join(' · ')} />
+      </section>
 
-        {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">{error}</p>}
-
-        {/* Status tabs */}
-        <div className="flex gap-1 border-b border-[#e8e4dc]">
-          {TABS.map(tab => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`flex items-center gap-1.5 px-3 py-2 text-[13px] border-b-2 -mb-px transition-colors ${
-                activeTab === tab
-                  ? 'border-[#1a1a18] text-[#1a1a18] font-medium'
-                  : 'border-transparent text-[#7a7060] hover:text-[#1a1a18]'
-              }`}
-            >
-              {tabLabel(tab)}
-              {inTab(tab).length > 0 && (
-                <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${
-                  activeTab === tab
-                    ? 'bg-[#1a1a18] text-[#f5f0e8]'
-                    : 'bg-[#e8e4dc] text-[#7a7060]'
-                }`}>
-                  {inTab(tab).length}
-                </span>
-              )}
-            </button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label="Status" className="flex flex-wrap gap-1.5">
+          {VOUCHER_TABS.map((value) => (
+            <FilterChip key={value} pressed={tab === value} onClick={() => { setTab(value); setPage(0) }}>
+              {TABS[value]}
+              <span className="text-label text-quiet tabular-nums">{found.filter((voucher) => isInVoucherTab(voucher, value)).length}</span>
+            </FilterChip>
           ))}
         </div>
-
-        {/* Empty state */}
-        {filtered.length === 0 && (
-          <div className="bg-white rounded-xl border border-[#e8e4dc] py-16 text-center">
-            <Gift className="mx-auto mb-3 text-[#a09880]" size={28} />
-            <p className="text-sm text-[#7a7060]">
-              {activeTab === 'all' ? 'No vouchers yet' : `No vouchers here: ${tabLabel(activeTab)}`}
-            </p>
-            {activeTab === 'all' && (
-              <p className="mt-1 text-xs text-[#a09880]">Create your first voucher to get started</p>
-            )}
-          </div>
-        )}
-
-        {/* Voucher list */}
-        {filtered.length > 0 && (
-          <div className="bg-white rounded-xl border border-[#e8e4dc] overflow-hidden">
-            {/* Table header */}
-            <div className="grid grid-cols-[130px_1fr_1fr_1fr_130px_180px] gap-4 px-5 py-2.5 border-b border-[#e8e4dc] bg-[#faf9f6]">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a09880]">Number</p>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a09880]">Buyer</p>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a09880]">Recipient</p>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a09880]">Details</p>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a09880]">Valid until</p>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a09880]">Status</p>
-            </div>
-
-            {filtered.map((voucher, idx) => {
-              const isLoading = loadingId === voucher.id
-
-              return (
-                <div
-                  key={voucher.id}
-                  ref={voucher.id === openId ? scrollToRow : undefined}
-                  className={`grid grid-cols-[130px_1fr_1fr_1fr_130px_180px] gap-4 px-5 py-3.5 items-center ${
-                    idx < filtered.length - 1 ? 'border-b border-[#e8e4dc]' : ''
-                  } ${isLoading ? 'opacity-50' : ''} ${voucher.id === openId ? 'bg-wait-bg' : ''}`}
-                >
-                  {/* Code + type */}
-                  <div className="min-w-0">
-                    <p className="text-sm font-mono font-medium text-[#1a1a18]">{voucher.code}</p>
-                    {voucher.order_number && voucher.order_number !== voucher.code && <p className="text-[11px] text-[#a09880]">Order {voucher.order_number}</p>}
-                    {voucher.status === 'awaiting_payment' && <p className="text-[11px] text-[#a09880]">Voucher no. after payment</p>}
-                    {voucher.is_practice && <span className="mt-1 mr-1 inline-block rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-medium text-white">Sample</span>}
-                    <span className={`mt-1 inline-block text-[10px] font-medium px-1.5 py-0.5 rounded ${TYPE_STYLES[voucher.type]}`}>
-                      {formatTypeLabel(voucher.type)}
-                    </span>
-                  </div>
-
-                  {/* Buyer */}
-                  <div className="min-w-0">
-                    <p className="text-sm text-[#1a1a18] truncate">{voucher.buyer_name}</p>
-                    <p className="text-xs text-[#7a7060] truncate">{voucher.buyer_email}</p>
-                  </div>
-
-                  {/* Recipient */}
-                  <div className="min-w-0">
-                    <p className="text-sm text-[#1a1a18] truncate">
-                      {voucher.recipient_name ?? voucher.buyer_name}
-                    </p>
-                    {voucher.dedication && (
-                      <p className="text-xs text-[#a09880] truncate italic">{voucher.dedication}</p>
-                    )}
-                  </div>
-
-                  {/* Details */}
-                  <div className="min-w-0">
-                    <p className="text-sm text-[#1a1a18]">{formatVoucherDetails(voucher)}</p>
-                    {voucher.price_parts && <p className="text-xs text-[#7a7060] tabular-nums">{voucher.status === 'awaiting_payment' ? 'To pay' : 'Price'}: {formatMoney((voucher.price_cents ?? 0) / 100, 'en')}</p>}
-                    <p className={`text-xs mt-0.5 ${voucher.delivery_type === 'physical' ? 'text-amber-600' : 'text-[#a09880]'}`}>
-                      {formatDeliveryLabel(voucher.delivery_type)}
-                    </p>
-                  </div>
-
-                  {/* Expires */}
-                  <div className="min-w-0">
-                    {voucher.expires_at ? (
-                      <p className={`text-xs ${isPastValidity(voucher) ? 'text-red-500' : 'text-[#7a7060]'}`}>
-                        {display.date(voucher.expires_at)}
-                      </p>
-                    ) : (
-                      <p className="text-xs text-[#a09880]">{voucher.status === 'awaiting_payment' ? '6 months from payment' : '—'}</p>
-                    )}
-                  </div>
-
-                  {/* Status + actions */}
-                  <div className="flex flex-col gap-2">
-                    {/* Primary action button */}
-                    {voucherActions(voucher.status).includes('mark_paid') && (
-                      <button
-                        onClick={() => markPaid(voucher)}
-                        disabled={isLoading}
-                        className="flex items-center justify-center gap-1.5 w-full px-3 py-1.5 text-[12px] font-semibold bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-40 transition-colors"
-                      >
-                        <BadgeCheck size={13} />
-                        Mark paid
-                      </button>
-                    )}
-                    {voucherActions(voucher.status).includes('redeem') && (
-                      <button
-                        onClick={() => redeem(voucher)}
-                        disabled={isLoading}
-                        className="flex items-center justify-center gap-1.5 w-full px-3 py-1.5 text-[12px] font-semibold rounded-lg bg-[#1a1a18] text-[#f5f0e8] hover:bg-[#2a2a26] disabled:opacity-40 transition-colors"
-                      >
-                        <Gift size={13} />
-                        Redeem
-                      </button>
-                    )}
-
-                    {/* Status badge + utility buttons */}
-                    <div className="flex items-center justify-between">
-                      <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${STATUS[voucher.status].style}`}>
-                        {STATUS[voucher.status].label}
-                      </span>
-                      <div className="flex items-center gap-0.5">
-                        <button
-                          onClick={() => setPreviewing(voucher)}
-                          title="Preview voucher"
-                          className="p-1.5 text-[#a09880] hover:text-[#1a1a18] transition-colors"
-                        >
-                          <Eye size={13} />
-                        </button>
-                        {DOCUMENTS.filter((kind) => !['later', 'closed', undefined].includes(voucherDocuments(voucher)[kind])).map((kind) => (
-                          <a key={kind} href={`/api/manager/vouchers/${voucher.id}/documents/${kind}.pdf`} target="_blank" rel="noreferrer" title={{ bon: 'Open voucher', predracun: 'Open pro-forma', racun: 'Open receipt' }[kind]} className="p-1.5 text-[#a09880] hover:text-[#1a1a18] transition-colors">
-                            {kind === 'bon' ? <Gift size={13} /> : <FileText size={13} />}
-                          </a>
-                        ))}
-                        {canEditVoucher(voucher.status) && (
-                          <button onClick={() => openEdit(voucher)} disabled={isLoading} title="Edit" className="p-1.5 text-[#a09880] hover:text-[#1a1a18] transition-colors disabled:opacity-40">
-                            <Pencil size={13} />
-                          </button>
-                        )}
-                        {voucherActions(voucher.status).includes('void') && (
-                          <button onClick={() => cancel(voucher)} disabled={isLoading} title="Cancel voucher" className="p-1.5 text-[#a09880] hover:text-red-500 transition-colors disabled:opacity-40">
-                            <Ban size={13} />
-                          </button>
-                        )}
-                        {canDeleteVoucher(voucher) && (
-                          <button onClick={() => handleDelete(voucher)} disabled={isLoading} title="Delete" className="p-1.5 text-[#a09880] hover:text-red-500 transition-colors disabled:opacity-40">
-                            <Trash2 size={13} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
+        <div className="relative w-full sm:w-72">
+          <Search size={16} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-quiet" />
+          <Input type="search" aria-label="Search vouchers" placeholder="Number, name, email or phone" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0) }} className="pl-9!" />
+        </div>
       </div>
 
-      {showModal && (
-        <VoucherModal
-          voucher={editing}
-          onClose={() => setShowModal(false)}
-          onSaved={handleSaved}
-        />
+      {shown.length === 0 ? (
+        <p className="rounded-card border border-dashed border-line-strong p-8 text-center text-ui text-muted">
+          {vouchers.length === 0 ? 'No vouchers yet. Orders from your website appear here.' : query.trim() ? 'No vouchers match.' : 'No vouchers here.'}
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-ui">
+            <thead>
+              <tr className="border-b border-line text-label text-muted">
+                {COLUMNS.map(({ label, className }) => <th key={label} scope="col" className={cn('h-9 px-2 font-medium whitespace-nowrap', className)}>{label}</th>)}
+                <th scope="col"><span className="sr-only">Papers and actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((voucher) => (
+                <VoucherRow key={voucher.id} voucher={voucher} isOpen={voucher.id === openId} onPick={(task) => pick(voucher, task)} />
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
-      {previewing && (
-        <VoucherPreviewModal
-          voucher={previewing}
-          restaurantName={restaurantName}
-          logoUrl={logoUrl}
-          payee={payee}
-          onClose={() => setPreviewing(undefined)}
-        />
+      {listed.length > 0 && (
+        <footer className="flex items-center justify-between gap-3 text-ui text-muted tabular-nums">
+          <p role="status">{pages > 1 ? `${page * PER_PAGE + 1}–${page * PER_PAGE + shown.length} of ${plural(listed.length, 'voucher')}` : plural(listed.length, 'voucher')}</p>
+          {pages > 1 && (
+            <div className="flex gap-1">
+              <IconButton label="Previous page" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft size={18} /></IconButton>
+              <IconButton label="Next page" disabled={page === pages - 1} onClick={() => setPage(page + 1)}><ChevronRight size={18} /></IconButton>
+            </div>
+          )}
+        </footer>
       )}
-    </>
+
+      <Question asked={asked} isSaving={isSaving} problem={problem} onClose={() => setAsked(null)} onConfirm={confirm} />
+      {/* The old window has fixed light colours until #74. */}
+      {form && <div className="theme-light text-ink"><VoucherModal voucher={form.voucher} onClose={() => setForm(null)} onSaved={() => { setForm(null); router.refresh() }} /></div>}
+    </div>
+  )
+}
+
+const TONES = { neutral: 'bg-surface text-muted', wait: 'bg-wait-bg text-wait', info: 'bg-info-bg text-info' }
+
+function Notice({ tone, href, children }: { tone: keyof typeof TONES; href: string; children: ReactNode }) {
+  return <p className={cn('rounded-card px-4 py-3 text-ui', TONES[tone])}>{children} <Link href={href} className="font-medium underline underline-offset-2">Open settings</Link></p>
+}
+
+type QuestionProps = { asked: { voucher: Voucher; task: Exclude<VoucherTask, 'edit'> } | null; isSaving: boolean; problem: string; onClose: () => void; onConfirm: () => void }
+
+/** None of these can be undone, so all of them ask. */
+function Question({ asked, isSaving, problem, onClose, onConfirm }: QuestionProps) {
+  const display = useDisplay()
+  const { voucher, task } = asked ?? {}
+  const address = voucher?.delivery_address
+  const words = voucher && task && {
+    mark_paid: {
+      title: `Has the payment for ${voucher.code} arrived?`, confirm: 'Mark as paid',
+      text: [
+        'It gets its voucher number and is valid for six months from today. The buyer gets an email. This can’t be undone.',
+        voucher.delivery_type === 'physical' && `Print it and post it to: ${[address?.street, [address?.postal_code, address?.city].filter(Boolean).join(' '), address?.country].filter(Boolean).join(', ') || 'no address given'}`,
+      ],
+    },
+    redeem: {
+      title: `Redeem ${voucher.code}?`, confirm: 'Redeem',
+      text: [isPastValidity(voucher) && `It was valid until ${display.date(voucher.expires_at!)}. You can still accept it.`, 'It is used up completely, and this can’t be undone.'],
+    },
+    void: {
+      title: `Cancel ${voucher.code}?`, confirm: voucher.status === 'awaiting_payment' ? 'Cancel order' : 'Cancel voucher',
+      text: ['This can’t be undone, and the buyer gets no email.', voucher.status === 'paid' && 'It is already paid: refund it by bank transfer, the app doesn’t.'],
+    },
+    delete: { title: `Delete ${voucher.code}?`, confirm: 'Delete', text: ['It is gone for good, with its papers and the guest’s link. The number is not used again.'] },
+  }[task]
+
+  return (
+    <ConfirmDialog open={!!words} onClose={onClose} onConfirm={onConfirm} title={words?.title ?? ''} confirmLabel={words?.confirm ?? ''} cancelLabel="Back" danger={task === 'void' || task === 'delete'} busy={isSaving}>
+      {words?.text.filter(Boolean).map((line) => <p key={String(line)} className="mt-2 first:mt-0">{line}</p>)}
+      {problem && <p role="alert" className="mt-3 text-risk">{problem}</p>}
+    </ConfirmDialog>
   )
 }

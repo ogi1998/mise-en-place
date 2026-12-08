@@ -7,7 +7,7 @@ import { VOUCHER_TEXTS } from '@/lib/i18n/vouchers'
 import type { Voucher } from '@/services/manager/vouchers/types'
 import { voucherDocuments, type DocumentVoucher } from './documents'
 
-export type CardVoucher = DocumentVoucher & Pick<Voucher, 'language' | 'hotel_addon' | 'delivery_type' | 'recipient_name' | 'dedication' | 'expires_at'>
+export type CardVoucher = DocumentVoucher & Pick<Voucher, 'language' | 'hotel_addon' | 'delivery_type' | 'dedication' | 'expires_at'>
 
 /** Everything the voucher itself says, in the buyer's language. It is a present: no price paid and no buyer on it. */
 export type VoucherCard = {
@@ -16,8 +16,8 @@ export type VoucherCard = {
   format: 'letter' | 'card'
   name: string
   number: string
-  /** Who it is for and the dedication; without them our greeting */
-  greeting: { title: string; text: string; isPersonal: boolean }
+  /** Our greeting; without a title it is the text staff wrote. Who it is for is never printed (#74). */
+  greeting: { title: string | null; text: string }
   big: string[]
   wine: { lines: string[]; row: 0 | 2 } | null
   stay: string[] | null
@@ -27,16 +27,18 @@ export type VoucherCard = {
   /** 'Koper, 8. 12. 2026' */
   issued: string
   small: string[]
-  isSample: boolean
+  /** Across the page: this is no valid voucher */
+  mark: 'VZOREC' | 'NEPLAČANO' | null
 }
 
 /** One line, without emoji: the fonts have none. */
 const printable = (text: string | null) => (text ?? '').replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}‍️]/gu, '').replace(/\s+/g, ' ').trim()
 
-/** null: there is no voucher (yet). */
-export function voucherCard(voucher: CardVoucher): VoucherCard | null {
+/** null: there is no voucher (yet). `isPreview`: for staff, also before the payment, with a mark across it. Never for guests. */
+export function voucherCard(voucher: CardVoucher, isPreview = false): VoucherCard | null {
   const seller = voucher.receipt?.seller ?? voucher.seller
-  if (voucherDocuments(voucher).bon !== 'ready' || !seller) return null
+  const state = voucherDocuments(voucher).bon
+  if (!seller || (state !== 'ready' && !(isPreview && state === 'later'))) return null
   const { language, type, guests, wines, wine_guests, nights } = voucher
   const t = VOUCHER_CARD_TEXTS[language]
   const { forPeople } = EVENT_TEXTS[language]
@@ -44,7 +46,6 @@ export function voucherCard(voucher: CardVoucher): VoucherCard | null {
   const hasStay = isMenu && (!!nights || voucher.hotel_addon)
   // Numbers in Slovenian, as on the receipt: a month would have to be inflected.
   const day = (value: string) => formatDate(value, LOCALES[language], { day: 'numeric', month: language === 'sl' ? 'numeric' : 'long', year: 'numeric' })
-  const recipient = printable(voucher.recipient_name)
   const dedication = printable(voucher.dedication)
   const number = voucher.voucher_number ?? voucher.code
 
@@ -53,7 +54,7 @@ export function voucherCard(voucher: CardVoucher): VoucherCard | null {
     format: voucher.delivery_type === 'physical' || voucher.delivery_type === 'pickup' ? 'card' : 'letter',
     name: seller.name,
     number,
-    greeting: recipient || dedication ? { title: recipient, text: dedication, isPersonal: true } : { title: t.greeting[0], text: t.greeting[1], isPersonal: false },
+    greeting: dedication ? { title: null, text: dedication } : { title: t.greeting[0], text: t.greeting[1] },
     big: type === 'value' ? [...t.value, formatMoney(voucher.amount ?? 0, language).replace(/[.,]00(?=\D*$)/, '')] : isMenu ? t.menu(voucher.courses ?? 0) : t.other[type],
     wine: isMenu && wines ? { lines: t.wine(wines), row: t.wine_row } : null,
     stay: hasStay ? t.stay(nights).filter(Boolean) : null,
@@ -71,7 +72,7 @@ export function voucherCard(voucher: CardVoucher): VoucherCard | null {
       hasStay && VOUCHER_TEXTS[language].tourist_tax,
       `${t.voucher} ${number}`,
     ].filter((line): line is string => !!line),
-    isSample: voucher.is_practice,
+    mark: voucher.is_practice ? 'VZOREC' : state === 'later' ? 'NEPLAČANO' : null,
   }
 }
 

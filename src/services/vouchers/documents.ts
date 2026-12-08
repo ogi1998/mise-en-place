@@ -28,7 +28,7 @@ export const DOCUMENT_COLUMNS =
   'type, amount, courses, guests, wines, wine_guests, nights, price_cents, price_parts, order_number, voucher_number, code, status, is_gift, is_practice, buyer_name, buyer_email, delivery_address, created_at, pay_until, paid_on, issued_at, seller, receipt, lines'
 
 /** What a route needs to open any of the papers. */
-export const STORED_COLUMNS = `id, restaurant_id, ${DOCUMENT_COLUMNS}, language, hotel_addon, delivery_type, recipient_name, dedication, expires_at, restaurants(slug)` as const
+export const STORED_COLUMNS = `id, restaurant_id, ${DOCUMENT_COLUMNS}, language, hotel_addon, delivery_type, dedication, expires_at, restaurants(slug)` as const
 
 type State = Pick<DocumentVoucher, 'status' | 'is_gift' | 'price_cents' | 'order_number' | 'seller' | 'receipt'>
 
