@@ -52,7 +52,7 @@ export default function GuestHome({ slug, restaurant, events, hasMoreEvents, has
               </Link>
             )}
             {hasVouchers && (
-              <Link href={`/vouchers/${slug}?lang=${language}`} className={`${BUTTON} border border-line-strong hover:bg-hover`}>
+              <Link href={`/r/${slug}/vouchers?lang=${language}`} className={`${BUTTON} border border-line-strong hover:bg-hover`}>
                 {t.vouchers} <Gift size={20} aria-hidden />
               </Link>
             )}

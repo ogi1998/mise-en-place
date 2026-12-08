@@ -94,7 +94,7 @@ describe('erasing a guest', () => {
     const eraseSignup = () => rows(`SELECT public.erase_guest('${A}', NULL, '{}', '{}', '{${SIGNUP}}')`)
     const signUpAgain = (email: string) => `UPDATE public.event_signups SET email = '${email}' WHERE id = '${SIGNUP}'`
     const login = () => rows(`SELECT id FROM auth.users WHERE id = '${LOGIN}'`)
-    await exec(`UPDATE public.bookings SET guest_id = NULL; DELETE FROM public.guests WHERE id = '${ANA}';
+    await exec(`DELETE FROM public.vouchers; UPDATE public.bookings SET guest_id = NULL; DELETE FROM public.guests WHERE id = '${ANA}';
       INSERT INTO public.events (id, restaurant_id, name, kind, date, time_start, time_end, capacity) VALUES ('${id(72)}', '${B}', 'Beer', 'standalone', ${TODAY} - 5, '18:00', '22:00', 10);
       INSERT INTO public.event_signups (restaurant_id, event_id, reference, name, email, places, state, payment_method, amount_cents) VALUES ('${B}', '${id(72)}', '', 'Ana Novak', 'Ana@x.si', 1, 'confirmed', 'none', 0)`)
     await eraseSignup()
@@ -107,6 +107,19 @@ describe('erasing a guest', () => {
     await exec(signUpAgain('b@x.si'))
     await eraseSignup()
     expect(await rows(`SELECT id FROM public.profiles WHERE id = '${MANAGER_B}'`)).toHaveLength(1)
+  })
+
+  it('removes the login and the private link of someone who only ordered a voucher', async () => {
+    const eraseVoucher = () => rows(`SELECT public.erase_guest('${A}', NULL, '{}', '{${VOUCHER}}', '{}')`)
+    const login = () => rows(`SELECT id FROM auth.users WHERE id = '${LOGIN}'`)
+    await exec(`UPDATE public.bookings SET guest_id = NULL; DELETE FROM public.guests WHERE id = '${ANA}'`)
+    const [before] = await rows('SELECT access_token FROM public.vouchers')
+    await eraseVoucher()
+    expect(await login()).toHaveLength(1) // the event signup still needs it
+    expect((await rows('SELECT access_token FROM public.vouchers'))[0].access_token).not.toBe(before.access_token)
+    await exec(`DELETE FROM public.event_signups; UPDATE public.vouchers SET buyer_email = 'Ana@x.si'`)
+    await eraseVoucher()
+    expect(await login()).toEqual([])
   })
 
   it('does nothing to records of another restaurant', async () => {

@@ -1522,11 +1522,13 @@ export type Database = {
       }
       vouchers: {
         Row: {
+          access_token: string
           amount: number | null
           buyer_email: string
           buyer_name: string
           buyer_phone: string | null
           code: string | null
+          consent_at: string | null
           courses: number | null
           created_at: string
           dedication: string | null
@@ -1534,17 +1536,24 @@ export type Database = {
           delivery_type: string
           erased_at: string | null
           expires_at: string | null
+          guests: number | null
           hotel_addon: boolean
           id: string
           is_gift: boolean
           is_practice: boolean
           issued_at: string | null
           language: string
+          newsletter: boolean
+          nights: number | null
           order_number: string | null
           paid_on: string | null
+          pay_until: string | null
+          price_cents: number | null
+          price_parts: Json | null
           recipient_name: string | null
           redeemed_at: string | null
           redeemed_by_guest_id: string | null
+          request_id: string | null
           restaurant_id: string
           status: string
           type: string
@@ -1557,11 +1566,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_token?: string
           amount?: number | null
           buyer_email: string
           buyer_name: string
           buyer_phone?: string | null
           code?: never
+          consent_at?: string | null
           courses?: number | null
           created_at?: string
           dedication?: string | null
@@ -1569,17 +1580,24 @@ export type Database = {
           delivery_type?: string
           erased_at?: string | null
           expires_at?: string | null
+          guests?: number | null
           hotel_addon?: boolean
           id?: string
           is_gift?: boolean
           is_practice?: boolean
           issued_at?: string | null
           language?: string
+          newsletter?: boolean
+          nights?: number | null
           order_number?: string | null
           paid_on?: string | null
+          pay_until?: string | null
+          price_cents?: number | null
+          price_parts?: Json | null
           recipient_name?: string | null
           redeemed_at?: string | null
           redeemed_by_guest_id?: string | null
+          request_id?: string | null
           restaurant_id: string
           status?: string
           type: string
@@ -1591,11 +1609,13 @@ export type Database = {
           wines?: number | null
         }
         Update: {
+          access_token?: string
           amount?: number | null
           buyer_email?: string
           buyer_name?: string
           buyer_phone?: string | null
           code?: never
+          consent_at?: string | null
           courses?: number | null
           created_at?: string
           dedication?: string | null
@@ -1603,17 +1623,24 @@ export type Database = {
           delivery_type?: string
           erased_at?: string | null
           expires_at?: string | null
+          guests?: number | null
           hotel_addon?: boolean
           id?: string
           is_gift?: boolean
           is_practice?: boolean
           issued_at?: string | null
           language?: string
+          newsletter?: boolean
+          nights?: number | null
           order_number?: string | null
           paid_on?: string | null
+          pay_until?: string | null
+          price_cents?: number | null
+          price_parts?: Json | null
           recipient_name?: string | null
           redeemed_at?: string | null
           redeemed_by_guest_id?: string | null
+          request_id?: string | null
           restaurant_id?: string
           status?: string
           type?: string

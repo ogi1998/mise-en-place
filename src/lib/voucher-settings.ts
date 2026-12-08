@@ -1,5 +1,3 @@
-import type { DeliveryType, VoucherType } from '@/services/manager/vouchers/types'
-
 /** What a restaurant sells as vouchers, and for how much (#69). Saved in `voucher_settings`; without a row the defaults count. */
 
 export const COURSES = [5, 7, 9] as const
@@ -52,32 +50,78 @@ export const VOUCHER_DEFAULTS: VoucherSettings = {
 
 export const VOUCHER_SETTINGS_COLUMNS = Object.keys(VOUCHER_DEFAULTS).join(', ')
 
-/** What the website offers: the old order page (until #70) and its route use the same. */
-export type VoucherOffer = { types: VoucherType[]; deliveries: DeliveryType[]; canAddStay: boolean; value: { min: number; max: number; step: number } }
+// ─── The website (#70) ───────────────────────────────────────────────────────
 
-export function voucherOffer(settings: VoucherSettings): VoucherOffer {
-  const types: [VoucherType, boolean][] = [
-    ['value', settings.offer_value], ['experience_menu', settings.offer_menu], ['wine_pairing', settings.offer_wine], ['hotel_addon', settings.offer_stay],
-  ]
-  return {
-    types: types.filter(([, isOn]) => isOn).map(([type]) => type),
-    deliveries: settings.offer_post ? ['digital', 'print', 'physical'] : ['digital', 'print'],
-    canAddStay: settings.offer_stay,
-    value: { min: settings.value_min_cents, max: settings.value_max_cents, step: settings.value_step_cents },
-  }
-}
+/** Email, envelope by post, pickup at the desk. */
+export const DELIVERIES = ['digital', 'physical', 'pickup'] as const
+export type Delivery = (typeof DELIVERIES)[number]
+
+export const MIN_GUESTS = 2
+export const MAX_GUESTS = 4
+export const MAX_NIGHTS = 3
+/** The room is for two. */
+export const STAY_GUESTS = 2
+
+/** The part of the settings guests may see. */
+export type VoucherOffer = Pick<
+  VoucherSettings,
+  | 'offer_menu' | 'offer_wine' | 'offer_stay' | 'offer_value' | 'offer_post' | 'offer_pickup'
+  | 'menu_5_cents' | 'menu_7_cents' | 'menu_9_cents' | 'wine_glass_cents' | 'night_cents' | 'post_cents'
+  | 'value_min_cents' | 'value_max_cents' | 'value_step_cents' | 'pairings'
+>
+
+const INTERNAL = ['order_days', 'receipt_title', 'mail_buyer', 'practice']
+export const voucherOffer = (settings: VoucherSettings) => Object.fromEntries(Object.entries(settings).filter(([key]) => !INTERNAL.includes(key))) as VoucherOffer
+
+export const menuPrice = (offer: VoucherOffer, courses: Courses) => offer[`menu_${courses}_cents`]
 
 /** Whole steps from the lowest value up. */
-export function isOfferedValue({ min, max, step }: VoucherOffer['value'], cents: number): boolean {
-  return Number.isInteger(cents) && cents >= min && cents <= max && (cents - min) % step === 0
+export const isOfferedValue = ({ value_min_cents: min, value_max_cents: max, value_step_cents: step }: VoucherOffer, cents: number) =>
+  Number.isInteger(cents) && cents >= min && cents <= max && (cents - min) % step === 0
+
+/** Whether a menu can have so many glasses; the number: it takes a menu with that many courses. */
+export function glassesState(offer: VoucherOffer, courses: Courses, glasses: Glasses): 'ok' | 'off' | Courses {
+  if (offer.pairings[courses].includes(glasses)) return 'ok'
+  if (possibleGlasses(courses).includes(glasses)) return 'off'
+  return COURSES.find((longer) => longer > courses && offer.pairings[longer].includes(glasses)) ?? 'off'
 }
 
-type Order = { type: VoucherType; amount: number | null; hotel_addon: boolean; delivery_type: DeliveryType }
+export type MenuOrder = { kind: 'menu'; courses: Courses; guests: number; glasses: Glasses | 0; wine_guests: number; nights: number }
+export type ValueOrder = { kind: 'value'; value_cents: number }
+export type VoucherOrder = (MenuOrder | ValueOrder) & { delivery: Delivery }
 
-export function isOffered(offer: VoucherOffer, order: Order): boolean {
-  return offer.types.includes(order.type) && offer.deliveries.includes(order.delivery_type)
-    && (!order.hotel_addon || offer.canAddStay)
-    && (order.type !== 'value' || isOfferedValue(offer.value, Math.round((order.amount ?? 0) * 100)))
+/** What can't be ordered (any more), so the page can name it; null when everything is on offer. */
+export type Refusal = 'menu' | 'guests' | 'wine' | 'stay' | 'value' | 'post' | 'pickup'
+
+export function refusedPart(offer: VoucherOffer, order: VoucherOrder): Refusal | null {
+  if (order.delivery === 'physical' && !offer.offer_post) return 'post'
+  if (order.delivery === 'pickup' && !offer.offer_pickup) return 'pickup'
+  if (order.kind === 'value') return offer.offer_value && isOfferedValue(offer, order.value_cents) ? null : 'value'
+
+  const { courses, guests, glasses, wine_guests, nights } = order
+  if (!offer.offer_menu) return 'menu'
+  if (guests < MIN_GUESTS || guests > MAX_GUESTS) return 'guests'
+  if (glasses > 0 && (!offer.offer_wine || glassesState(offer, courses, glasses as Glasses) !== 'ok' || wine_guests < 1 || wine_guests > guests)) return 'wine'
+  if (nights > 0 && (!offer.offer_stay || guests !== STAY_GUESTS || nights > MAX_NIGHTS)) return 'stay'
+  return null
+}
+
+/** In cents, VAT included; only what costs something. */
+export type PriceParts = Partial<Record<'menu' | 'wine' | 'stay' | 'value' | 'post', number>>
+
+export function voucherPrice(offer: VoucherOffer, order: VoucherOrder): { parts: PriceParts; total: number } {
+  const all: PriceParts = {
+    ...(order.kind === 'value'
+      ? { value: order.value_cents }
+      : {
+          menu: menuPrice(offer, order.courses) * order.guests,
+          wine: offer.wine_glass_cents * order.glasses * (order.glasses ? order.wine_guests : 0),
+          stay: offer.night_cents * order.nights,
+        }),
+    post: order.delivery === 'physical' ? offer.post_cents : 0,
+  }
+  const parts = Object.fromEntries(Object.entries(all).filter(([, cents]) => cents > 0)) as PriceParts
+  return { parts, total: Object.values(parts).reduce((sum, cents) => sum + cents, 0) }
 }
 
 /** 'DM-2026-36'; the database formats the real ones the same way. */

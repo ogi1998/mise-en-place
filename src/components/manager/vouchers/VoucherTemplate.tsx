@@ -21,6 +21,11 @@ function formatVoucherSubdetails(voucher: Voucher): string[] {
   if (voucher.type === 'experience_menu' && voucher.hotel_addon) {
     lines.push('Includes hotel accommodation')
   }
+  if (voucher.type === 'experience_menu') {
+    if (voucher.guests) lines.push(`For ${voucher.guests} guests`)
+    if (voucher.wines) lines.push(`${voucher.wines} glasses of wine each for ${voucher.wine_guests}`)
+    if (voucher.nights) lines.push(`${voucher.nights} night${voucher.nights > 1 ? 's' : ''} with breakfast`)
+  }
   if (voucher.type === 'wine_pairing' && voucher.wine_guests) {
     lines.push(`For ${voucher.wine_guests} guest${voucher.wine_guests > 1 ? 's' : ''}`)
   }

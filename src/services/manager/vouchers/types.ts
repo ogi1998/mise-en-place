@@ -1,8 +1,9 @@
+import type { PriceParts } from '@/lib/voucher-settings'
 import type { VoucherStatus } from '@/lib/vouchers'
 import type { Language } from '@/lib/i18n/languages'
 
 export type VoucherType = 'value' | 'experience_menu' | 'wine_pairing' | 'hotel_addon'
-export type DeliveryType = 'digital' | 'physical' | 'print'
+export type DeliveryType = 'digital' | 'physical' | 'pickup' | 'print'
 
 export type DeliveryAddress = {
   street?: string
@@ -17,8 +18,18 @@ export type Voucher = {
   type: VoucherType
   amount: number | null
   courses: number | null
+  /** With a menu; null on vouchers from before #70. */
+  guests: number | null
+  /** Glasses for each of `wine_guests`. */
   wines: number | null
   wine_guests: number | null
+  nights: number | null
+  /** What the buyer pays, postage included; null when it has no fixed price. */
+  price_cents: number | null
+  /** Set when the price was worked out from the settings: then what was ordered can't be edited. */
+  price_parts: PriceParts | null
+  /** 'YYYY-MM-DD', the last day to pay an order. */
+  pay_until: string | null
   hotel_addon: boolean
   delivery_type: DeliveryType
   delivery_address: DeliveryAddress | null

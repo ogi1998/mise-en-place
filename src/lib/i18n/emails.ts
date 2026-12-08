@@ -66,6 +66,10 @@ export type EmailTexts = {
   print_subject: (restaurant: string) => string
   print_body: string
   print_how: string
+  /** The button to the private link. */
+  voucher_open: string
+  pickup_subject: (restaurant: string) => string
+  pickup_body: string
   post_subject: (restaurant: string) => string
   post_body: string
   welcome: string
@@ -137,6 +141,9 @@ const sl: EmailTexts = {
   print_subject: (r) => `Vaš darilni bon je pripravljen za tisk – ${r}`,
   print_body: 'Vaš darilni bon je pripravljen. To sporočilo natisnite ali shranite kot PDF.',
   print_how: 'Tiskanje: izberite Datoteka → Natisni (Ctrl+P ali ⌘+P). Za PDF kot tiskalnik izberite »Shrani kot PDF«.',
+  voucher_open: 'Odprite svoje naročilo',
+  pickup_subject: (r) => `Vaš darilni bon je pripravljen za prevzem – ${r}`,
+  pickup_body: 'Vaš darilni bon je plačan. Natisnjen vas čaka v restavraciji.',
   post_subject: (r) => `Vaš darilni bon je na poti – ${r}`,
   post_body: 'Vaš darilni bon pripravljamo in ga bomo poslali po pošti.',
   welcome: 'Veselimo se vašega obiska!',
@@ -206,6 +213,9 @@ const en: EmailTexts = {
   print_subject: (r) => `Your gift voucher is ready to print – ${r}`,
   print_body: 'Your gift voucher is ready. Print this email or save it as a PDF.',
   print_how: 'To print: File → Print (Ctrl+P or ⌘+P). For a PDF, choose “Save as PDF” as the printer.',
+  voucher_open: 'Open your order',
+  pickup_subject: (r) => `Your gift voucher is ready for pickup – ${r}`,
+  pickup_body: 'Your gift voucher is paid. You can collect the printed voucher at the restaurant.',
   post_subject: (r) => `Your gift voucher is on its way – ${r}`,
   post_body: 'We are preparing your gift voucher and will send it by post.',
   welcome: 'We look forward to your visit!',
@@ -275,6 +285,9 @@ const it: EmailTexts = {
   print_subject: (r) => `Il vostro buono regalo è pronto per la stampa – ${r}`,
   print_body: 'Il vostro buono regalo è pronto. Stampate questa e-mail o salvatela in PDF.',
   print_how: 'Per stampare: File → Stampa (Ctrl+P o ⌘+P). Per il PDF scegliete «Salva come PDF» come stampante.',
+  voucher_open: 'Aprite il vostro ordine',
+  pickup_subject: (r) => `Il vostro buono regalo è pronto per il ritiro – ${r}`,
+  pickup_body: 'Il vostro buono regalo è pagato. Potete ritirare il buono stampato al ristorante.',
   post_subject: (r) => `Il vostro buono regalo è in arrivo – ${r}`,
   post_body: 'Stiamo preparando il vostro buono regalo e lo spediremo per posta.',
   welcome: 'Vi aspettiamo con piacere!',
@@ -344,6 +357,9 @@ const de: EmailTexts = {
   print_subject: (r) => `Ihr Geschenkgutschein ist druckbereit – ${r}`,
   print_body: 'Ihr Geschenkgutschein ist fertig. Drucken Sie diese E-Mail oder speichern Sie sie als PDF.',
   print_how: 'Drucken: Datei → Drucken (Strg+P oder ⌘+P). Für ein PDF wählen Sie „Als PDF speichern“ als Drucker.',
+  voucher_open: 'Bestellung öffnen',
+  pickup_subject: (r) => `Ihr Geschenkgutschein liegt zur Abholung bereit – ${r}`,
+  pickup_body: 'Ihr Geschenkgutschein ist bezahlt. Sie können den gedruckten Gutschein im Restaurant abholen.',
   post_subject: (r) => `Ihr Geschenkgutschein ist unterwegs – ${r}`,
   post_body: 'Wir bereiten Ihren Geschenkgutschein vor und senden ihn per Post.',
   welcome: 'Wir freuen uns auf Ihren Besuch!',

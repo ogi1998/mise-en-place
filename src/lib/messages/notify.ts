@@ -6,8 +6,7 @@ import { packageTexts } from '@/lib/packages'
 import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { getVoucherSettings } from '@/services/vouchers'
-import type { Voucher } from '@/services/manager/vouchers/types'
-import { bookingConfirmed, bookingOff, bookingPayment, bookingReceived, bookingUnpaid, ownerBookingOff, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData } from './content'
+import { bookingConfirmed, bookingOff, bookingPayment, bookingReceived, bookingUnpaid, ownerBookingOff, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData, type VoucherMessageData } from './content'
 import { sendMessage } from './send'
 
 /**
@@ -126,7 +125,7 @@ async function loadVoucher(voucherId: string) {
     return null
   }
   const { restaurants: restaurant, ...row } = data
-  const voucher = { ...row, language: toLanguage(row.language) } as Voucher
+  const voucher = { ...row, language: toLanguage(row.language) } as unknown as VoucherMessageData
   return { voucher, restaurant, payee: getPayee(restaurant) }
 }
 
