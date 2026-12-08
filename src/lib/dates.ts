@@ -112,6 +112,12 @@ export function dayOfWeek(date: string): number {
   return parseDate(date).getUTCDay() || 7
 }
 
+/** Whether a date is in a season of every year, 'MM-DD' to 'MM-DD' with both days. It may go over New Year. */
+export function isInSeason(date: string, from: string, to: string): boolean {
+  const day = date.slice(5)
+  return from <= to ? day >= from && day <= to : day >= from || day <= to
+}
+
 // ─── Display ─────────────────────────────────────────────────────────────────
 
 /** Formats a calendar date or an instant. Instants are shown as their Ljubljana date. */

@@ -10,14 +10,3 @@ export type ServiceArea = {
   created_at: string
   updated_at: string
 }
-export type AreaLockPeriod = {
-  id: string
-  restaurant_id: string
-  service_area_id: string
-  name: string | null
-  start_date: string
-  end_date: string
-  reason: string | null
-  created_at: string
-  updated_at: string
-}

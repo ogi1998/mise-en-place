@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { bookingArea } from '@/lib/bookings'
 import type { Database } from '@/types/supabase'
 import { signupLabel, type Signup } from '@/services/manager/events/signups'
 import { joinPeople, recordIds, toGuest, type Person } from './people'
@@ -39,7 +40,7 @@ const MAX_IDS = 150
 export async function getHistory(supabase: Client, restaurantId: string, person: Person): Promise<GuestHistory | null> {
   const ids = (source: Contact['source']) => recordIds(person, source).slice(0, MAX_IDS)
   const [bookings, vouchers, signups] = await Promise.all([
-    supabase.from('bookings').select('id, booking_number, booking_date, start_time, party_size, status, notes, service_areas(name)')
+    supabase.from('bookings').select('id, booking_number, booking_date, start_time, party_size, status, notes, area_wish, service_areas(name)')
       .eq('restaurant_id', restaurantId).in('guest_id', ids('booking')).order('start_time', { ascending: false }),
     supabase.from('vouchers').select('id, code, type, courses, amount, status, expires_at, created_at')
       .eq('restaurant_id', restaurantId).in('id', ids('voucher')).order('created_at', { ascending: false }),
@@ -54,7 +55,7 @@ export async function getHistory(supabase: Client, restaurantId: string, person:
   return {
     bookings: bookings.data.map((booking) => ({
       id: booking.id, number: booking.booking_number, date: booking.booking_date, start: booking.start_time, guests: booking.party_size,
-      status: booking.status, area: booking.service_areas?.name ?? null, notes: booking.notes,
+      status: booking.status, area: bookingArea(booking), notes: booking.notes,
     })),
     vouchers: vouchers.data.map((voucher) => ({
       id: voucher.id, code: voucher.code, title: voucherTitle(voucher), amount: voucher.amount, created_at: voucher.created_at,

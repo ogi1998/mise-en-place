@@ -6,7 +6,8 @@ import DatePicker from '@/components/ui/DatePicker'
 import type { BookingState } from '../BookingWidget'
 import type { BookingTexts } from '@/lib/i18n/booking'
 import type { Language } from '@/lib/i18n/languages'
-import { today } from '@/lib/dates'
+import { ONLINE_DAYS, type AreaWish } from '@/lib/bookings'
+import { addDays, today } from '@/lib/dates'
 
 type Props = {
   booking: BookingState
@@ -21,6 +22,7 @@ type Props = {
 
 export default function StepDateTime({ booking, language, restaurantId, closedDays, onChange, onNext, onBack, t }: Props) {
   const [slots, setSlots] = useState<string[]>([])
+  const [areas, setAreas] = useState<AreaWish[]>([])
   const [loading, setLoading] = useState(false)
   const [closed, setClosed] = useState(false)
   const [error, setError] = useState('')
@@ -28,13 +30,14 @@ export default function StepDateTime({ booking, language, restaurantId, closedDa
   async function fetchSlots(date: string) {
     setLoading(true)
     setSlots([])
+    setAreas([])
     setClosed(false)
     setError('')
-    onChange({ slot: '' })
+    onChange({ slot: '', areaWish: null })
 
     try {
       const res = await fetch(
-        `/api/widget/slots?date=${date}&serviceAreaId=${booking.serviceAreaId}&restaurantId=${restaurantId}&partySize=${booking.partySize}`
+        `/api/widget/slots?date=${date}&restaurantId=${restaurantId}&partySize=${booking.partySize}`
       )
       if (!res.ok) throw new Error(`slots ${res.status}`)
       const json = await res.json()
@@ -42,6 +45,7 @@ export default function StepDateTime({ booking, language, restaurantId, closedDa
         setClosed(true)
       } else {
         setSlots(json.slots ?? [])
+        setAreas(json.areas ?? [])
       }
     } catch {
       setError(t.error_slots)
@@ -55,7 +59,7 @@ export default function StepDateTime({ booking, language, restaurantId, closedDa
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchSlots(booking.date)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [booking.date, booking.partySize, booking.serviceAreaId])
+  }, [booking.date, booking.partySize])
 
   return (
     <div className="p-6 space-y-5">
@@ -77,6 +81,7 @@ export default function StepDateTime({ booking, language, restaurantId, closedDa
           value={booking.date}
           onChange={(date) => onChange({ date })}
           min={today()}
+          max={addDays(today(), ONLINE_DAYS)}
           closed={closedDays}
           placeholder={t.date_select_placeholder}
           theme="widget"
@@ -117,9 +122,31 @@ export default function StepDateTime({ booking, language, restaurantId, closedDa
         </div>
       )}
 
+      {slots.length > 0 && areas.length > 0 && (
+        <div role="group" aria-label={t.preferred_area}>
+          <p className="block text-xs font-medium text-[#7a7060] mb-1.5">{t.preferred_area}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {areas.map(area => (
+              <button
+                key={area}
+                aria-pressed={booking.areaWish === area}
+                onClick={() => onChange({ areaWish: area })}
+                className={`py-2 text-sm rounded-lg border transition-colors ${
+                  booking.areaWish === area
+                    ? 'bg-[#1a1a18] text-[#f5f0e8] border-[#1a1a18]'
+                    : 'bg-white text-[#3a3528] border-[#e8e4dc] hover:border-[#1a1a18]'
+                }`}
+              >
+                {t.areas[area]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <button
         onClick={onNext}
-        disabled={!booking.date || !booking.slot}
+        disabled={!booking.date || !booking.slot || (areas.length > 0 && !booking.areaWish)}
         className="w-full py-3 bg-[#1a1a18] text-[#f5f0e8] rounded-xl text-sm font-medium hover:bg-[#2a2a26] disabled:opacity-40 transition-colors"
       >
         {t.continue}

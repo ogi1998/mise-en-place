@@ -5,7 +5,8 @@ import { X, Phone, Mail, AlertTriangle, Users } from "lucide-react";
 import CapacityWarning from "@/components/manager/floor-plan/CapacityWarning";
 import { useDisplay } from "@/components/manager/layout/Preferences";
 import { ACTION_LABELS, type BookingChanges } from "@/hooks/manager/bookings/useBookingChanges";
-import { AREA_WISHES, AREA_WISH_LABELS, bookingActions, TABLE_NOTE_MAX, type AreaWish, type BookingAction } from "@/lib/bookings";
+import AreaWishSelect from "@/components/manager/ui/AreaWishSelect";
+import { bookingActions, TABLE_NOTE_MAX, type AreaWish, type BookingAction } from "@/lib/bookings";
 import { isFieldEnabled } from "@/lib/modules";
 import { bookingGuestName } from "@/services/manager/bookings/guest-name";
 import type { StaffBooking } from "@/services/manager/bookings/types";
@@ -286,10 +287,7 @@ export default function BookingModal({
                 </label>
                 <label>
                   <span className={LABEL}>Area wish</span>
-                  <select value={areaWish ?? ""} onChange={(e) => setAreaWish((e.target.value || null) as AreaWish | null)} className={CONTROL}>
-                    <option value="">No preference</option>
-                    {AREA_WISHES.map((wish) => <option key={wish} value={wish}>{AREA_WISH_LABELS[wish]}</option>)}
-                  </select>
+                  <AreaWishSelect restaurantId={restaurantId} value={areaWish} onChange={setAreaWish} className={CONTROL} />
                 </label>
               </div>
 

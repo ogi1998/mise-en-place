@@ -8,11 +8,9 @@ type TableRowProps = {
 	schedule: DaySchedule;
 	totalWidth: number;
 	colWidth: number;
-	areaId: string;
-	date: string;
 	onBookingClick: (booking: TimetableBooking) => void;
 	onBookingContextMenu: (booking: TimetableBooking, x: number, y: number) => void;
-	onNewBooking: (table: TimetableTable, areaId: string, startTimeHHMM: string) => void;
+	onNewBooking: (table: TimetableTable, startTimeHHMM: string) => void;
 };
 
 export default function TableRow({
@@ -21,8 +19,6 @@ export default function TableRow({
 	schedule,
 	totalWidth,
 	colWidth,
-	areaId,
-	date,
 	onBookingClick,
 	onBookingContextMenu,
 	onNewBooking,
@@ -34,7 +30,7 @@ export default function TableRow({
 		const totalMinutes = Math.min(originMinutes + minutesFromStart, 23 * 60 + 15)
 		const h = Math.floor(totalMinutes / 60).toString().padStart(2, '0')
 		const m = (totalMinutes % 60).toString().padStart(2, '0')
-		onNewBooking(table, areaId, `${h}:${m}`)
+		onNewBooking(table, `${h}:${m}`)
 	}
 
 	const { lines, count } = stackBookings(bookings);

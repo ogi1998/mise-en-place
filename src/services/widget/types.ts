@@ -1,10 +1,3 @@
-export type SlotGenerationParams = {
-  date: string
-  partySize: number
-  restaurantId: string
-  serviceAreaId: string
-}
-
 export type WidgetRestaurant = {
   id: string
   name: string
@@ -15,11 +8,6 @@ export type WidgetRestaurant = {
   address: string | null
   postal_code: string | null
   city: string | null
-}
-
-export type WidgetServiceArea = {
-  id: string
-  name: string
 }
 
 export type GuestPayload = {

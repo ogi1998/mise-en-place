@@ -4,7 +4,8 @@ import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { TimetableTable } from '@/services/manager/timetable/types';
 import type { BookingChanges } from '@/hooks/manager/bookings/useBookingChanges';
-import { AREA_WISHES, AREA_WISH_LABELS, MAX_MINUTES, MIN_MINUTES, STANDARD_MINUTES, TABLE_NOTE_MAX, type AreaWish } from '@/lib/bookings';
+import AreaWishSelect from '@/components/manager/ui/AreaWishSelect';
+import { MAX_MINUTES, MIN_MINUTES, STANDARD_MINUTES, TABLE_NOTE_MAX, type AreaWish } from '@/lib/bookings';
 
 type GuestResult = {
 	id: string;
@@ -15,7 +16,7 @@ type GuestResult = {
 
 type Props = {
 	table: TimetableTable;
-	areaId: string;
+	restaurantId: string;
 	date: string;
 	startTime: string;
 	onClose: () => void;
@@ -30,7 +31,7 @@ const CONTROL = 'w-full rounded-lg border border-[#e8e4dc] bg-[#faf9f6] px-3 py-
 
 export default function NewBookingModal({
 	table,
-	areaId,
+	restaurantId,
 	date,
 	startTime: initialStartTime,
 	onClose,
@@ -78,7 +79,6 @@ export default function NewBookingModal({
 			party_size: partySize,
 			table_note: tableNote || null,
 			area_wish: areaWish,
-			area_id: areaId,
 			guest_id: selectedGuest?.id ?? null,
 			notes: notes || null,
 		});
@@ -153,10 +153,7 @@ export default function NewBookingModal({
 						</label>
 						<label>
 							<span className='block text-[11px] font-medium text-[#7a7060] mb-1'>Area wish</span>
-							<select value={areaWish ?? ''} onChange={(e) => setAreaWish((e.target.value || null) as AreaWish | null)} className={CONTROL}>
-								<option value=''>No preference</option>
-								{AREA_WISHES.map((wish) => <option key={wish} value={wish}>{AREA_WISH_LABELS[wish]}</option>)}
-							</select>
+							<AreaWishSelect restaurantId={restaurantId} value={areaWish} onChange={setAreaWish} className={CONTROL} />
 						</label>
 					</div>
 

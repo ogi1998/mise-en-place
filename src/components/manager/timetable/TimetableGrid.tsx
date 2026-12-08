@@ -28,7 +28,7 @@ type TimetableGridProps = {
 	onZoomChange: (updater: (prev: number) => number) => void;
 	onBookingClick: (booking: TimetableBooking) => void;
 	onBookingContextMenu: (booking: TimetableBooking, x: number, y: number) => void;
-	onNewBooking: (table: TimetableTable, areaId: string, startTime: string) => void;
+	onNewBooking: (table: TimetableTable, startTime: string) => void;
 };
 
 export default function TimetableGrid({
@@ -170,8 +170,6 @@ export default function TimetableGrid({
 										schedule={schedule}
 										totalWidth={totalWidth}
 										colWidth={colWidth}
-										areaId={areaId}
-										date={date}
 										onBookingClick={onBookingClick}
 										onBookingContextMenu={onBookingContextMenu}
 										onNewBooking={onNewBooking}

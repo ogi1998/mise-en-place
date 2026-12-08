@@ -1,17 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { TimetableArea, TimetableTable, TimetableBooking } from './types';
 import { HOLDS_PLACE } from '@/lib/bookings';
+import { getRooms } from '@/services/areas';
 import { STAFF_BOOKING_COLUMNS } from '@/services/manager/bookings/types';
 
+/** The open rooms; all of them when everything is closed, so bookings always have a place on the screen. */
 export async function getTimetableAreas(supabase: SupabaseClient, restaurantId: string): Promise<TimetableArea[]> {
-	const { data } = await supabase
-		.from('service_areas')
-		.select('id, name')
-		.eq('restaurant_id', restaurantId)
-		.eq('is_active', true)
-		.order('sort_order');
-
-	return (data ?? []) as TimetableArea[];
+	const rooms = (await getRooms(supabase, restaurantId)) ?? [];
+	const open = rooms.filter((room) => room.is_active);
+	return open.length ? open : rooms;
 }
 
 export async function getTimetableTables(

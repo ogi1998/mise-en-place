@@ -1,5 +1,6 @@
 'use client'
 
+import { bookingArea } from '@/lib/bookings'
 import { CalendarClock, CalendarDays } from 'lucide-react'
 import { useDisplay } from '@/components/manager/layout/Preferences'
 import { STATUS } from '@/components/manager/ui/status'
@@ -38,7 +39,7 @@ export default function BookingsTile({ which, bookings, openedAt }: Props) {
               detail={[
                 which === 'today' ? `until ${display.time(booking.end_time)}` : start,
                 plural(booking.party_size, 'guest'),
-                booking.service_areas?.name,
+                bookingArea(booking),
                 booking.booking_number,
               ].filter(Boolean).join(' · ')}
               chip={status && <Chip tone={status.tone}>{status.label}</Chip>}

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Language } from "@/lib/i18n/languages";
-import type { WidgetRestaurant, WidgetServiceArea, WidgetEvent } from "./types";
+import type { WidgetRestaurant, WidgetEvent } from "./types";
 import { DAY_FULL, type AreaWish } from "@/lib/bookings";
 import { today } from "@/lib/dates";
 
@@ -14,19 +14,6 @@ export async function getRestaurantBySlug(
     .eq("slug", slug)
     .single();
   return data as WidgetRestaurant | null;
-}
-
-export async function getActiveServiceAreas(
-  supabase: SupabaseClient,
-  restaurantId: string,
-): Promise<WidgetServiceArea[]> {
-  const { data } = await supabase
-    .from("service_areas")
-    .select("id, name")
-    .eq("restaurant_id", restaurantId)
-    .eq("is_active", true)
-    .order("sort_order");
-  return (data ?? []) as WidgetServiceArea[];
 }
 
 export async function getUpcomingPublicEvents(
@@ -43,20 +30,6 @@ export async function getUpcomingPublicEvents(
     .order('date', { ascending: true })
     .order('time_start', { ascending: true })
   return (data ?? []) as WidgetEvent[]
-}
-
-export async function getBookingRules(
-  supabase: SupabaseClient,
-  serviceAreaId: string,
-) {
-  const { data } = await supabase
-    .from("booking_rules")
-    .select(
-      "min_time_before_slot, future_booking_window, min_guests, max_guests_online",
-    )
-    .eq("service_area_id", serviceAreaId)
-    .single();
-  return data;
 }
 
 export async function createGuest(
@@ -135,7 +108,6 @@ export async function createBooking(
   supabase: SupabaseClient,
   payload: {
     restaurant_id: string;
-    service_area_id: string;
     guest_id: string | null;
     party_size: number;
     booking_date: string;
@@ -144,7 +116,7 @@ export async function createBooking(
     notes: string | null;
     allergens: string[];
     status: "requested";
-    area_wish: AreaWish;
+    area_wish: AreaWish | null;
     source: "online";
     language: Language;
   },

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { DIETARY_OPTIONS, EU_ALLERGENS } from '@/lib/allergens'
+import { AREA_WISHES } from '@/lib/bookings'
 import { nameField, phoneField } from './fields'
 
 const KNOWN_ALLERGENS = new Set([...DIETARY_OPTIONS, ...EU_ALLERGENS])
@@ -8,7 +9,8 @@ const KNOWN_ALLERGENS = new Set([...DIETARY_OPTIONS, ...EU_ALLERGENS])
 export const bookingRequestSchema = z
   .object({
     restaurant_id: z.guid(),
-    service_area_id: z.guid(),
+    /** Only when the page asks for it; null = not asked. */
+    area_wish: z.enum(AREA_WISHES).nullable().default(null),
     party_size: z.number().int().min(1).max(500),
     booking_date: z.iso.date(),
     slot_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),

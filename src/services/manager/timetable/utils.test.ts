@@ -3,12 +3,12 @@ import type { TimetableBooking, TimetableTable } from './types'
 import { bookingRows, gridHours, stackBookings } from './utils'
 
 const table = (id: string, name: string) => ({ id, name }) as TimetableTable
-const AREAS = [{ area: { id: 'inside' }, tables: [table('i1', '1'), table('r1', 'R1')] }, { area: { id: 'terrace' }, tables: [table('t1', '1'), table('t4', 'T4')] }]
+const AREAS = [{ area: { id: 'inside', is_indoor: true }, tables: [table('i1', '1'), table('r1', 'R1')] }, { area: { id: 'terrace', is_indoor: false }, tables: [table('t1', '1'), table('t4', 'T4')] }]
 const booking = (id: string, area: string, table_note: string | null, from = '18:00', to = '20:00', status = 'confirmed') =>
   ({ id, service_area_id: area, table_note, status, start_time: `2026-12-10T${from}:00Z`, end_time: `2026-12-10T${to}:00Z` }) as TimetableBooking
 
 describe('rows', () => {
-  const rowOf = (b: TimetableBooking, areas = AREAS) => [...bookingRows([b], areas, ['inside', 'terrace'])][0]?.[0]
+  const rowOf = (b: TimetableBooking, areas = AREAS) => [...bookingRows([b], areas, AREAS.map(({ area }) => area))][0]?.[0]
   it('the note puts a booking in a table’s row, in any area', () => {
     expect(rowOf(booking('a', 'inside', 't4'))).toBe('t4')
     expect(rowOf(booking('a', 'terrace', '1'))).toBe('t1')
@@ -18,6 +18,14 @@ describe('rows', () => {
     expect(rowOf(booking('a', 'terrace', null))).toBe('terrace')
     expect(rowOf(booking('a', 'inside', 'by the window'))).toBe('inside')
     expect(rowOf(booking('a', 'closed for good', null))).toBe('inside')
+  })
+  it('a booking without a room goes where its wish fits', () => {
+    const wish = (area_wish: 'inside' | 'terrace' | null, table_note: string | null = null) => ({ ...booking('a', '', table_note), service_area_id: null, area_wish })
+    expect(rowOf(wish('terrace'))).toBe('terrace')
+    expect(rowOf(wish('inside'))).toBe('inside')
+    expect(rowOf(wish(null))).toBe('inside')
+    expect(rowOf(wish('terrace', '1'))).toBe('t1')
+    expect([...bookingRows([wish('terrace')], AREAS, [AREAS[0].area])][0][0]).toBe('inside') // the terrace is closed
   })
   it('shows only bookings that hold a place', () => expect(rowOf(booking('a', 'inside', 'R1', '18:00', '20:00', 'cancelled'))).toBeUndefined())
 })

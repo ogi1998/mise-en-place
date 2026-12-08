@@ -81,7 +81,7 @@ export default function StepGuestDetails({ booking, language, restaurantId, onCh
           },
           body: JSON.stringify({
             restaurant_id:   restaurantId,
-            service_area_id: booking.serviceAreaId,
+            area_wish:       booking.areaWish,
             party_size:      booking.partySize,
             booking_date:    booking.date,
             slot_time:       booking.slot,

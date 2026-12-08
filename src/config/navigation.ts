@@ -59,7 +59,7 @@ const SECTIONS: NavSection[] = [
 
 export type SettingsGroup = { label: string; pages: NavLink[] }
 
-/** The one settings menu. Inside & Terrace (#65) goes under Restaurant. */
+/** The one settings menu. */
 const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     label: 'General',
@@ -110,7 +110,7 @@ export function isActivePath(pathname: string, href: string): boolean {
  */
 const LIGHT_ONLY_PATHS = [
   '/timetable', '/calendar', '/bookings', '/floor-plan', '/vouchers',
-  '/settings/service-areas', '/settings/tables',
+  '/settings/tables',
 ]
 
 export function isLightOnlyPath(pathname: string): boolean {
