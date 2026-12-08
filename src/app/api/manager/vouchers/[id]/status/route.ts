@@ -1,5 +1,6 @@
 import { after, NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { issueDocuments } from '@/lib/documents/render'
 import { getApiManager } from '@/lib/manager-api'
 import { notifyVoucherPaid } from '@/lib/messages/notify'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
@@ -38,6 +39,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (error) return refuse(voucherErrorMessage(error), error.code === 'P0001' ? 409 : 500)
   if (!data) return refuse(VOUCHER_CHANGED, 409)
 
-  if (action === 'mark_paid') after(() => notifyVoucherPaid(id))
+  if (action === 'mark_paid') after(() => Promise.all([issueDocuments(id), notifyVoucherPaid(id)]))
   return NextResponse.json(data)
 }

@@ -70,7 +70,7 @@ export default function GuestData({ guest, busy, saved, onErase, onDelete }: Pro
         <ConfirmDialog open={asks} onClose={() => ask(false)} onConfirm={confirm} title={`Erase ${guest.name}?`} confirmLabel="Erase guest" danger busy={busy} confirmDisabled={!confirmsErase(guest, typed)}>
           <div className="flex flex-col gap-3">
             <p><strong className="font-medium text-ink">Erased:</strong> name, email, phone, notes, allergies, the guest book entry and the list of messages sent. On vouchers also the recipient, dedication and postal address. Links to their event signups stop working.</p>
-            <p><strong className="font-medium text-ink">Kept:</strong> bookings, vouchers and signups with their number, date and amount, as “Erased guest”. Paid vouchers can still be used.</p>
+            <p><strong className="font-medium text-ink">Kept:</strong> bookings, vouchers and signups with their number, date and amount, as “Erased guest”. Paid vouchers can still be used. Receipts of vouchers stay as they were issued, with the buyer’s name.</p>
             <p>It can’t be undone. Settle open payments and refunds first, and download the data if the guest wants a copy. Emails in your own inbox are not deleted.</p>
             <Field label={`Type the guest’s ${what} to confirm: ${value}`}>
               {(control) => <Input {...control} value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={busy} />}

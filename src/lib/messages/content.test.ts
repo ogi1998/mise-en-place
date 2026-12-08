@@ -12,7 +12,7 @@ const BOOKING: BookingMessageData = {
 const PACKAGE: NonNullable<BookingMessageData['package']> = { name: 'Za pare', names: { en: 'For couples' }, count: 2, cents: 36000, isPaid: false, due: '2026-12-05T23:00:00+00:00' }
 
 const VOUCHER: VoucherMessageData = {
-  guests: null, nights: null, price_cents: 1250, price_parts: null, pay_until: '2026-12-22', access_token: 'b'.repeat(64),
+  guests: null, nights: null, price_cents: 1250, price_parts: null, seller: null, receipt: null, lines: null, pay_until: '2026-12-22', access_token: 'b'.repeat(64),
   id: 'v', restaurant_id: 'r', type: 'value', amount: 12.5, courses: null, wines: null, wine_guests: null, hotel_addon: false,
   delivery_type: 'physical', delivery_address: { street: 'TYPEDstreet 1', city: 'Koper', postal_code: '6000', country: 'SI' },
   buyer_name: 'Žiga TYPEDlast', buyer_email: 'ziga@example.com', buyer_phone: null, recipient_name: 'TYPEDrecipient', dedication: 'TYPEDdedication',

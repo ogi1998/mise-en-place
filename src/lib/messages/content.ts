@@ -202,7 +202,7 @@ export function voucherOrdered(voucher: VoucherMessageData, payee: Payee | null,
           note: t.bank_after,
         }
       : undefined,
-    note: payee ? t.questions : t.bank_later,
+    note: [voucher.nights && v.tourist_tax, payee ? t.questions : t.bank_later].filter(Boolean).join(' '),
     link: voucherLink(voucher),
   })
 }
@@ -223,7 +223,7 @@ export function voucherReady(voucher: VoucherMessageData, restaurantName: string
       [t.order_item, voucherItem(voucher, language)],
       [t.valid_until, voucher.expires_at && formatDate(voucher.expires_at, LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric' })],
     ),
-    note: kind === 'print' ? t.print_how : t.welcome,
+    note: [voucher.nights && VOUCHER_TEXTS[language].tourist_tax, kind === 'print' ? t.print_how : t.welcome].filter(Boolean).join(' '),
     link: voucherLink(voucher),
   })
 }

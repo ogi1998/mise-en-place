@@ -6,7 +6,7 @@ import { isModuleEnabled } from '@/lib/modules'
 import { getPayee } from '@/lib/payments/bank-transfer'
 import { voucherOffer } from '@/lib/voucher-settings'
 import { getGuestRestaurant, guestPageProps } from '@/services/guest/restaurant'
-import { getVoucherSettings } from '@/services/vouchers'
+import { getVoucherSettings } from '@/services/vouchers/settings'
 
 type Props = { params: Promise<{ slug: string }>; searchParams: LanguageSearchParams }
 

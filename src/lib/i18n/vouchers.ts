@@ -16,6 +16,9 @@ export type VoucherTexts = {
   /** Added to a menu; `people`: 'for 2 people' */
   with_wine: (glasses: number, people: string) => string
   with_nights: (count: number) => string
+  /** One package, with one price per person */
+  menu_with_wine: (courses: number, glasses: number) => string
+  tourist_tax: string
 
   bank_scan: string
   bank_amount: string
@@ -36,6 +39,8 @@ const sl: VoucherTexts = {
   item_hotel: 'Prenočitev v hotelu',
   with_wine: (count, people) => `po ${count} ${count < 5 ? 'kozarce' : 'kozarcev'} vina ${people}`,
   with_nights: (count) => `${count} ${['', 'nočitev', 'nočitvi', 'nočitve', 'nočitve'][count] ?? 'nočitev'} z zajtrkom`,
+  menu_with_wine: (courses, glasses) => `${courses}-hodni meni s ${glasses} kozarci vina`,
+  tourist_tax: 'Turistična taksa ni vključena. Gostje jo plačajo ob prihodu.',
   bank_scan: 'Skenirajte z aplikacijo slovenske banke',
   bank_amount: 'Znesek',
   bank_no_amount: 'Po dogovoru',
@@ -55,6 +60,8 @@ const en: VoucherTexts = {
   item_hotel: 'Hotel stay',
   with_wine: (count, people) => `${count} glasses of wine each ${people}`,
   with_nights: (count) => `${count} ${count === 1 ? 'night' : 'nights'} with breakfast`,
+  menu_with_wine: (courses, glasses) => `${courses}-course menu with ${glasses} glasses of wine`,
+  tourist_tax: 'Tourist tax is not included and is payable by the staying guests on arrival.',
   bank_scan: 'Scan with the app of a Slovenian bank',
   bank_amount: 'Amount',
   bank_no_amount: 'To be confirmed',
@@ -74,6 +81,8 @@ const it: VoucherTexts = {
   item_hotel: 'Pernottamento in hotel',
   with_wine: (count, people) => `${count} calici di vino a testa ${people}`,
   with_nights: (count) => `${count} ${count === 1 ? 'notte' : 'notti'} con colazione`,
+  menu_with_wine: (courses, glasses) => `Menù di ${courses} portate con ${glasses} calici di vino`,
+  tourist_tax: 'La tassa di soggiorno non è inclusa e si paga all’arrivo.',
   bank_scan: 'Scansionate con l’app di una banca slovena',
   bank_amount: 'Importo',
   bank_no_amount: 'Da concordare',
@@ -93,6 +102,8 @@ const de: VoucherTexts = {
   item_hotel: 'Hotelübernachtung',
   with_wine: (count, people) => `je ${count} Gläser Wein ${people}`,
   with_nights: (count) => `${count} ${count === 1 ? 'Übernachtung' : 'Übernachtungen'} mit Frühstück`,
+  menu_with_wine: (courses, glasses) => `${courses}-Gänge-Menü mit ${glasses} Gläsern Wein`,
+  tourist_tax: 'Die Kurtaxe ist nicht enthalten und wird von den Gästen bei der Ankunft bezahlt.',
   bank_scan: 'Mit der App einer slowenischen Bank scannen',
   bank_amount: 'Betrag',
   bank_no_amount: 'Nach Vereinbarung',

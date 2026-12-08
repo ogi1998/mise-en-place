@@ -1,5 +1,6 @@
 import type { Refusal } from '@/lib/voucher-settings'
 import type { TicketState } from '@/services/guest/vouchers/ticket'
+import type { DocumentKind, DocumentState } from '@/services/vouchers/documents'
 import type { Language } from './languages'
 
 type Step = { title: string; question: string }
@@ -27,7 +28,7 @@ type Texts = {
   from_courses: (count: number) => string
   not_offered: string
   wine_guests_label: string
-  wine_note: (price: string) => string
+  wine_note: string
   stay_name: string
   per_night: (price: string) => string
   no_stay: string
@@ -48,6 +49,8 @@ type Texts = {
   consent: (restaurant: string) => string
   consent_missing: string
   order: string
+  /** For value vouchers, which have no VAT at the sale */
+  total: string
   validity: string
   validity_text: string
   uncertain: string
@@ -63,6 +66,11 @@ type Texts = {
   again: string
   /** What is no longer on offer, or a new price. */
   refused: Record<Refusal | 'price', string>
+  documents: string
+  document_names: Record<DocumentKind, string>
+  document_states: Record<DocumentState, string>
+  link_wrong: string
+  link_expired: string
   /** The private link. */
   ticket: Record<TicketState, { title: string; text: string }>
 }
@@ -98,7 +106,7 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
     from_courses: (count) => `od ${count} hodov`,
     not_offered: 'ni na voljo',
     wine_guests_label: 'Za koliko oseb vino?',
-    wine_note: (price) => `${price} na kozarec na osebo.`,
+    wine_note: 'Cena velja za meni z vinom na osebo.',
     stay_name: 'Prenočitev z zajtrkom',
     per_night: (price) => `${price} na noč`,
     no_stay: 'Brez prenočitve',
@@ -119,6 +127,7 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
     consent: (restaurant) => `Strinjam se, da ${restaurant} moje podatke uporabi za to naročilo.`,
     consent_missing: 'Za naročilo potrebujemo vaše soglasje.',
     order: 'Naroči bon',
+    total: 'Skupaj',
     validity: 'Veljavnost',
     validity_text: '6 mesecev od plačila',
     uncertain: 'Povezava se je prekinila, zato ne vemo, ali je naročilo prispelo. Poskusite znova: naročilo se ne bo podvojilo.',
@@ -142,6 +151,11 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
       pickup: 'Osebni prevzem ni več na voljo. Izberite drugo dostavo.',
       price: 'Cena se je medtem spremenila. Preverite nov znesek in naročite znova.',
     },
+    documents: 'Dokumenti',
+    document_names: { predracun: 'Predračun', racun: 'Račun' },
+    document_states: { open: 'Čaka na plačilo', closed: 'Zaključen, velja račun', paid: 'Plačano', later: 'Na voljo po plačilu' },
+    link_wrong: 'Ta povezava ne deluje. Odprite povezavo iz našega e-sporočila ali nas pokličite.',
+    link_expired: 'Ta povezava je potekla.',
     ticket: {
       awaiting_payment: { title: 'Hvala za naročilo', text: 'Bon velja, ko prejmemo plačilo.' },
       paid: { title: 'Bon je plačan', text: 'Hvala! Ob obisku povejte številko bona.' },
@@ -178,7 +192,7 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
     from_courses: (count) => `from ${count} courses`,
     not_offered: 'not offered',
     wine_guests_label: 'Wine for how many guests?',
-    wine_note: (price) => `${price} per glass and guest.`,
+    wine_note: 'The price is for the menu with wine, per guest.',
     stay_name: 'Overnight stay with breakfast',
     per_night: (price) => `${price} per night`,
     no_stay: 'No overnight stay',
@@ -199,6 +213,7 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
     consent: (restaurant) => `I agree that ${restaurant} uses my details for this order.`,
     consent_missing: 'We need your consent to take the order.',
     order: 'Order voucher',
+    total: 'Total',
     validity: 'Validity',
     validity_text: '6 months from payment',
     uncertain: 'The connection was lost, so we don’t know whether your order arrived. Please try again: you will not order twice.',
@@ -222,6 +237,11 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
       pickup: 'Pickup is no longer available. Please choose another way.',
       price: 'The price has changed in the meantime. Please check the new total and order again.',
     },
+    documents: 'Documents',
+    document_names: { predracun: 'Pro-forma invoice', racun: 'Receipt' },
+    document_states: { open: 'Awaiting payment', closed: 'Closed, the receipt replaces it', paid: 'Paid', later: 'Available after payment' },
+    link_wrong: 'This link does not work. Open the link from our email or give us a call.',
+    link_expired: 'This link has expired.',
     ticket: {
       awaiting_payment: { title: 'Thank you for your order', text: 'The voucher is valid once we receive your payment.' },
       paid: { title: 'The voucher is paid', text: 'Thank you! Tell us the voucher number when you visit.' },
@@ -258,7 +278,7 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
     from_courses: (count) => `da ${count} portate`,
     not_offered: 'non disponibile',
     wine_guests_label: 'Vino per quante persone?',
-    wine_note: (price) => `${price} a calice a persona.`,
+    wine_note: 'Il prezzo vale per il menù con vino, a persona.',
     stay_name: 'Pernottamento con colazione',
     per_night: (price) => `${price} a notte`,
     no_stay: 'Senza pernottamento',
@@ -279,6 +299,7 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
     consent: (restaurant) => `Accetto che ${restaurant} usi i miei dati per questo ordine.`,
     consent_missing: 'Per l’ordine ci serve il vostro consenso.',
     order: 'Ordina il buono',
+    total: 'Totale',
     validity: 'Validità',
     validity_text: '6 mesi dal pagamento',
     uncertain: 'La connessione si è interrotta e non sappiamo se l’ordine è arrivato. Riprovate: non ordinerete due volte.',
@@ -302,6 +323,11 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
       pickup: 'Il ritiro di persona non è più disponibile. Scegliete un’altra consegna.',
       price: 'Nel frattempo il prezzo è cambiato. Controllate il nuovo totale e ordinate di nuovo.',
     },
+    documents: 'Documenti',
+    document_names: { predracun: 'Fattura proforma', racun: 'Ricevuta' },
+    document_states: { open: 'In attesa di pagamento', closed: 'Chiusa, vale la ricevuta', paid: 'Pagato', later: 'Disponibile dopo il pagamento' },
+    link_wrong: 'Questo link non funziona. Aprite il link dalla nostra e-mail o chiamateci.',
+    link_expired: 'Questo link è scaduto.',
     ticket: {
       awaiting_payment: { title: 'Grazie per l’ordine', text: 'Il buono è valido al ricevimento del pagamento.' },
       paid: { title: 'Il buono è pagato', text: 'Grazie! Durante la visita comunicateci il numero del buono.' },
@@ -338,7 +364,7 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
     from_courses: (count) => `ab ${count} Gängen`,
     not_offered: 'nicht verfügbar',
     wine_guests_label: 'Wein für wie viele Personen?',
-    wine_note: (price) => `${price} pro Glas und Person.`,
+    wine_note: 'Der Preis gilt für das Menü mit Wein pro Person.',
     stay_name: 'Übernachtung mit Frühstück',
     per_night: (price) => `${price} pro Nacht`,
     no_stay: 'Ohne Übernachtung',
@@ -359,6 +385,7 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
     consent: (restaurant) => `Ich bin einverstanden, dass ${restaurant} meine Daten für diese Bestellung verwendet.`,
     consent_missing: 'Für die Bestellung benötigen wir Ihr Einverständnis.',
     order: 'Gutschein bestellen',
+    total: 'Gesamt',
     validity: 'Gültigkeit',
     validity_text: '6 Monate ab Zahlung',
     uncertain: 'Die Verbindung wurde unterbrochen, daher wissen wir nicht, ob Ihre Bestellung angekommen ist. Versuchen Sie es erneut: Sie bestellen nicht doppelt.',
@@ -382,6 +409,11 @@ export const VOUCHER_PAGE_TEXTS: Record<Language, Texts> = {
       pickup: 'Die Abholung ist nicht mehr verfügbar. Bitte wählen Sie eine andere Lieferung.',
       price: 'Der Preis hat sich inzwischen geändert. Bitte prüfen Sie den neuen Betrag und bestellen Sie erneut.',
     },
+    documents: 'Dokumente',
+    document_names: { predracun: 'Proforma-Rechnung', racun: 'Rechnung' },
+    document_states: { open: 'Wartet auf Zahlung', closed: 'Abgeschlossen, es gilt die Rechnung', paid: 'Bezahlt', later: 'Nach der Zahlung verfügbar' },
+    link_wrong: 'Dieser Link funktioniert nicht. Öffnen Sie den Link aus unserer E-Mail oder rufen Sie uns an.',
+    link_expired: 'Dieser Link ist abgelaufen.',
     ticket: {
       awaiting_payment: { title: 'Vielen Dank für Ihre Bestellung', text: 'Der Gutschein ist gültig, sobald Ihre Zahlung eingegangen ist.' },
       paid: { title: 'Der Gutschein ist bezahlt', text: 'Vielen Dank! Nennen Sie uns bei Ihrem Besuch die Gutscheinnummer.' },

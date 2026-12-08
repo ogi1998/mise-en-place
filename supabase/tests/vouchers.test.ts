@@ -165,6 +165,21 @@ describe('an order', () => {
     expect(await payUntil(await add('paid'))).toBeNull()
   })
 
+  it('keeps the business details of the day for its documents', async () => {
+    const saved = async (voucher: Row) => (await database.db.query<{ seller: { business_name: string }; receipt: { title: string; seller: { business_name: string } } | null }>(`SELECT seller, receipt FROM public.vouchers WHERE id = '${voucher.id}'`)).rows[0]
+    const rename = (name: string) => database.db.exec(`UPDATE public.restaurants SET business_name = '${name}' WHERE id = '${A}'`)
+    await rename('Old d.o.o.')
+    const order = await add()
+    expect(await saved(order)).toMatchObject({ seller: { business_name: 'Old d.o.o.' }, receipt: null })
+    await rename('New d.o.o.')
+    await database.db.exec(`INSERT INTO public.voucher_settings (restaurant_id, receipt_title) VALUES ('${A}', 'predracun')`)
+    await pay(order)
+    await rename('Newest d.o.o.')
+    await set(order, `seller = '{}', receipt = NULL, buyer_name = 'Ana Kos'`)
+    expect(await saved(order)).toMatchObject({ seller: { business_name: 'Old d.o.o.' }, receipt: { title: 'predracun', seller: { business_name: 'New d.o.o.' } } })
+    expect((await saved(await add('gift'))).receipt).toBeNull()
+  })
+
   it('exists once per request, and has its own private link', async () => {
     await add('awaiting_payment', { request_id: id(99) })
     await expect(add('awaiting_payment', { request_id: id(99) })).rejects.toThrow('request_id')

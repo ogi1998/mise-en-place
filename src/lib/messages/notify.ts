@@ -5,7 +5,7 @@ import { toLanguage } from '@/lib/i18n/languages'
 import { packageTexts } from '@/lib/packages'
 import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
-import { getVoucherSettings } from '@/services/vouchers'
+import { getVoucherSettings } from '@/services/vouchers/settings'
 import { bookingConfirmed, bookingOff, bookingPayment, bookingReceived, bookingUnpaid, ownerBookingOff, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData, type VoucherMessageData } from './content'
 import { sendMessage } from './send'
 

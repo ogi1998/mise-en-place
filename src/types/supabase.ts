@@ -337,17 +337,17 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "bookings_package_id_fkey"
-            columns: ["package_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "bookings_guest_id_fkey"
             columns: ["guest_id"]
             isOneToOne: false
             referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
           {
@@ -1446,7 +1446,7 @@ export type Database = {
           offer_value: boolean
           offer_wine: boolean
           order_days: number
-          pairings: Json
+          pairings: NonNullable<Json>
           post_cents: number
           practice: boolean
           receipt_title: string
@@ -1473,7 +1473,7 @@ export type Database = {
           offer_value?: boolean
           offer_wine?: boolean
           order_days?: number
-          pairings?: Json
+          pairings?: NonNullable<Json>
           post_cents?: number
           practice?: boolean
           receipt_title?: string
@@ -1499,7 +1499,7 @@ export type Database = {
           offer_value?: boolean
           offer_wine?: boolean
           order_days?: number
-          pairings?: Json
+          pairings?: NonNullable<Json>
           post_cents?: number
           practice?: boolean
           receipt_title?: string
@@ -1543,6 +1543,7 @@ export type Database = {
           is_practice: boolean
           issued_at: string | null
           language: string
+          lines: Json | null
           newsletter: boolean
           nights: number | null
           order_number: string | null
@@ -1550,11 +1551,13 @@ export type Database = {
           pay_until: string | null
           price_cents: number | null
           price_parts: Json | null
+          receipt: Json | null
           recipient_name: string | null
           redeemed_at: string | null
           redeemed_by_guest_id: string | null
           request_id: string | null
           restaurant_id: string
+          seller: Json | null
           status: string
           type: string
           updated_at: string
@@ -1587,6 +1590,7 @@ export type Database = {
           is_practice?: boolean
           issued_at?: string | null
           language?: string
+          lines?: Json | null
           newsletter?: boolean
           nights?: number | null
           order_number?: string | null
@@ -1594,11 +1598,13 @@ export type Database = {
           pay_until?: string | null
           price_cents?: number | null
           price_parts?: Json | null
+          receipt?: Json | null
           recipient_name?: string | null
           redeemed_at?: string | null
           redeemed_by_guest_id?: string | null
           request_id?: string | null
           restaurant_id: string
+          seller?: Json | null
           status?: string
           type: string
           updated_at?: string
@@ -1630,6 +1636,7 @@ export type Database = {
           is_practice?: boolean
           issued_at?: string | null
           language?: string
+          lines?: Json | null
           newsletter?: boolean
           nights?: number | null
           order_number?: string | null
@@ -1637,11 +1644,13 @@ export type Database = {
           pay_until?: string | null
           price_cents?: number | null
           price_parts?: Json | null
+          receipt?: Json | null
           recipient_name?: string | null
           redeemed_at?: string | null
           redeemed_by_guest_id?: string | null
           request_id?: string | null
           restaurant_id?: string
+          seller?: Json | null
           status?: string
           type?: string
           updated_at?: string
@@ -1828,16 +1837,6 @@ export type Database = {
       }
     }
     Functions: {
-      save_voucher_settings: {
-        Args: {
-          p_enabled: boolean
-          p_first_number: number
-          p_restaurant_id: string
-          p_settings: Json
-        }
-        Returns: undefined
-      }
-      voucher_numbers: { Args: { p_restaurant_id: string }; Returns: Json }
       cancel_event: {
         Args: { p_event_id: string; p_restaurant_id: string }
         Returns: string[]
@@ -1859,6 +1858,10 @@ export type Database = {
       event_guests_on: {
         Args: { p_date: string; p_except?: string; p_restaurant_id: string }
         Returns: number
+      }
+      expire_unpaid_bookings: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       expire_unpaid_signups: {
         Args: Record<PropertyKey, never>
@@ -1900,6 +1903,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      save_voucher_settings: {
+        Args: {
+          p_enabled: boolean
+          p_first_number: number
+          p_restaurant_id: string
+          p_settings: Json
+        }
+        Returns: undefined
+      }
       search_fold: { Args: { value: string }; Returns: string }
       search_matches: {
         Args: {
@@ -1928,10 +1940,16 @@ export type Database = {
           title: string
         }[]
       }
+      take_gift_number: {
+        Args: { p_practice: boolean; p_restaurant_id: string }
+        Returns: string
+      }
       take_number: {
         Args: { p_at?: string; p_restaurant_id: string; p_series: string }
         Returns: string
       }
+      voucher_numbers: { Args: { p_restaurant_id: string }; Returns: Json }
+      voucher_seller: { Args: { p_restaurant_id: string }; Returns: Json }
     }
     Enums: {
       user_role: "manager"

@@ -4,6 +4,7 @@ import { getApiManager } from '@/lib/manager-api'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { canEditVoucher, DELETABLE, VOUCHER_STATUSES } from '@/lib/vouchers'
 import { voucherContact, voucherRow, voucherSchema } from '@/schemas/manager/vouchers'
+import { deleteDocuments, renewProforma } from '@/services/vouchers/document-files'
 import { VOUCHER_CHANGED, VOUCHER_COLUMNS, voucherErrorMessage } from '@/services/manager/vouchers/queries'
 
 type Context = { params: Promise<{ id: string }> }
@@ -31,7 +32,9 @@ export async function PUT(request: NextRequest, { params }: Context) {
     .select(VOUCHER_COLUMNS)
     .maybeSingle()
   if (error) return refuse(voucherErrorMessage(error), error.code === 'P0001' ? 409 : 500)
-  return data ? NextResponse.json(data) : refuse(VOUCHER_CHANGED, 409)
+  if (!data) return refuse(VOUCHER_CHANGED, 409)
+  if (data.status === 'awaiting_payment') await renewProforma(data)
+  return NextResponse.json(data)
 }
 
 /** Only unpaid orders, gifts and samples. Their number is never used again. */
@@ -47,8 +50,10 @@ export async function DELETE(_: NextRequest, { params }: Context) {
     .eq('id', id)
     .eq('restaurant_id', manager.restaurantId)
     .or(`is_practice.eq.true,status.in.(${DELETABLE.join(',')})`)
-    .select('id')
+    .select('id, restaurant_id')
     .maybeSingle()
   if (error) return refuse(voucherErrorMessage(error), 500)
-  return data ? NextResponse.json(data) : refuse(VOUCHER_CHANGED, 409)
+  if (!data) return refuse(VOUCHER_CHANGED, 409)
+  await deleteDocuments(data)
+  return NextResponse.json({ id: data.id })
 }

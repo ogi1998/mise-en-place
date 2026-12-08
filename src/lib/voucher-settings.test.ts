@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { voucherSettingsSchema } from '@/schemas/manager/settings/vouchers'
-import { glassesState, isOfferedValue, refusedPart, VOUCHER_DEFAULTS, voucherNumber, voucherOffer, voucherPrice, type Delivery, type MenuOrder, type Pairings } from './voucher-settings'
+import { glassesState, isOfferedValue, menuPackages, menuPrice, refusedPart, VOUCHER_DEFAULTS, voucherNumber, voucherOffer, voucherPrice, type Delivery, type MenuOrder, type Pairings } from './voucher-settings'
 
 const OFFER = voucherOffer(VOUCHER_DEFAULTS)
 const menu = (changes: Partial<MenuOrder & { delivery: Delivery }> = {}) => ({ kind: 'menu' as const, courses: 7 as const, guests: 2, glasses: 3 as const, wine_guests: 2, nights: 0, delivery: 'digital' as const, ...changes })
@@ -36,6 +36,13 @@ describe('an order', () => {
     for (const [key, part] of [['offer_menu', 'menu'], ['offer_wine', 'wine'], ['offer_stay', 'stay'], ['offer_post', 'post']]) expect(refusedPart({ ...OFFER, [key]: false }, order), key).toBe(part)
     expect(refusedPart({ ...OFFER, offer_pickup: false }, menu({ delivery: 'pickup' }))).toBe('pickup')
     expect(refusedPart({ ...OFFER, offer_value: false }, value(5000))).toBe('value')
+  })
+  it.each([[5, 0, 6600], [5, 3, 8400], [7, 0, 8500], [7, 3, 10300], [7, 5, 11500], [9, 0, 9900], [9, 3, 11700], [9, 5, 12900], [9, 7, 14100]] as const)('%i courses with %i glasses: the price on the client’s list', (courses, glasses, cents) => {
+    expect(menuPackages({ guests: 2, glasses, wine_guests: 2 }, menuPrice(OFFER, courses), glasses * OFFER.wine_glass_cents)).toEqual([{ glasses, count: 2, unit: cents }])
+    expect(voucherPrice(OFFER, menu({ courses, glasses, wine_guests: glasses ? 2 : 0 })).total).toBe(2 * cents)
+  })
+  it('wine for some: two packages', () => {
+    expect(menuPackages({ guests: 3, glasses: 3, wine_guests: 1 }, 8500, 1800)).toEqual([{ glasses: 3, count: 1, unit: 10300 }, { glasses: 0, count: 2, unit: 8500 }])
   })
   it('costs what the settings say', () => {
     // 2 × 85 + 3 × 6 × 2 + 180 + 10

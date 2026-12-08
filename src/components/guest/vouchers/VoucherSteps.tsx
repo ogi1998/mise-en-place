@@ -260,7 +260,8 @@ export default function VoucherSteps({ restaurantId, restaurantName, offer, lang
             <ChoiceButton chosen={choice.glasses === 0} disabled={isBusy} onClick={() => { change({ glasses: 0 }); afterStep('wine') }} className="min-h-24">{t.no_wine}</ChoiceButton>
             {GLASSES.map((glasses) => {
               const state = choice.courses ? glassesState(offer, choice.courses, glasses) : 'ok'
-              const text = state === 'ok' ? t.glasses(glasses) : state === 'off' ? t.not_offered : t.from_courses(state)
+              const price = choice.courses && money(menuPrice(offer, choice.courses) + glasses * offer.wine_glass_cents)
+              const text = state === 'ok' ? [t.glasses(glasses), price].filter(Boolean).join(' · ') : state === 'off' ? t.not_offered : t.from_courses(state)
               return <BigChoice key={glasses} value={glasses} text={text} label={`${glasses} ${t.glasses(glasses)}`} chosen={choice.glasses === glasses} disabled={isBusy || state !== 'ok'} onClick={() => change({ glasses })} />
             })}
           </div>
@@ -271,7 +272,7 @@ export default function VoucherSteps({ restaurantId, restaurantName, offer, lang
               <NextButton disabled={isBusy} onClick={() => afterStep('wine')}>{words.next}</NextButton>
             </>
           )}
-          <p className="mt-3 text-title text-quiet">{t.wine_note(money(offer.wine_glass_cents))}</p>
+          <p className="mt-3 text-title text-quiet">{t.wine_note}</p>
         </StepSection>
       )}
 
@@ -280,6 +281,7 @@ export default function VoucherSteps({ restaurantId, restaurantName, offer, lang
           {note('stay')}
           <p className="font-semibold">{t.stay_name}</p>
           <p className="mb-4 text-muted tabular-nums">{t.per_night(money(offer.night_cents))} · {t.stay_two}</p>
+          <p className="-mt-3 mb-4 text-title text-quiet">{v.tourist_tax}</p>
           <Stepper value={choice.nights} min={0} max={MAX_NIGHTS} unit={t.nights(choice.nights)} less={t.fewer_nights} more={t.more_nights} disabled={isBusy} onChange={changeNights} />
           <NextButton disabled={isBusy} onClick={() => { change({ stayDone: true }); afterStep('stay') }}>{choice.nights ? words.next : t.no_stay}</NextButton>
         </StepSection>
