@@ -16,12 +16,14 @@ type Props = {
   /** Lightly marked, e.g. the days a package applies. */
   isInside?: (date: string) => boolean
   /** Days with a dot; the names are read out and shown as a tooltip. */
-  marks: Record<string, string[]>
+  marks?: Record<string, string[]>
+  /** A number under every day, e.g. its guest limit. The description is read out. */
+  dayValue?: (date: string) => { text: string; highlighted: boolean; description: string }
   onPick: (date: string) => void
 }
 
 /** A whole month that is always visible. */
-export default function MonthCalendar({ label, today, selected, isInside, marks, onPick }: Props) {
+export default function MonthCalendar({ label, today, selected, isInside, marks, dayValue, onPick }: Props) {
   const { preferences } = usePreferences()
   const [month, setMonth] = useState(() => {
     const first = selected.find(Boolean)
@@ -48,24 +50,28 @@ export default function MonthCalendar({ label, today, selected, isInside, marks,
       <div className="mt-1 grid grid-cols-7 gap-0.5 text-center">
         {days.map((date, index) => {
           const chosen = selected.includes(date)
-          const others = marks[date]
+          const others = marks?.[date]
+          const value = dayValue?.(date)
           return (
             <button
               key={date}
               type="button"
               aria-pressed={chosen}
-              aria-label={[formatDate(date, 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), others && `already has ${others.join(', ')}`].filter(Boolean).join(', ')}
+              aria-label={[formatDate(date, 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), others && `already has ${others.join(', ')}`, value?.description].filter(Boolean).join(', ')}
               title={others?.join(', ')}
               disabled={date < today}
               onClick={() => onPick(date)}
               style={index === 0 ? { gridColumnStart: lead + 1 } : undefined}
               className={cn(
-                'relative h-10 cursor-pointer rounded-field text-ui tabular-nums transition-colors',
+                'relative cursor-pointer rounded-field text-ui tabular-nums transition-colors',
                 'focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:text-quiet disabled:opacity-45',
-                chosen ? 'bg-primary font-semibold text-on-primary' : isInside?.(date) ? 'bg-selected text-ink' : 'text-ink enabled:hover:bg-hover',
+                value ? 'h-14' : 'h-10',
+                value ? cn(value.highlighted ? 'bg-info-bg text-info' : 'bg-surface text-ink enabled:hover:bg-hover', chosen && 'ring-2 ring-ink ring-inset')
+                  : chosen ? 'bg-primary font-semibold text-on-primary' : isInside?.(date) ? 'bg-selected text-ink' : 'text-ink enabled:hover:bg-hover',
               )}
             >
-              <span className={cn(date === today && 'font-bold underline underline-offset-4')}>{index + 1}</span>
+              <span className={cn(date === today && 'font-bold underline underline-offset-4', value && 'block text-label')}>{index + 1}</span>
+              {value && <span className={cn('block text-title', value.highlighted && 'font-semibold')}>{value.text}</span>}
               {others && <span aria-hidden className={cn('absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full', chosen ? 'bg-on-primary' : 'bg-muted')} />}
             </button>
           )

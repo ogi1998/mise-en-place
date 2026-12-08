@@ -3,24 +3,28 @@
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react'
 import { useDisplay } from '@/components/manager/layout/Preferences'
 import GuestMeter from '@/components/manager/ui/GuestMeter'
+import LimitStepper from '@/components/manager/ui/LimitStepper'
 import { addDays, today } from '@/lib/dates'
+import { limitOf, type DayLimit } from '@/services/bookings/guest-limit'
 
 type TimetableHeaderProps = {
   date: string
   onDateChange: (date: string) => void
   /** Guests of the day and the most it may have; without a limit nothing is shown. */
   guests?: number
-  limit?: number | null
+  limit?: DayLimit | null
+  /** null = use the standard again */
+  onLimitChange?: (limit: DayLimit, own: number | null) => void
   specialDayLabel?: string
   isClosed?: boolean
   eventNames?: string[]
 }
 
-export default function TimetableHeader({ date, onDateChange, guests = 0, limit = null, specialDayLabel, isClosed, eventNames }: TimetableHeaderProps) {
+export default function TimetableHeader({ date, onDateChange, guests = 0, limit = null, onLimitChange, specialDayLabel, isClosed, eventNames }: TimetableHeaderProps) {
   const display = useDisplay()
 
   return (
-    <div className="flex h-12 shrink-0 items-center gap-3 border-b border-black/6 bg-white px-6">
+    <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-black/6 bg-white px-6 py-2">
       <button
         onClick={() => onDateChange(addDays(date, -1))}
         className="flex h-7 w-7 items-center justify-center rounded-md border border-black/8 text-black/40 transition-colors hover:border-black/15 hover:text-black/70"
@@ -65,7 +69,26 @@ export default function TimetableHeader({ date, onDateChange, guests = 0, limit 
         </button>
       )}
 
-      {limit !== null && <GuestMeter guests={guests} limit={limit} />}
+      {limit && <GuestMeter guests={guests} limit={limitOf(limit)} />}
+      {/* Not for past days, nor while another day is loading. */}
+      {limit && onLimitChange && limit.date === date && date >= today() && (
+        <div className="flex items-center gap-2">
+          <span className="text-label text-muted">Max</span>
+          <LimitStepper key={date} compact label="Max guests for this day" value={limitOf(limit)} min={0} step={1} onChange={(own) => onLimitChange(limit, own)} />
+          {limit.own === null
+            ? <span className="text-label text-muted">Standard</span>
+            : (
+              <button
+                type="button"
+                title={`Set for this day. The standard is ${limit.standard}.`}
+                onClick={() => onLimitChange(limit, null)}
+                className="cursor-pointer text-label font-medium text-ink underline underline-offset-2"
+              >
+                Use the standard
+              </button>
+            )}
+        </div>
+      )}
     </div>
   )
 }

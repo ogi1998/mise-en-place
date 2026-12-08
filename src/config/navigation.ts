@@ -2,7 +2,7 @@ import { isModuleEnabled, type ModuleKey, type ModuleRestaurant } from '@/lib/mo
 
 export type NavIconName =
   | 'home' | 'restaurant' | 'guests' | 'events' | 'studio' | 'settings'
-  | 'timetable' | 'calendar' | 'bookings' | 'map' | 'ticket' | 'clock' | 'tables' | 'rules' | 'general' | 'bell' | 'globe'
+  | 'timetable' | 'calendar' | 'bookings' | 'map' | 'ticket' | 'clock' | 'tables' | 'general' | 'bell' | 'globe'
 
 export type NavLink = {
   href: string
@@ -36,7 +36,7 @@ const SECTIONS: NavSection[] = [
       { href: '/bookings', label: 'Bookings', icon: 'bookings', module: 'bookings' },
       { href: '/floor-plan', label: 'Floor plan', icon: 'map', module: 'floor_plan' },
     ],
-    settings: { href: '/settings/schedule', label: 'Settings', icon: 'settings' },
+    settings: { href: '/settings/guest-limit', label: 'Settings', icon: 'settings' },
   },
   {
     key: 'guests', label: 'Guests', icon: 'guests',
@@ -59,7 +59,7 @@ const SECTIONS: NavSection[] = [
 
 export type SettingsGroup = { label: string; pages: NavLink[] }
 
-/** The one settings menu. Guest limit, Opening hours and Inside & Terrace (#63–#65) go under Restaurant. */
+/** The one settings menu. Opening hours and Inside & Terrace (#64, #65) go under Restaurant. */
 const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     label: 'General',
@@ -71,11 +71,11 @@ const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     label: 'Restaurant',
     pages: [
+      { href: '/settings/guest-limit', label: 'Guest limit', icon: 'guests', module: 'guest_limit' },
       { href: '/settings/schedule', label: 'Weekly schedule', icon: 'clock', module: 'schedule' },
       { href: '/settings/service-areas', label: 'Service areas', icon: 'map', module: 'service_areas' },
       { href: '/settings/tables', label: 'Tables', icon: 'tables', module: 'tables' },
       { href: '/settings/special-days', label: 'Special days', icon: 'calendar', module: 'special_days' },
-      { href: '/settings/rules', label: 'Rules', icon: 'rules', module: 'rules' },
       { href: '/settings/guest-pages', label: 'Guest pages', icon: 'globe' },
     ],
   },
@@ -112,7 +112,7 @@ export function isActivePath(pathname: string, href: string): boolean {
 const LIGHT_ONLY_PATHS = [
   '/timetable', '/calendar', '/bookings', '/floor-plan', '/vouchers',
   '/settings/service-areas', '/settings/tables',
-  '/settings/special-days', '/settings/rules',
+  '/settings/special-days',
 ]
 
 export function isLightOnlyPath(pathname: string): boolean {

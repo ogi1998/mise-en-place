@@ -28,7 +28,8 @@ import { useToast } from "@/components/ui/Toast";
 import { useBookingChanges } from "@/hooks/manager/bookings/useBookingChanges";
 import { guestsOf } from "@/lib/bookings";
 import { formatTime } from "@/lib/dates";
-import { getGuestLimit } from "@/services/bookings/guest-limit";
+import { getGuestLimit, type DayLimit } from "@/services/bookings/guest-limit";
+import { useSaveLimits } from "@/hooks/manager/settings/useSaveLimits";
 import type { BookingChange } from "@/services/manager/bookings/types";
 import NewBookingModal from "@/components/manager/timetable/NewBookingModal";
 
@@ -46,7 +47,7 @@ type TimetableShellProps = {
   initialBookings: TimetableBooking[];
   initialEvents: Event[];
   /** null = couldn't be loaded */
-  initialLimit: number | null;
+  initialLimit: DayLimit | null;
   openId: string | null;
 };
 
@@ -145,6 +146,11 @@ export default function TimetableShell({
   }, []);
   const changes = useBookingChanges(handleBookingChange);
 
+  const { saveDay } = useSaveLimits(restaurantId);
+  function handleLimitChange({ date: day, own: previous }: DayLimit, own: number | null) {
+    saveDay(day, previous, own, (shown) => setLimit((current) => (current?.date === day ? { ...current, own: shown } : current)));
+  }
+
   async function handleContextMenuAction(action: MenuAction, booking: TimetableBooking) {
     setContextMenu(null);
     if (action === 'edit') return setSelectedId(booking.id);
@@ -182,6 +188,7 @@ export default function TimetableShell({
         onDateChange={handleDateChange}
         guests={guestsOf(bookings)}
         limit={limit}
+        onLimitChange={handleLimitChange}
         specialDayLabel={areaData[0]?.schedule.special_day_label}
         isClosed={areaData[0]?.schedule.is_closed}
         eventNames={dayEvents.map((e) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BookingStatus } from '@/types/database'
-import { bookingActions, bookingTimes, dayFill, guestsOf, isAtTable, statusAfter } from './bookings'
+import { bookingActions, bookingTimes, clampLimit, dayFill, guestsOf, isAtTable, readLimit, statusAfter } from './bookings'
 
 const NOW = new Date('2026-12-10T20:00:00Z')
 const actions = (status: BookingStatus, previous_status: BookingStatus | null = null, start_time = '2026-12-10T18:00:00Z') => bookingActions({ status, previous_status, start_time }, NOW)
@@ -36,6 +36,14 @@ describe('times', () => {
 })
 
 describe('guest limit', () => {
+  it.each([['60', 60], [' 120 ', 120], ['0', 0], ['999', 500], ['', null], ['-5', null], ['12.5', null], ['1e2', null], ['ten', null]])('reads %j as %s', (text, limit) => {
+    expect(readLimit(text, 0)).toBe(limit)
+  })
+  it('the standard is at least 1', () => {
+    expect(readLimit('0', 1)).toBe(1)
+    expect(clampLimit(5 - 10, 1)).toBe(1)
+    expect(clampLimit(495 + 10, 1)).toBe(500)
+  })
   it('counts only guests who hold a place', () => {
     expect(guestsOf(['requested', 'confirmed', 'seated', 'no_show', 'cancelled', 'declined'].map((status, i) => ({ status, party_size: 10 ** i })))).toBe(111)
   })
