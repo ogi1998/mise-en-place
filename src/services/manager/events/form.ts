@@ -2,7 +2,7 @@ import { addDays } from '@/lib/dates'
 import { EVENT_TEXTS } from '@/lib/i18n/events'
 import { formatMoney } from '@/lib/i18n/languages'
 import type { EventInput } from '@/schemas/manager/events'
-import { eventMinutes } from '@/services/widget/utils'
+import { eventMinutes } from '@/services/guest/table/times'
 import type { Database } from '@/types/supabase'
 import type { EventKind } from './types'
 

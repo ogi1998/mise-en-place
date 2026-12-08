@@ -22,8 +22,11 @@ export default function GuestPagesSettings({ restaurantId, slug, initial }: { re
   }
 
   return (
-    <SettingsPanel title="Guest pages" description="Your public page, and the languages of guest pages and emails to guests. Languages are saved at once.">
+    <SettingsPanel title="Guest pages" description="Your public page, online table booking, and the languages of guest pages and emails. Saved at once.">
       <PublicPageBlock slug={slug} />
+      <SettingRow label="Table booking online" hint="Off: guests can’t ask for a table on your pages and are told to call. Staff can still add bookings.">
+        <Toggle label="Table booking online" checked={values.table_booking_enabled} onChange={(table_booking_enabled) => change({ table_booking_enabled })} />
+      </SettingRow>
       <div>
         <h2 className="text-title font-semibold text-ink">Languages</h2>
         <SettingRow label="Slovenian" hint="Always on. Pages start in Slovenian unless the link or the guest's last choice says otherwise.">

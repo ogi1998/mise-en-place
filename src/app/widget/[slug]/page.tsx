@@ -1,40 +1,9 @@
-import { getGuestLanguage, type LanguageSearchParams } from '@/lib/guest-language'
-import { createSupabaseServerClient } from '@/lib/supabase-server'
-import { getRestaurantBySlug, getUpcomingPublicEvents } from '@/services/widget/queries'
-import { notFound } from 'next/navigation'
-import { ONLINE_DAYS } from '@/lib/bookings'
-import { today } from '@/lib/dates'
-import { closedDays } from '@/lib/opening-hours'
-import { createAdminSupabaseClient } from '@/lib/supabase-admin'
-import { getOpeningHours } from '@/services/opening-hours'
-import BookingWidgetLoader from '@/components/widget/BookingWidgetLoader'
+import { permanentRedirect } from 'next/navigation'
 
-type Props = {
-  params: Promise<{ slug: string }>
-  searchParams: LanguageSearchParams
-}
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ lang?: string | string[] }> }
 
-export default async function WidgetPage({ params, searchParams }: Props) {
-  const { slug } = await params
-  const supabase = await createSupabaseServerClient()
-
-  const restaurant = await getRestaurantBySlug(supabase, slug)
-  if (!restaurant) notFound()
-
-  const [{ language, languages }, events, opening] = await Promise.all([
-    getGuestLanguage(restaurant.available_languages, searchParams),
-    getUpcomingPublicEvents(supabase, restaurant.id),
-    getOpeningHours(createAdminSupabaseClient(), restaurant.id, today()),
-  ])
-
-  return (
-    <BookingWidgetLoader
-      restaurantId={restaurant.id}
-      restaurant={restaurant}
-      events={events}
-      closedDays={opening ? closedDays(opening.hours, opening.closedDates, today(), ONLINE_DAYS + 1) : []}
-      languages={languages}
-      initialLanguage={language}
-    />
-  )
+/** The old address of table booking; links to it are out there. */
+export default async function OldBookingPage({ params, searchParams }: Props) {
+  const [{ slug }, { lang }] = await Promise.all([params, searchParams])
+  permanentRedirect(`/r/${encodeURIComponent(slug)}/table${typeof lang === 'string' ? `?lang=${encodeURIComponent(lang)}` : ''}`)
 }

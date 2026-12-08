@@ -1,15 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { getWidgetUser } from '@/lib/widget-auth'
-import { getGuestByAuthUserId } from '@/services/widget/queries'
+import { getGuest } from '@/services/guest/table/guests'
 
-// Returns the signed-in guest's own record (for pre-filling the form).
-// Only ever looks up by the verified auth user id, so a guest can only read themselves.
+/** The signed-in guest's own details, to fill in the form. Found by the verified login, so guests read only themselves. */
 export async function GET(req: NextRequest) {
   const user = await getWidgetUser(req)
-  if (!user) return NextResponse.json({ guest: null })
-
-  const supabase = createAdminSupabaseClient()
-  const guest = await getGuestByAuthUserId(supabase, user.id)
-  return NextResponse.json({ guest })
+  if (!user) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  return NextResponse.json({ guest: await getGuest(user.id) })
 }

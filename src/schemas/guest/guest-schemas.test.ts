@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookingRequestSchema } from './booking'
+import { bookingNotes, bookingRequestSchema, fullPhone } from './booking'
 import { isName, nameField, phoneField } from './fields'
 import { voucherOrderSchema } from './voucher-order'
 
@@ -71,21 +71,34 @@ describe('voucher order', () => {
   })
 })
 
-const BOOKING = { restaurant_id: ID, party_size: 2, booking_date: '2026-12-08', slot_time: '19:30', first_name: 'Ana', last_name: 'Novak', phone: '+386 41 123 456' }
+const BOOKING = { restaurant_id: ID, party_size: 2, booking_date: '2026-12-08', slot_time: '19:30', first_name: 'Ana', last_name: 'Novak', phone: '+386 41 123 456', consent: true }
 
 describe('booking request', () => {
-  it('accepts a normal request and drops unknown allergens', () => {
-    expect(bookingRequestSchema.parse({ ...BOOKING, allergens: ['Gluten', 'Gluten', '<script>'], notes: ' ' })).toMatchObject({ allergens: ['Gluten'], notes: null })
+  it('accepts a normal request, also without a phone', () => {
+    expect(bookingRequestSchema.parse({ ...BOOKING, phone: '', allergens: ['Gluten', 'Gluten'], notes: ' ' })).toMatchObject({ phone: null, allergens: ['Gluten'], notes: null, area_wish: null, newsletter: false })
   })
+  it('writes one note for staff', () => {
+    expect(bookingNotes(' 1 guest ', 'window')).toBe('Allergies: 1 guest\nwindow')
+    expect(bookingNotes('', ' window ')).toBe('window')
+    expect(bookingNotes('', '')).toBeNull()
+    expect(fails(bookingRequestSchema, { ...BOOKING, notes: bookingNotes('x'.repeat(150), 'y'.repeat(150)) })).toBe(false)
+  })
+  it.each([
+    ['041 123 456', '+386 41 123 456'], ['41 123 456', '+386 41 123 456'], ['(0)41 123456', '+386 41 123456'],
+    ['+39 333 123', '+39 333 123'], ['0039 333 123', '+39 333 123'], ['  ', ''],
+  ])('phone %j becomes %j', (typed, phone) => expect(fullPhone('+386', typed)).toBe(phone))
 
   it.each([
     ['no guests', { party_size: 0 }],
+    ['more than 8 guests', { party_size: 9 }],
+    ['no consent', { consent: false }],
+    ['an allergen we do not have', { allergens: ['<script>'] }],
     ['half a guest', { party_size: 1.5 }],
     ['a date that does not exist', { booking_date: '2026-02-30' }],
     ['a time that does not exist', { slot_time: '25:00' }],
     ['a link as the name', { first_name: 'evil.com' }],
     ['an email in the body', { email: 'someone@else.si' }],
-    ['very long notes', { notes: 'x'.repeat(1001) }],
+    ['very long notes', { notes: 'x'.repeat(400) }],
   ])('refuses %s', (_, change) => {
     expect(fails(bookingRequestSchema, { ...BOOKING, ...change })).toBe(true)
   })

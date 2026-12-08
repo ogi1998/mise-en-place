@@ -21,6 +21,7 @@ type Props = {
   /** Shows the link to all events. */
   hasMoreEvents: boolean
   hasVouchers: boolean
+  hasTables: boolean
   /** null until staff have saved them. */
   hours: PublishedHours | null
   languages: Language[]
@@ -31,7 +32,7 @@ type Props = {
 const BUTTON = 'flex min-h-14 items-center justify-between gap-3 rounded-[14px] px-5 text-[17px] font-semibold transition-[background-color,opacity] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 /** Where a link from Instagram, Google or the website lands: the next events and every way to book. */
-export default function GuestHome({ slug, restaurant, events, hasMoreEvents, hasVouchers, hours, languages, initialLanguage, initialTheme }: Props) {
+export default function GuestHome({ slug, restaurant, events, hasMoreEvents, hasVouchers, hasTables, hours, languages, initialLanguage, initialTheme }: Props) {
   const [language, changeLanguage] = useGuestLanguage(initialLanguage)
   const [theme, changeTheme] = useGuestTheme(initialTheme)
   const t = GUEST_HOME_TEXTS[language]
@@ -45,9 +46,11 @@ export default function GuestHome({ slug, restaurant, events, hasMoreEvents, has
         <section aria-label={restaurant.name} className="overflow-hidden rounded-3xl border border-line-strong bg-panel shadow-raised lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1">
           <div className="flex flex-col gap-3 p-5 md:p-7">
             <h1 className="mb-2 font-display text-[30px] leading-[1.05] font-semibold break-words uppercase md:text-[34px]">{restaurant.name}</h1>
-            <Link href={`/widget/${slug}?lang=${language}`} className={`${BUTTON} bg-primary text-on-primary hover:opacity-90`}>
-              {t.book_table} <ArrowUpRight size={20} aria-hidden />
-            </Link>
+            {hasTables && (
+              <Link href={`/r/${slug}/table?lang=${language}`} className={`${BUTTON} bg-primary text-on-primary hover:opacity-90`}>
+                {t.book_table} <ArrowUpRight size={20} aria-hidden />
+              </Link>
+            )}
             {hasVouchers && (
               <Link href={`/vouchers/${slug}?lang=${language}`} className={`${BUTTON} border border-line-strong hover:bg-hover`}>
                 {t.vouchers} <Gift size={20} aria-hidden />

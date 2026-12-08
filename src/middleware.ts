@@ -35,6 +35,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/login') ||
     pathname.startsWith('/r/') ||
     pathname.startsWith('/s/') ||
+    pathname.startsWith('/b/') ||
     pathname.startsWith('/widget') ||
     pathname.startsWith('/vouchers') ||
     pathname.startsWith('/api/widget') ||

@@ -200,6 +200,7 @@ export type Database = {
       }
       bookings: {
         Row: {
+          access_token: string
           allergens: string[] | null
           area_wish: string | null
           booking_date: string
@@ -208,6 +209,7 @@ export type Database = {
           cancelled_at: string | null
           company_name: string | null
           confirmed_at: string | null
+          consent_at: string | null
           created_at: string
           delay_notified_at: string | null
           end_time: string
@@ -220,6 +222,7 @@ export type Database = {
           is_walkin: boolean | null
           language: string
           marks: Json | null
+          newsletter: boolean
           notes: string | null
           over_limit: boolean
           party_size: number
@@ -237,6 +240,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_token?: string
           allergens?: string[] | null
           area_wish?: string | null
           booking_date: string
@@ -245,6 +249,7 @@ export type Database = {
           cancelled_at?: string | null
           company_name?: string | null
           confirmed_at?: string | null
+          consent_at?: string | null
           created_at?: string
           delay_notified_at?: string | null
           end_time: string
@@ -257,6 +262,7 @@ export type Database = {
           is_walkin?: boolean | null
           language?: string
           marks?: Json | null
+          newsletter?: boolean
           notes?: string | null
           over_limit?: boolean
           party_size: number
@@ -273,6 +279,7 @@ export type Database = {
           voucher_id?: string | null
         }
         Update: {
+          access_token?: string
           allergens?: string[] | null
           area_wish?: string | null
           booking_date?: string
@@ -281,6 +288,7 @@ export type Database = {
           cancelled_at?: string | null
           company_name?: string | null
           confirmed_at?: string | null
+          consent_at?: string | null
           created_at?: string
           delay_notified_at?: string | null
           end_time?: string
@@ -293,6 +301,7 @@ export type Database = {
           is_walkin?: boolean | null
           language?: string
           marks?: Json | null
+          newsletter?: boolean
           notes?: string | null
           over_limit?: boolean
           party_size?: number
@@ -976,9 +985,6 @@ export type Database = {
       }
       restaurants: {
         Row: {
-          guests_choose_area: boolean
-          terrace_from: string
-          terrace_to: string
           address: string | null
           available_languages: string[] | null
           bank_account_holder: string | null
@@ -994,12 +1000,14 @@ export type Database = {
           default_language: string | null
           email: string | null
           guest_limit: number
+          guests_choose_area: boolean
           hide_closed_days: boolean | null
           id: string
           is_active: boolean
           locale: string
           logo_url: string | null
           name: string
+          notify_booking_cancelled: boolean
           notify_events: boolean
           notify_new_booking: boolean
           notify_voucher_order: boolean
@@ -1007,6 +1015,9 @@ export type Database = {
           phone: string | null
           postal_code: string | null
           slug: string
+          table_booking_enabled: boolean
+          terrace_from: string
+          terrace_to: string
           time_format: string | null
           timezone: string
           updated_at: string
@@ -1017,9 +1028,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          guests_choose_area?: boolean
-          terrace_from?: string
-          terrace_to?: string
           address?: string | null
           available_languages?: string[] | null
           bank_account_holder?: string | null
@@ -1035,12 +1043,14 @@ export type Database = {
           default_language?: string | null
           email?: string | null
           guest_limit?: number
+          guests_choose_area?: boolean
           hide_closed_days?: boolean | null
           id?: string
           is_active?: boolean
           locale?: string
           logo_url?: string | null
           name: string
+          notify_booking_cancelled?: boolean
           notify_events?: boolean
           notify_new_booking?: boolean
           notify_voucher_order?: boolean
@@ -1048,6 +1058,9 @@ export type Database = {
           phone?: string | null
           postal_code?: string | null
           slug: string
+          table_booking_enabled?: boolean
+          terrace_from?: string
+          terrace_to?: string
           time_format?: string | null
           timezone?: string
           updated_at?: string
@@ -1057,9 +1070,6 @@ export type Database = {
           week_start?: string | null
         }
         Update: {
-          guests_choose_area?: boolean
-          terrace_from?: string
-          terrace_to?: string
           address?: string | null
           available_languages?: string[] | null
           bank_account_holder?: string | null
@@ -1075,12 +1085,14 @@ export type Database = {
           default_language?: string | null
           email?: string | null
           guest_limit?: number
+          guests_choose_area?: boolean
           hide_closed_days?: boolean | null
           id?: string
           is_active?: boolean
           locale?: string
           logo_url?: string | null
           name?: string
+          notify_booking_cancelled?: boolean
           notify_events?: boolean
           notify_new_booking?: boolean
           notify_voucher_order?: boolean
@@ -1088,6 +1100,9 @@ export type Database = {
           phone?: string | null
           postal_code?: string | null
           slug?: string
+          table_booking_enabled?: boolean
+          terrace_from?: string
+          terrace_to?: string
           time_format?: string | null
           timezone?: string
           updated_at?: string
@@ -1647,15 +1662,6 @@ export type Database = {
       }
     }
     Functions: {
-      save_service_areas: {
-        Args: {
-          guests_choose: boolean
-          open_rooms: string[]
-          season_from: string
-          season_to: string
-        }
-        Returns: undefined
-      }
       cancel_event: {
         Args: { p_event_id: string; p_restaurant_id: string }
         Returns: string[]
@@ -1705,6 +1711,15 @@ export type Database = {
         Returns: boolean
       }
       phone_key: { Args: { value: string }; Returns: string }
+      save_service_areas: {
+        Args: {
+          guests_choose: boolean
+          open_rooms: string[]
+          season_from: string
+          season_to: string
+        }
+        Returns: undefined
+      }
       search_fold: { Args: { value: string }; Returns: string }
       search_matches: {
         Args: {

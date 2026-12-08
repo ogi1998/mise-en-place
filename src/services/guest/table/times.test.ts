@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { instantAtMinutes } from '@/lib/dates'
-import { closesTables, eventMinutes } from './utils'
+import { closesTables, eventMinutes } from './times'
 
 it.each([
   ['18:00:00', '22:30:00', { startMin: 1080, endMin: 1350 }],

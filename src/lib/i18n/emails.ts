@@ -12,6 +12,9 @@ export type EmailTexts = {
   booking_title: string
   booking_intro: string
   booking_not_confirmed: string
+  booking_hold: string
+  /** The button to the private link. */
+  booking_open: string
   date: string
   time: string
   guests: string
@@ -63,6 +66,8 @@ const sl: EmailTexts = {
   booking_title: 'Prejeli smo vašo rezervacijo',
   booking_intro: 'Hvala za rezervacijo. Restavracija jo bo pregledala in se vam oglasila.',
   booking_not_confirmed: 'Termin še ni potrjen.',
+  booking_hold: 'Mizo zadržimo 15 minut po dogovorjeni uri.',
+  booking_open: 'Poglejte ali odpovejte rezervacijo',
   date: 'Datum',
   time: 'Ura',
   guests: 'Število gostov',
@@ -110,6 +115,8 @@ const en: EmailTexts = {
   booking_title: 'We received your booking request',
   booking_intro: 'Thank you for your request. The restaurant will review it and get back to you.',
   booking_not_confirmed: 'Your table is not confirmed yet.',
+  booking_hold: 'We hold your table for 15 minutes after the booked time.',
+  booking_open: 'See or cancel your booking',
   date: 'Date',
   time: 'Time',
   guests: 'Guests',
@@ -157,6 +164,8 @@ const it: EmailTexts = {
   booking_title: 'Abbiamo ricevuto la vostra richiesta',
   booking_intro: 'Grazie per la richiesta. Il ristorante la esaminerà e vi risponderà.',
   booking_not_confirmed: 'Il tavolo non è ancora confermato.',
+  booking_hold: 'Teniamo il tavolo per 15 minuti dopo l’orario prenotato.',
+  booking_open: 'Vedete o annullate la prenotazione',
   date: 'Data',
   time: 'Ora',
   guests: 'Ospiti',
@@ -204,6 +213,8 @@ const de: EmailTexts = {
   booking_title: 'Wir haben Ihre Anfrage erhalten',
   booking_intro: 'Vielen Dank für Ihre Anfrage. Das Restaurant prüft sie und meldet sich bei Ihnen.',
   booking_not_confirmed: 'Ihr Tisch ist noch nicht bestätigt.',
+  booking_hold: 'Wir halten Ihren Tisch 15 Minuten nach der reservierten Zeit frei.',
+  booking_open: 'Reservierung ansehen oder stornieren',
   date: 'Datum',
   time: 'Uhrzeit',
   guests: 'Gäste',

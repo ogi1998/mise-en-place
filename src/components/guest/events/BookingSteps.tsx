@@ -1,10 +1,11 @@
 'use client'
 
-import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Check, Minus, Plus } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import { useForm } from 'react-hook-form'
+import { ChoiceButton, NextButton, RoundButton, scrollToStep, SendButton, STEP_INPUT, StepCheckbox, StepMessage, StepSection } from '@/components/guest/Steps'
 import { cn } from '@/components/ui/cn'
 import { Field, Input, Textarea } from '@/components/ui/Field'
 import { formatDate } from '@/lib/dates'
@@ -25,8 +26,6 @@ type Props = {
   /** The server answered with a newer version of the event: it filled up, or places were taken. The steps may disappear, so the page gets the message too. */
   onChanged: (event: BookableEvent, message: string) => void
 }
-
-const INPUT = 'h-13! rounded-[14px]! text-base!'
 
 /** Places → arrival → details → summary. Later steps open one after the other; earlier ones can always be changed. */
 export default function BookingSteps({ event, restaurantName, language, onChanged }: Props) {
@@ -59,9 +58,7 @@ export default function BookingSteps({ event, restaurantName, language, onChange
 
   function goTo(step: StepKey) {
     setOpen((current) => Math.max(current, steps.indexOf(step)))
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    // After the step has opened.
-    setTimeout(() => document.getElementById(`${id}-${step}`)?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }), 60)
+    scrollToStep(`${id}-${step}`)
   }
 
   async function send(details: Details) {
@@ -124,19 +121,7 @@ export default function BookingSteps({ event, restaurantName, language, onChange
         <>
           <div role="group" aria-label={t.arrival.title} className="flex flex-wrap gap-2.5">
             {event.arrivals.map((time) => (
-              <button
-                key={time}
-                type="button"
-                aria-pressed={time === arrival}
-                disabled={sending}
-                onClick={() => setArrival(time)}
-                className={cn(
-                  'min-h-13 min-w-22 cursor-pointer rounded-[14px] border-2 px-4 text-[17px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-                  time === arrival ? 'border-ink bg-selected' : 'border-line-strong bg-surface hover:bg-hover',
-                )}
-              >
-                {time}
-              </button>
+              <ChoiceButton key={time} chosen={time === arrival} disabled={sending} onClick={() => setArrival(time)} className="min-w-22">{time}</ChoiceButton>
             ))}
           </div>
           <NextButton onClick={() => goTo('details')}>{t.next}</NextButton>
@@ -146,10 +131,10 @@ export default function BookingSteps({ event, restaurantName, language, onChange
       {step('details', t.details.title, t.details.question, (
         <form noValidate onSubmit={handleSubmit(() => goTo('review'))}>
           <fieldset disabled={sending} className="grid max-w-[480px] gap-4 sm:grid-cols-2">
-            <Field label={t.first_name} error={errorText(errors.first_name?.message)}>{(field) => <Input {...field} {...register('first_name')} autoComplete="given-name" maxLength={60} className={INPUT} />}</Field>
-            <Field label={t.last_name} error={errorText(errors.last_name?.message)}>{(field) => <Input {...field} {...register('last_name')} autoComplete="family-name" maxLength={60} className={INPUT} />}</Field>
-            <Field label={t.email} error={errorText(errors.email?.message)} className="sm:col-span-2">{(field) => <Input {...field} {...register('email')} type="email" inputMode="email" autoComplete="email" maxLength={254} className={INPUT} />}</Field>
-            <Field label={t.phone} error={errorText(errors.phone?.message)} className="sm:col-span-2">{(field) => <Input {...field} {...register('phone')} type="tel" autoComplete="tel" maxLength={26} className={INPUT} />}</Field>
+            <Field label={t.first_name} error={errorText(errors.first_name?.message)}>{(field) => <Input {...field} {...register('first_name')} autoComplete="given-name" maxLength={60} className={STEP_INPUT} />}</Field>
+            <Field label={t.last_name} error={errorText(errors.last_name?.message)}>{(field) => <Input {...field} {...register('last_name')} autoComplete="family-name" maxLength={60} className={STEP_INPUT} />}</Field>
+            <Field label={t.email} error={errorText(errors.email?.message)} className="sm:col-span-2">{(field) => <Input {...field} {...register('email')} type="email" inputMode="email" autoComplete="email" maxLength={254} className={STEP_INPUT} />}</Field>
+            <Field label={t.phone} error={errorText(errors.phone?.message)} className="sm:col-span-2">{(field) => <Input {...field} {...register('phone')} type="tel" autoComplete="tel" maxLength={26} className={STEP_INPUT} />}</Field>
             <Field label={t.note} className="sm:col-span-2">{(field) => <Textarea {...field} {...register('note')} rows={3} maxLength={2000} placeholder={t.note_hint} className="rounded-[14px]! text-base!" />}</Field>
           </fieldset>
           <NextButton type="submit">{t.next}</NextButton>
@@ -170,49 +155,17 @@ export default function BookingSteps({ event, restaurantName, language, onChange
             {isWaiting ? t.waiting_info : event.payUntil ? t.pay_until(formatDate(event.payUntil, LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric' })) : t.nothing_to_pay}
           </p>
 
-          <div className="mt-5 flex items-start gap-3">
-            <input
-              id={consentId}
-              type="checkbox"
-              checked={consent}
-              disabled={sending}
-              aria-invalid={consentMissing}
-              aria-describedby={consentMissing ? `${consentId}-error` : undefined}
-              onChange={(change) => { setConsent(change.target.checked); setConsentMissing(false) }}
-              className="mt-0.5 size-6 shrink-0 cursor-pointer accent-ok-edge focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            />
-            <label htmlFor={consentId} className={cn('cursor-pointer', consentMissing && 'text-risk')}>{t.consent(restaurantName)}</label>
-          </div>
-          {consentMissing && <p id={`${consentId}-error`} role="alert" className="mt-2 text-title text-risk">{t.consent_missing}</p>}
-          {message && <p role="alert" className="mt-4 rounded-card bg-wait-bg px-4 py-3 font-medium text-wait">{message}</p>}
+          <StepCheckbox id={consentId} checked={consent} disabled={sending} error={consentMissing ? t.consent_missing : undefined} onChange={(checked) => { setConsent(checked); setConsentMissing(false) }}>
+            {t.consent(restaurantName)}
+          </StepCheckbox>
+          {message && <StepMessage>{message}</StepMessage>}
 
-          <button
-            type="button"
-            disabled={sending}
-            onClick={handleSubmit(send, () => goTo('details'))}
-            className="mt-5 flex min-h-14 w-full cursor-pointer items-center justify-center rounded-2xl bg-primary px-6 text-[17px] font-semibold tracking-[0.06em] text-on-primary uppercase transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-45"
-          >
+          <SendButton disabled={sending} onClick={handleSubmit(send, () => goTo('details'))}>
             {sending ? t.sending : isWaiting ? t.join_waiting : isFree ? t.sign_up : t.book(formatMoney(total / 100, language))}
-          </button>
+          </SendButton>
         </div>
       ))}
     </div>
-  )
-}
-
-type SectionProps = { id: string; number: number; title: string; question: string; state: 'done' | 'active' | 'locked'; children: ReactNode }
-
-function StepSection({ id, number, title, question, state, children }: SectionProps) {
-  return (
-    <section id={id} aria-label={title} inert={state === 'locked'} className={cn('scroll-mt-4 border-t border-line py-7 transition-opacity first-of-type:border-t-0 first-of-type:pt-0', state === 'locked' && 'opacity-30')}>
-      <h2 className="mb-5 flex items-start gap-3.5 font-display text-[27px] leading-[1.08] font-semibold md:text-[32px]">
-        <span className={cn('flex size-[30px] shrink-0 items-center justify-center rounded-full font-sans text-title tabular-nums', state === 'active' ? 'bg-primary text-on-primary' : state === 'done' ? 'bg-ok-bg text-ok' : 'bg-control text-muted')}>
-          {state === 'done' ? <Check size={16} aria-hidden /> : number}
-        </span>
-        <span>{title}. <span className="text-quiet">{question}</span></span>
-      </h2>
-      {children}
-    </section>
   )
 }
 
@@ -222,25 +175,5 @@ function SummaryRow({ label, value, strong }: { label: string; value: string; st
       <dt className={strong ? 'font-semibold' : 'text-muted'}>{label}</dt>
       <dd className={cn('text-right font-semibold tabular-nums', strong && 'text-[20px]')}>{value}</dd>
     </div>
-  )
-}
-
-function RoundButton(props: ComponentProps<'button'>) {
-  return (
-    <button
-      type="button"
-      className="flex h-14 cursor-pointer items-center justify-center rounded-2xl border border-line-strong bg-surface transition-colors enabled:hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-30"
-      {...props}
-    />
-  )
-}
-
-function NextButton(props: ComponentProps<'button'>) {
-  return (
-    <button
-      type="button"
-      className="mt-5 inline-flex min-h-13 cursor-pointer items-center rounded-[14px] bg-selected px-6 text-base font-semibold transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      {...props}
-    />
   )
 }

@@ -1,105 +1,64 @@
-import { after, NextRequest, NextResponse } from "next/server";
-import { createAdminSupabaseClient } from "@/lib/supabase-admin";
-import { getWidgetUser } from "@/lib/widget-auth";
-import { createGuest, createBooking } from "@/services/widget/queries";
-import { bookingRequestSchema } from "@/schemas/guest/booking";
-import { getAvailableSlots } from "@/services/widget/availability";
-import { enabledLanguages, pickLanguage } from "@/lib/i18n/languages";
-import { notifyNewBooking } from "@/lib/messages/notify";
-import { timeToMinutes } from "@/services/widget/utils";
-import { bookingTimes, STANDARD_MINUTES } from "@/lib/bookings";
+import { after, NextRequest, NextResponse } from 'next/server'
+import { bookingTimes, DAY_FULL, STANDARD_MINUTES } from '@/lib/bookings'
+import { enabledLanguages, pickLanguage } from '@/lib/i18n/languages'
+import { notifyNewBooking } from '@/lib/messages/notify'
+import { createAdminSupabaseClient } from '@/lib/supabase-admin'
+import { getWidgetUser } from '@/lib/widget-auth'
+import { bookingRequestSchema } from '@/schemas/guest/booking'
+import { getAvailability } from '@/services/guest/table/availability'
+import { bookingPath } from '@/services/guest/table/booking-view'
+import { saveGuest } from '@/services/guest/table/guests'
+import { timeToMinutes } from '@/services/guest/table/times'
 
+const failed = (status = 500) => NextResponse.json({ error: 'Booking failed' }, { status })
+/** What the page says: the day is full, online booking is off, or the time is gone. */
+const refuse = (reason: 'full' | 'off' | 'taken') => NextResponse.json({ reason }, { status: 409 })
+
+/**
+ * A guest asks for a table; staff confirm or decline it. Needs a login (email code or Google): without it anyone could book
+ * with someone else's email. 201 { path }: the guest's private link · 401 sign in again · 409 { reason }
+ */
 export async function POST(req: NextRequest) {
-  const parsed = bookingRequestSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid booking data" }, { status: 400 });
-  }
-  const {
-    restaurant_id,
-    area_wish,
-    party_size,
-    booking_date,
-    slot_time,
-    first_name,
-    last_name,
-    phone,
-    notes,
-    allergens,
-    language: requestedLanguage,
-  } = parsed.data;
+  const parsed = bookingRequestSchema.safeParse(await req.json().catch(() => null))
+  if (!parsed.success) return failed(400)
+  const { restaurant_id, area_wish, party_size, booking_date, slot_time, first_name, last_name, phone, notes, allergens, newsletter } = parsed.data
 
-  // Verify the guest's login. The email used below is the one Supabase verified
-  // (OTP code or Google), never an email sent in the request body.
-  const user = await getWidgetUser(req);
-  if (!user) {
-    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  }
-  const email = user.email;
+  const user = await getWidgetUser(req)
+  if (!user) return failed(401)
 
-  // Service-role client bypasses RLS, so this route must do its own checks.
-  const supabase = createAdminSupabaseClient();
+  // Only what the page offers: a time of the opening hours with room for the party, and an area only when guests are asked.
+  const availability = await getAvailability(restaurant_id, booking_date, party_size)
+  if (!availability) return failed()
+  if (availability.reason === 'full' || availability.reason === 'off') return refuse(availability.reason)
+  const times = bookingTimes(booking_date, timeToMinutes(slot_time), STANDARD_MINUTES)
+  const isOffered = availability.meals.some((meal) => meal.times.includes(slot_time)) && (!area_wish || availability.areas.includes(area_wish))
+  if (!times || !isOffered) return refuse('taken')
 
-  // Only what the page offers: an active restaurant, not in the past, not outside opening hours, not on a closed day,
-  // and Inside or Terrace only on days when guests are asked.
-  const { slots, areas } = await getAvailableSlots(supabase, {
-    restaurantId: restaurant_id,
-    date: booking_date,
-    partySize: party_size,
-  });
-  if (!slots.includes(slot_time) || (area_wish && !areas.includes(area_wish))) {
-    return NextResponse.json({ error: "Slot not available" }, { status: 409 });
-  }
+  const supabase = createAdminSupabaseClient()
+  const [guestId, { data: restaurant }] = await Promise.all([
+    saveGuest(user, { first_name, last_name, phone, allergens }),
+    supabase.from('restaurants').select('available_languages').eq('id', restaurant_id).single(),
+  ])
+  if (!guestId || !restaurant) return failed()
 
-  const times = bookingTimes(booking_date, timeToMinutes(slot_time), STANDARD_MINUTES);
-  if (!times) return NextResponse.json({ error: "Slot not available" }, { status: 409 });
-
-  const guest = await createGuest(supabase, {
-    first_name,
-    last_name,
-    email,
-    phone,
-    allergens,
-    auth_user_id: user.id,
-  });
-  if (!guest)
-    return NextResponse.json(
-      { error: "Failed to create guest" },
-      { status: 500 },
-    );
-
-  const { data: restaurant } = await supabase
-    .from("restaurants")
-    .select("available_languages")
-    .eq("id", restaurant_id)
-    .single();
-  const language = pickLanguage(
-    enabledLanguages(restaurant?.available_languages),
-    requestedLanguage,
-  );
-
-  const { data: booking, isFull } = await createBooking(supabase, {
-    restaurant_id,
-    guest_id: guest.id,
-    party_size,
-    booking_date,
-    ...times,
-    notes,
-    allergens,
-    status: "requested",
-    area_wish,
-    source: "online",
-    language,
-  });
-
+  const { data, error } = await supabase
+    .from('bookings')
+    .insert({
+      ...times, restaurant_id, guest_id: guestId, party_size, booking_date, notes, allergens, area_wish, newsletter,
+      consent_at: new Date().toISOString(),
+      status: 'requested',
+      source: 'online',
+      language: pickLanguage(enabledLanguages(restaurant.available_languages), parsed.data.language),
+    })
+    .select('id, access_token, language')
+    .single()
   // Someone else took the last places since the check above.
-  if (isFull) return NextResponse.json({ error: "Day is full" }, { status: 409 });
-  if (!booking)
-    return NextResponse.json(
-      { error: "Failed to create booking" },
-      { status: 500 },
-    );
+  if (error?.message.includes(DAY_FULL)) return refuse('full')
+  if (error) {
+    console.error('[widget/book]', error)
+    return failed()
+  }
 
-  after(() => notifyNewBooking(booking.id));
-
-  return NextResponse.json({ success: true, bookingId: booking.id });
+  after(() => notifyNewBooking(data.id))
+  return NextResponse.json({ path: `${bookingPath(data.access_token)}?lang=${data.language}` }, { status: 201 })
 }
