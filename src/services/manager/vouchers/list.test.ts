@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isInVoucherTab, searchVouchers, voucherFigures, voucherNumberText, voucherSummary, VOUCHER_TABS } from './list'
+import { isInVoucherTab, searchVouchers, voucherFigures, voucherLines, voucherNumberText, voucherSummary, VOUCHER_TABS } from './list'
 import type { Voucher } from './types'
 
 const VOUCHER = {
@@ -48,4 +48,11 @@ it('says why there is no voucher number', () => {
 it('says what was bought', () => {
   expect(voucherSummary(VOUCHER)).toEqual({ name: '7-course menu', detail: '2 guests · 3 glasses · 1 night' })
   expect(voucherSummary(voucher({ wine_guests: 1, nights: 0 })).detail).toBe('2 guests · 3 glasses for 1')
+})
+
+it('the lines add up to the price, a menu with wine is one of them', () => {
+  expect(voucherLines(VOUCHER)).toEqual([{ text: '7-course menu with 3 glasses × 2', cents: 20600 }, { text: 'Overnight stay × 1', cents: 18000 }, { text: 'Printing and postage', cents: 1000 }])
+  const mixed = voucherLines(voucher({ wine_guests: 1, price_parts: { menu: 17000, wine: 1800 } }))
+  expect(mixed).toEqual([{ text: '7-course menu with 3 glasses × 1', cents: 10300 }, { text: '7-course menu × 1', cents: 8500 }])
+  expect(voucherLines(voucher({ price_parts: null }))).toEqual([])
 })

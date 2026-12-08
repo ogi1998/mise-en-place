@@ -8,17 +8,17 @@ import { isPastValidity } from '@/lib/vouchers'
 import { voucherNumberText, voucherSummary } from '@/services/manager/vouchers/list'
 import type { DeliveryType, Voucher } from '@/services/manager/vouchers/types'
 import { voucherDocuments, type DocumentKind } from '@/services/vouchers/documents'
-import VoucherMenu, { type VoucherTask } from './VoucherMenu'
 import VoucherStatusChip from './VoucherStatusChip'
 
-const DELIVERIES: Record<DeliveryType, string> = { digital: 'Email', print: 'Print at home', physical: 'Post', pickup: 'Pickup' }
+export const DELIVERIES: Record<DeliveryType, string> = { digital: 'Email', print: 'Print at home', physical: 'Post', pickup: 'Pickup' }
 
 // Outside the component: as a ref it then runs once, when the row appears, not on every render.
 const scrollToRow = (row: HTMLElement | null) => row?.scrollIntoView({ block: 'center' })
 
-type Props = { voucher: Voucher; isOpen: boolean; onPick: (task: VoucherTask) => void }
+/** `isLinked`: a link from search or Home led here, so the row is scrolled to. */
+type Props = { voucher: Voucher; isOpen: boolean; isLinked: boolean; onOpen: () => void }
 
-export default function VoucherRow({ voucher, isOpen, onPick }: Props) {
+export default function VoucherRow({ voucher, isOpen, isLinked, onOpen }: Props) {
   const display = useDisplay()
   const number = voucherNumberText(voucher)
   const { name, detail } = voucherSummary(voucher)
@@ -28,7 +28,8 @@ export default function VoucherRow({ voucher, isOpen, onPick }: Props) {
   const isPast = isPastValidity(voucher)
 
   return (
-    <tr ref={isOpen ? scrollToRow : undefined} className={cn('border-b border-line', isOpen && 'bg-selected')}>
+    // The name is the button for keyboards and screen readers; the whole row works for the mouse.
+    <tr ref={isLinked ? scrollToRow : undefined} onClick={onOpen} className={cn('cursor-pointer border-b border-line hover:bg-hover', isOpen && 'bg-selected')}>
       <td className="px-2 py-3 whitespace-nowrap tabular-nums">
         <p className={number.isNumber ? 'font-semibold text-ink' : 'text-quiet'}>{number.text}</p>
         <p className="text-label text-quiet lg:hidden">{voucher.order_number ?? '—'}</p>
@@ -38,7 +39,9 @@ export default function VoucherRow({ voucher, isOpen, onPick }: Props) {
       <td className="hidden px-2 whitespace-nowrap text-muted tabular-nums lg:table-cell">{voucher.order_number ?? '—'}</td>
       <td className="hidden px-2 whitespace-nowrap text-muted tabular-nums xl:table-cell">{display.date(voucher.created_at)}</td>
       <td className="w-full max-w-0 min-w-[120px] px-2 py-3">
-        <p className="truncate text-ink">{voucher.is_gift ? 'Gift from the house' : voucher.buyer_name || 'Erased guest'}</p>
+        <button type="button" onClick={(event) => { event.stopPropagation(); onOpen() }} className="block max-w-full cursor-pointer truncate rounded-chip text-left text-ink focus-visible:outline-2 focus-visible:outline-accent">
+          {voucher.is_gift ? 'Gift from the house' : voucher.buyer_name || 'Erased guest'}
+        </button>
         <p className="truncate text-label text-quiet">{voucher.recipient_name ? `Gift for ${voucher.recipient_name}` : voucher.buyer_email}</p>
         {/* On phones there are no columns for these. */}
         <div className="mt-1 sm:hidden"><VoucherStatusChip status={voucher.status} /></div>
@@ -59,7 +62,6 @@ export default function VoucherRow({ voucher, isOpen, onPick }: Props) {
         <div className="flex items-center justify-end">
           <Paper voucher={voucher} kind={documents.bon ? 'bon' : null} label={documents.bon === 'later' ? 'Preview voucher (not paid)' : 'Open voucher'}><Ticket size={18} aria-hidden /></Paper>
           <Paper voucher={voucher} kind={receipt} label={receipt === 'racun' ? 'Open receipt' : 'Open pro-forma'}><ReceiptEuro size={18} aria-hidden /></Paper>
-          <VoucherMenu voucher={voucher} onPick={onPick} />
         </div>
       </td>
     </tr>
@@ -74,6 +76,7 @@ function Paper({ voucher, kind, label, children }: { voucher: Voucher; kind: Doc
       href={`/api/manager/vouchers/${voucher.id}/documents/${kind}.pdf`}
       target="_blank"
       rel="noreferrer"
+      onClick={(event) => event.stopPropagation()}
       title={label}
       aria-label={`${label}, ${voucher.code}`}
       className="inline-flex size-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"

@@ -6,7 +6,8 @@ import { packageTexts } from '@/lib/packages'
 import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { getVoucherSettings } from '@/services/vouchers/settings'
-import { bookingConfirmed, bookingOff, bookingPayment, bookingReceived, bookingUnpaid, ownerBookingOff, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData, type VoucherMessageData } from './content'
+import { bookingConfirmed, bookingOff, bookingPayment, bookingReceived, bookingUnpaid, ownerBookingOff, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, ownerVoucherUnpaid, voucherOrdered, voucherReady, voucherUnpaid, type BookingMessageData, type VoucherMessageData } from './content'
+import type { EmailContent } from './layout'
 import { sendMessage } from './send'
 
 /**
@@ -17,7 +18,7 @@ import { sendMessage } from './send'
  *   after(() => notifyNewBooking(booking.id))
  */
 
-const RESTAURANT = `id, name, email, notify_voucher_order, notify_voucher_paid, ${BUSINESS_COLUMNS}` as const
+const RESTAURANT = `id, name, email, notify_voucher_order, notify_voucher_paid, notify_voucher_unpaid, ${BUSINESS_COLUMNS}` as const
 
 async function loadBooking(bookingId: string) {
   const { data, error } = await createAdminSupabaseClient()
@@ -129,34 +130,50 @@ async function loadVoucher(voucherId: string) {
   return { voucher, restaurant, payee: getPayee(restaurant) }
 }
 
+type LoadedVoucher = NonNullable<Awaited<ReturnType<typeof loadVoucher>>>
+
+const toBuyer = ({ voucher, restaurant }: LoadedVoucher, type: 'voucher_ordered' | 'voucher_ready' | 'voucher_unpaid', content: EmailContent) =>
+  sendMessage({ restaurant, voucherId: voucher.id, audience: 'guest', type, to: voucher.buyer_email, language: voucher.language, content })
+
+const toOwner = ({ voucher, restaurant }: LoadedVoucher, type: 'owner_voucher_ordered' | 'owner_voucher_paid' | 'owner_voucher_unpaid', content: EmailContent) =>
+  sendMessage({ restaurant, voucherId: voucher.id, audience: 'owner', type, to: restaurant.email!, language: 'sl', replyTo: voucher.buyer_email, content })
+
 export async function notifyVoucherOrdered(voucherId: string) {
   const loaded = await loadVoucher(voucherId)
   if (!loaded) return
   const { voucher, restaurant, payee } = loaded
   // Staff can switch this email off; then the order page is all the buyer gets.
   const isWanted = (await getVoucherSettings(voucher.restaurant_id))?.mail_buyer ?? true
-
-  const result = isWanted && await sendMessage({
-    restaurant, voucherId, audience: 'guest', type: 'voucher_ordered', to: voucher.buyer_email, language: voucher.language,
-    content: voucherOrdered(voucher, payee, restaurant.name),
-  })
-  if (restaurant.email && restaurant.notify_voucher_order) await sendMessage({
-    restaurant, voucherId, audience: 'owner', type: 'owner_voucher_ordered', to: restaurant.email, language: 'sl', replyTo: voucher.buyer_email,
-    content: ownerVoucherOrdered(voucher, payee, !isWanted || result === 'sent'),
-  })
+  const result = isWanted && await toBuyer(loaded, 'voucher_ordered', voucherOrdered(voucher, payee, restaurant.name))
+  if (restaurant.email && restaurant.notify_voucher_order) await toOwner(loaded, 'owner_voucher_ordered', ownerVoucherOrdered(voucher, payee, !isWanted || result === 'sent'))
 }
 
 export async function notifyVoucherPaid(voucherId: string) {
   const loaded = await loadVoucher(voucherId)
   if (!loaded) return
   const { voucher, restaurant } = loaded
+  const result = await toBuyer(loaded, 'voucher_ready', voucherReady(voucher, restaurant.name))
+  if (restaurant.email && restaurant.notify_voucher_paid) await toOwner(loaded, 'owner_voucher_paid', ownerVoucherPaid(voucher, result === 'sent'))
+}
 
-  const result = await sendMessage({
-    restaurant, voucherId, audience: 'guest', type: 'voucher_ready', to: voucher.buyer_email, language: voucher.language,
-    content: voucherReady(voucher, restaurant.name),
-  })
-  if (restaurant.email && restaurant.notify_voucher_paid) await sendMessage({
-    restaurant, voucherId, audience: 'owner', type: 'owner_voucher_paid', to: restaurant.email, language: 'sl', replyTo: voucher.buyer_email,
-    content: ownerVoucherPaid(voucher, result === 'sent'),
-  })
+/** The job cancelled an order nobody paid. */
+export async function notifyVoucherUnpaid(voucherId: string) {
+  const loaded = await loadVoucher(voucherId)
+  if (!loaded) return
+  const { voucher, restaurant } = loaded
+  // Empty when the guest was erased in the meantime.
+  const result = voucher.buyer_email && await toBuyer(loaded, 'voucher_unpaid', voucherUnpaid(voucher, restaurant.name))
+  if (restaurant.email && restaurant.notify_voucher_unpaid) await toOwner(loaded, 'owner_voucher_unpaid', ownerVoucherUnpaid(voucher, result === 'sent'))
+}
+
+/** Staff send one email themselves, so the switches in Settings don't matter. The caller checks that it fits the voucher. */
+export async function sendVoucherMessage(voucherId: string, to: 'guest' | 'owner'): Promise<'sent' | 'failed' | 'held'> {
+  const loaded = await loadVoucher(voucherId)
+  if (!loaded || (to === 'owner' && !loaded.restaurant.email)) return 'failed'
+  const { voucher, restaurant, payee } = loaded
+  const isPaid = voucher.status === 'paid'
+  if (to === 'guest') {
+    return isPaid ? toBuyer(loaded, 'voucher_ready', voucherReady(voucher, restaurant.name)) : toBuyer(loaded, 'voucher_ordered', voucherOrdered(voucher, payee, restaurant.name))
+  }
+  return isPaid ? toOwner(loaded, 'owner_voucher_paid', ownerVoucherPaid(voucher, true)) : toOwner(loaded, 'owner_voucher_ordered', ownerVoucherOrdered(voucher, payee, true))
 }

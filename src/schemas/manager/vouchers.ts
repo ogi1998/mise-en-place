@@ -62,7 +62,10 @@ export const voucherContact = ({ delivery_address, buyer_name, buyer_email, buye
   buyer_name, buyer_email, buyer_phone: buyer_phone || null, recipient_name: recipient_name || null, dedication: dedication || null, delivery_address,
 })
 
-/** Body of POST /api/manager/vouchers/[id]/status. `paid_on`: today when left out. */
+/** Body of POST /api/manager/vouchers/[id]/status. `paid_on`: today when left out; `note` goes with the payment, `reason` with cancelling. */
 export const voucherActionSchema = z
-  .object({ action: z.enum(VOUCHER_ACTIONS), paid_on: z.iso.date().optional(), reason: z.string().trim().max(500).optional() })
+  .object({ action: z.enum(VOUCHER_ACTIONS), paid_on: z.iso.date().optional(), note: z.string().trim().max(300).optional(), reason: z.string().trim().max(500).optional() })
   .strict()
+
+/** Body of POST /api/manager/vouchers/[id]/messages. `again`: although it already went out. */
+export const voucherMessageSchema = z.object({ to: z.enum(['guest', 'owner']), again: z.boolean() }).strict()

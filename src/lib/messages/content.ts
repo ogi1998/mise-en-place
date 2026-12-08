@@ -228,6 +228,22 @@ export function voucherReady(voucher: VoucherMessageData, restaurantName: string
   })
 }
 
+/** Nobody paid, so the order was cancelled by itself. */
+export function voucherUnpaid(voucher: VoucherMessageData, restaurantName: string): EmailContent {
+  const { language } = voucher
+  const t = EMAIL_TEXTS[language]
+  return asSample(voucher, language, {
+    subject: t.voucher_unpaid.subject(restaurantName),
+    title: t.voucher_unpaid.title,
+    greeting: t.hello(greetingName(voucher.buyer_name)),
+    intro: t.voucher_unpaid.intro,
+    highlight: { label: t.order_number, value: voucher.order_number ?? voucher.code },
+    rows: rows([t.order_item, voucherItem(voucher, language)]),
+    note: t.booking_unpaid_note,
+    link: voucherLink(voucher),
+  })
+}
+
 // ─── To the restaurant, always in Slovenian ──────────────────────────────────
 
 const sl = BOOKING_TEXTS.sl
@@ -329,6 +345,17 @@ export function ownerVoucherOrdered(voucher: Voucher, payee: Payee | null, guest
     intro: payee
       ? 'Ko prejmete plačilo, ga potrdite v aplikaciji. Bon takrat dobi svojo številko.'
       : 'Kupec NI prejel podatkov za nakazilo, ker podatki o podjetju ali IBAN niso popolni. Pošljite mu jih sami in jih dopolnite v nastavitvah.',
+    rows: ownerVoucherRows(voucher),
+    note: guestInformed ? undefined : NOT_INFORMED,
+    link: appLink('/vouchers', 'Odpri v aplikaciji'),
+  })
+}
+
+export function ownerVoucherUnpaid(voucher: Voucher, guestInformed: boolean): EmailContent {
+  return asSample(voucher, 'sl', {
+    subject: `Naročilo ${voucher.code} ni bilo plačano`,
+    title: 'Naročilo bona je preklicano',
+    intro: 'Plačila nismo prejeli pravočasno, zato se je naročilo samo preklicalo. Če plačilo še prispe, ga vrnite ali izdajte nov bon.',
     rows: ownerVoucherRows(voucher),
     note: guestInformed ? undefined : NOT_INFORMED,
     link: appLink('/vouchers', 'Odpri v aplikaciji'),

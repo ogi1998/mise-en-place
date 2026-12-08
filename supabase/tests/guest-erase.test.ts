@@ -46,13 +46,14 @@ beforeEach(async () => {
 describe('erasing a guest', () => {
   it('leaves no personal data, but numbers, dates and amounts', async () => {
     const [before] = await rows(`SELECT reference, access_token FROM public.event_signups`)
+    await exec(`UPDATE public.vouchers SET paid_note = 'from her mother'`)
     await erase()
 
     expect(await rows(`SELECT * FROM public.bookings WHERE id = '${PAST}'`)).toMatchObject([
       { guest_id: null, notes: null, internal_notes: null, allergens: null, table_note: null, party_size: 2, status: 'seated', spend_amount: '80', erased_at: expect.any(Date) },
     ])
     expect(await rows('SELECT * FROM public.vouchers')).toMatchObject([
-      { buyer_name: 'Erased guest', buyer_email: '', recipient_name: null, dedication: null, delivery_address: null, code: expect.stringMatching(/^DM-/), status: 'paid', amount: '100' },
+      { buyer_name: 'Erased guest', buyer_email: '', recipient_name: null, dedication: null, paid_note: null, delivery_address: null, code: expect.stringMatching(/^DM-/), status: 'paid', amount: '100' },
     ])
     const [signup] = await rows('SELECT * FROM public.event_signups')
     expect(signup).toMatchObject({ name: 'Erased guest', email: null, note: null, reference: before.reference, places: 2, amount_cents: 9000, state: 'confirmed', paid_at: expect.any(Date) })

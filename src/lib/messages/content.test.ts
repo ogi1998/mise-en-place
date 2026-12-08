@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from '@/lib/i18n/languages'
-import { bookingConfirmed, bookingOff, bookingPayment, bookingReceived, bookingUnpaid, greetingName, ownerBookingOff, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData, type VoucherMessageData } from './content'
+import { bookingConfirmed, bookingOff, bookingPayment, bookingReceived, bookingUnpaid, greetingName, ownerBookingOff, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, ownerVoucherUnpaid, voucherOrdered, voucherReady, voucherUnpaid, type BookingMessageData, type VoucherMessageData } from './content'
 import { renderEmail, type EmailContent } from './layout'
 
 const BOOKING: BookingMessageData = {
@@ -16,7 +16,7 @@ const VOUCHER: VoucherMessageData = {
   id: 'v', restaurant_id: 'r', type: 'value', amount: 12.5, courses: null, wines: null, wine_guests: null, hotel_addon: false,
   delivery_type: 'physical', delivery_address: { street: 'TYPEDstreet 1', city: 'Koper', postal_code: '6000', country: 'SI' },
   buyer_name: 'Žiga TYPEDlast', buyer_email: 'ziga@example.com', buyer_phone: null, recipient_name: 'TYPEDrecipient', dedication: 'TYPEDdedication',
-  code: 'DM-2026-11', order_number: 'PR-2026-12', voucher_number: 'DM-2026-11', is_gift: false, is_practice: false, paid_on: '2026-12-06', voided_at: null, void_reason: null, language: 'sl', status: 'paid', issued_at: null, expires_at: '2027-06-06T21:59:59Z',
+  code: 'DM-2026-11', order_number: 'PR-2026-12', voucher_number: 'DM-2026-11', is_gift: false, is_practice: false, paid_on: '2026-12-06', paid_note: null, voided_at: null, void_reason: null, language: 'sl', status: 'paid', issued_at: null, expires_at: '2027-06-06T21:59:59Z',
   redeemed_at: null, redeemed_by_guest_id: null, created_at: '2026-12-06T10:00:00Z', updated_at: '2026-12-06T10:00:00Z',
 }
 
@@ -52,6 +52,7 @@ describe('guest messages', () => {
       bookingUnpaid({ ...BOOKING, package: PACKAGE, language }, 'Test'),
       voucherOrdered(voucher, PAYEE, 'Test'),
       voucherOrdered(voucher, null, 'Test'),
+      voucherUnpaid(voucher, 'Test'),
       ...(['digital', 'print', 'physical', 'pickup'] as const).map((delivery_type) => voucherReady({ ...voucher, delivery_type }, 'Test')),
     ]
     for (const message of messages) {
@@ -101,7 +102,7 @@ describe('guest messages', () => {
   })
 
   it('samples say so in the subject and first in the text', () => {
-    for (const write of [(v: VoucherMessageData) => voucherOrdered(v, PAYEE, 'Test'), (v: VoucherMessageData) => voucherReady(v, 'Test'), (v: VoucherMessageData) => ownerVoucherOrdered(v, PAYEE, true), (v: VoucherMessageData) => ownerVoucherPaid(v, true)]) {
+    for (const write of [(v: VoucherMessageData) => voucherOrdered(v, PAYEE, 'Test'), (v: VoucherMessageData) => voucherReady(v, 'Test'), (v: VoucherMessageData) => voucherUnpaid(v, 'Test'), (v: VoucherMessageData) => ownerVoucherUnpaid(v, true), (v: VoucherMessageData) => ownerVoucherOrdered(v, PAYEE, true), (v: VoucherMessageData) => ownerVoucherPaid(v, true)]) {
       const sample = write({ ...VOUCHER, is_practice: true })
       expect(sample.subject).toMatch(/^VZOREC: /)
       expect(sample.intro).toMatch(/^To je preizkusno sporočilo/)
@@ -133,7 +134,7 @@ describe('owner notices', () => {
   })
 
   it('warn when the guest got no email', () => {
-    for (const notice of [(ok: boolean) => ownerNewBooking(BOOKING, ok), (ok: boolean) => ownerVoucherOrdered(VOUCHER, PAYEE, ok), (ok: boolean) => ownerVoucherPaid(VOUCHER, ok)]) {
+    for (const notice of [(ok: boolean) => ownerNewBooking(BOOKING, ok), (ok: boolean) => ownerVoucherOrdered(VOUCHER, PAYEE, ok), (ok: boolean) => ownerVoucherPaid(VOUCHER, ok), (ok: boolean) => ownerVoucherUnpaid(VOUCHER, ok)]) {
       expect(render(notice(true)).all).not.toContain('Pozor')
       expect(render(notice(false)).all).toContain('Pozor')
     }

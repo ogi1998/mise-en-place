@@ -3,7 +3,7 @@ import { voucherFigures } from './list'
 import type { Voucher } from './types'
 
 export const VOUCHER_COLUMNS =
-  'id, restaurant_id, type, amount, courses, guests, wines, wine_guests, nights, price_cents, price_parts, pay_until, hotel_addon, delivery_type, delivery_address, buyer_name, buyer_email, buyer_phone, recipient_name, dedication, order_number, voucher_number, code, is_gift, is_practice, language, status, paid_on, issued_at, expires_at, redeemed_at, redeemed_by_guest_id, voided_at, void_reason, seller, receipt, lines, created_at, updated_at'
+  'id, restaurant_id, type, amount, courses, guests, wines, wine_guests, nights, price_cents, price_parts, pay_until, hotel_addon, delivery_type, delivery_address, buyer_name, buyer_email, buyer_phone, recipient_name, dedication, order_number, voucher_number, code, is_gift, is_practice, language, status, paid_on, paid_note, issued_at, expires_at, redeemed_at, redeemed_by_guest_id, voided_at, void_reason, seller, receipt, lines, created_at, updated_at'
 
 /** Newest first; null when they couldn't be loaded. */
 export async function getVouchers(supabase: SupabaseClient, restaurantId: string): Promise<Voucher[] | null> {
