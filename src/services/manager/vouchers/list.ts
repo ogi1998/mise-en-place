@@ -1,6 +1,7 @@
 import { matchesQuery } from '@/lib/matches'
 import { plural } from '@/lib/plural'
 import { menuPackages, type Glasses } from '@/lib/voucher-settings'
+import type { SavedDraft } from './draft'
 import type { Voucher } from './types'
 
 export const VOUCHER_TABS = ['all', 'awaiting_payment', 'paid', 'gift', 'closed'] as const
@@ -12,6 +13,9 @@ export const isInVoucherTab = ({ status }: Pick<Voucher, 'status'>, tab: Voucher
 
 export const searchVouchers = (vouchers: Voucher[], query: string) =>
   vouchers.filter((voucher) => matchesQuery(query, [voucher.order_number, voucher.voucher_number, voucher.buyer_name, voucher.recipient_name, voucher.buyer_email], voucher.buyer_phone))
+
+export const searchDrafts = (drafts: SavedDraft[], query: string) =>
+  drafts.filter(({ draft }) => matchesQuery(query, ['Draft', draft.name, draft.email, draft.gift_for], draft.phone))
 
 type Money = Pick<Voucher, 'status' | 'is_gift' | 'is_practice' | 'price_cents' | 'price_parts' | 'paid_on'>
 

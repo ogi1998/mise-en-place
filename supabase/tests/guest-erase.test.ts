@@ -199,7 +199,7 @@ describe('download', () => {
   })
 
   it('gives other restaurants, guests and strangers nothing', async () => {
-    const nothing = { contact_details: [], bookings: [], vouchers: [], event_signups: [], messages_sent: [] }
+    const nothing = { contact_details: [], bookings: [], vouchers: [], voucher_drafts: [], event_signups: [], messages_sent: [] }
     expect(await download(MANAGER_B)).toEqual(nothing)
     expect(await download(LOGIN)).toEqual(nothing)
     await expect(database.as('anon', null, `SELECT public.guest_export(NULL, '{}', '{}', '{}')`)).rejects.toThrow('permission denied')
@@ -216,4 +216,30 @@ it('clears notes and allergies 30 days after the visit, not sooner, and keeps th
   await exec(`UPDATE public.events SET date = ${TODAY} - 30; SELECT public.clear_old_guest_notes()`)
   expect(await note()).toBeNull()
   expect(await rows('SELECT notes FROM public.guest_book')).toEqual([{ notes: 'likes Teran' }])
+})
+
+describe('vouchers staff have begun', () => {
+  const DRAFT = id(901), OTHER = id(902), AT_B_DRAFT = id(903)
+  const drafts = async () => (await rows('SELECT id FROM public.voucher_drafts ORDER BY id')).map((row) => row.id)
+  const begin = () => exec(`INSERT INTO public.voucher_drafts (id, restaurant_id, draft) VALUES
+    ('${DRAFT}', '${A}', '{"name": "Ana", "email": " ANA@x.si", "note": "for her mother"}'), ('${OTHER}', '${A}', '{"name": "Bor", "email": "bor@x.si"}'), ('${AT_B_DRAFT}', '${B}', '{"email": "ana@x.si"}')`)
+
+  it('are in the download and go with the guest, only at this restaurant', async () => {
+    await begin()
+    const [{ data }] = await database.as<{ data: { voucher_drafts: unknown[] } }>('authenticated', MANAGER_A, `SELECT public.guest_export('${ENTRY}', '{${ANA}}', '{${VOUCHER}}', '{${SIGNUP}}') AS data`)
+    expect(data.voucher_drafts).toMatchObject([{ name: 'Ana', note: 'for her mother' }])
+    await erase()
+    expect(await drafts()).toEqual([OTHER, AT_B_DRAFT])
+  })
+  it('are read by their own managers and written by nobody but the server', async () => {
+    await begin()
+    expect(await database.as('authenticated', MANAGER_A, 'SELECT id FROM public.voucher_drafts ORDER BY id')).toEqual([{ id: DRAFT }, { id: OTHER }])
+    await expect(database.as('authenticated', MANAGER_A, 'DELETE FROM public.voucher_drafts')).rejects.toThrow('permission denied')
+    await expect(database.as('anon', null, 'SELECT id FROM public.voucher_drafts')).rejects.toThrow('permission denied')
+  })
+  it('go after 30 days without a change', async () => {
+    await begin()
+    await exec(`UPDATE public.voucher_drafts SET updated_at = now() - interval '31 days' WHERE id = '${DRAFT}'; SELECT public.delete_old_voucher_drafts()`)
+    expect(await drafts()).toEqual([OTHER, AT_B_DRAFT])
+  })
 })

@@ -12,14 +12,19 @@ import { Input } from '@/components/ui/Field'
 import IconButton from '@/components/ui/IconButton'
 import { formatMoney } from '@/lib/i18n/languages'
 import { plural } from '@/lib/plural'
-import { isInVoucherTab, searchVouchers, voucherFigures, VOUCHER_TABS, type VoucherTab } from '@/services/manager/vouchers/list'
+import type { VoucherOffer } from '@/lib/voucher-settings'
+import type { SavedDraft } from '@/services/manager/vouchers/draft'
+import { isInVoucherTab, searchDrafts, searchVouchers, voucherFigures, VOUCHER_TABS, type VoucherTab } from '@/services/manager/vouchers/list'
 import type { Voucher } from '@/services/manager/vouchers/types'
-import VoucherModal from './VoucherModal'
+import DraftRow from './DraftRow'
 import VoucherPanel from './VoucherPanel'
 import VoucherRow from './VoucherRow'
 
 type Props = {
   vouchers: Voucher[]
+  drafts: SavedDraft[]
+  /** For the price of the drafts */
+  offer: VoucherOffer
   /** Opens in the panel: links from search and Home. */
   openId: string | null
   /** 'YYYY-MM-DD' in Ljubljana */
@@ -49,14 +54,12 @@ const COLUMNS: { label: string; className?: string }[] = [
 const PER_PAGE = 50
 const money = (cents: number) => formatMoney(cents / 100, 'en')
 
-export default function VouchersShell({ vouchers, openId: initialOpenId, today, nextNumber, needsFirstNumber, needsBankDetails, isOnline, isPractice }: Props) {
+export default function VouchersShell({ vouchers, drafts, offer, openId: initialOpenId, today, nextNumber, needsFirstNumber, needsBankDetails, isOnline, isPractice }: Props) {
   const router = useRouter()
-  const [tab, setTab] = useState<VoucherTab>('all')
+  const [tab, setTab] = useState<VoucherTab | 'drafts'>('all')
   const [query, setQuery] = useState('')
   const [wantedPage, setPage] = useState(() => Math.max(0, Math.floor(vouchers.findIndex(({ id }) => id === initialOpenId) / PER_PAGE)))
   const [openId, setOpenId] = useState(initialOpenId)
-  // The old window can't be shown over the panel, so the panel waits until it is closed.
-  const [form, setForm] = useState<{ voucher?: Voucher } | null>(null)
 
   // Orders from the website come in while the page is open in another tab.
   useEffect(() => {
@@ -66,10 +69,13 @@ export default function VouchersShell({ vouchers, openId: initialOpenId, today, 
   }, [router])
 
   const found = searchVouchers(vouchers, query)
-  const listed = found.filter((voucher) => isInVoucherTab(voucher, tab))
+  const foundDrafts = searchDrafts(drafts, query)
+  const listed = tab === 'drafts' ? [] : found.filter((voucher) => isInVoucherTab(voucher, tab))
   const pages = Math.max(1, Math.ceil(listed.length / PER_PAGE))
   const page = Math.min(wantedPage, pages - 1)
   const shown = listed.slice(page * PER_PAGE, (page + 1) * PER_PAGE)
+  // Always on top.
+  const shownDrafts = tab === 'drafts' || (tab === 'all' && page === 0) ? foundDrafts : []
   const { open, awaiting, gifts, paidThisYear } = voucherFigures(vouchers, today)
 
   return (
@@ -79,7 +85,7 @@ export default function VouchersShell({ vouchers, openId: initialOpenId, today, 
           <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-ink">Vouchers</h1>
           <p className="mt-1 text-ui text-muted">Orders from your website and vouchers you add, newest first.</p>
         </div>
-        <Button variant="primary" onClick={() => setForm({})}><Plus size={16} aria-hidden /> New voucher</Button>
+        <Button variant="primary" onClick={() => router.push('/vouchers/new')}><Plus size={16} aria-hidden /> New voucher</Button>
       </header>
 
       {isPractice && <Notice tone="info" href="/settings/vouchers"><b>Practice mode is on.</b> New vouchers are samples (VZOREC) and don’t count.</Notice>}
@@ -102,6 +108,7 @@ export default function VouchersShell({ vouchers, openId: initialOpenId, today, 
               <span className="text-label text-quiet tabular-nums">{found.filter((voucher) => isInVoucherTab(voucher, value)).length}</span>
             </FilterChip>
           ))}
+          {(drafts.length > 0 || tab === 'drafts') && <FilterChip pressed={tab === 'drafts'} onClick={() => { setTab('drafts'); setPage(0) }}>Drafts <span className="text-label text-quiet tabular-nums">{foundDrafts.length}</span></FilterChip>}
         </div>
         <div className="relative w-full sm:w-72">
           <Search size={16} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-quiet" />
@@ -109,7 +116,7 @@ export default function VouchersShell({ vouchers, openId: initialOpenId, today, 
         </div>
       </div>
 
-      {shown.length === 0 ? (
+      {shown.length + shownDrafts.length === 0 ? (
         <p className="rounded-card border border-dashed border-line-strong p-8 text-center text-ui text-muted">
           {vouchers.length === 0 ? 'No vouchers yet. Orders from your website appear here.' : query.trim() ? 'No vouchers match.' : 'No vouchers here.'}
         </p>
@@ -123,6 +130,7 @@ export default function VouchersShell({ vouchers, openId: initialOpenId, today, 
               </tr>
             </thead>
             <tbody>
+              {shownDrafts.map((saved) => <DraftRow key={saved.id} saved={saved} offer={offer} today={today} />)}
               {shown.map((voucher) => (
                 <VoucherRow key={voucher.id} voucher={voucher} isOpen={voucher.id === openId} isLinked={voucher.id === initialOpenId} onOpen={() => setOpenId(voucher.id)} />
               ))}
@@ -144,14 +152,11 @@ export default function VouchersShell({ vouchers, openId: initialOpenId, today, 
       )}
 
       <VoucherPanel
-        voucher={form ? null : vouchers.find(({ id }) => id === openId) ?? null}
+        voucher={vouchers.find(({ id }) => id === openId) ?? null}
         today={today}
         onClose={() => setOpenId(null)}
-        onEdit={() => setForm({ voucher: vouchers.find(({ id }) => id === openId) })}
         onChanged={() => router.refresh()}
       />
-      {/* The old window has fixed light colours until #74. */}
-      {form && <div className="theme-light text-ink"><VoucherModal voucher={form.voucher} onClose={() => setForm(null)} onSaved={() => { setForm(null); router.refresh() }} /></div>}
     </div>
   )
 }

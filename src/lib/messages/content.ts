@@ -347,7 +347,7 @@ export function ownerVoucherOrdered(voucher: Voucher, payee: Payee | null, guest
       : 'Kupec NI prejel podatkov za nakazilo, ker podatki o podjetju ali IBAN niso popolni. Pošljite mu jih sami in jih dopolnite v nastavitvah.',
     rows: ownerVoucherRows(voucher),
     note: guestInformed ? undefined : NOT_INFORMED,
-    link: appLink('/vouchers', 'Odpri v aplikaciji'),
+    link: appLink(`/vouchers?open=${voucher.id}`, 'Odpri v aplikaciji'),
   })
 }
 
@@ -358,7 +358,7 @@ export function ownerVoucherUnpaid(voucher: Voucher, guestInformed: boolean): Em
     intro: 'Plačila nismo prejeli pravočasno, zato se je naročilo samo preklicalo. Če plačilo še prispe, ga vrnite ali izdajte nov bon.',
     rows: ownerVoucherRows(voucher),
     note: guestInformed ? undefined : NOT_INFORMED,
-    link: appLink('/vouchers', 'Odpri v aplikaciji'),
+    link: appLink(`/vouchers?open=${voucher.id}`, 'Odpri v aplikaciji'),
   })
 }
 
@@ -372,6 +372,6 @@ export function ownerVoucherPaid(voucher: Voucher, guestInformed: boolean): Emai
       ...rows(['Velja do', voucher.expires_at && formatDate(voucher.expires_at, 'sl-SI', { day: 'numeric', month: 'long', year: 'numeric' })]),
     ],
     note: guestInformed ? undefined : NOT_INFORMED,
-    link: appLink('/vouchers', 'Odpri v aplikaciji'),
+    link: appLink(`/vouchers?open=${voucher.id}`, 'Odpri v aplikaciji'),
   })
 }

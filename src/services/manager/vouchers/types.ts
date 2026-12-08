@@ -37,6 +37,8 @@ export type Voucher = {
   buyer_name: string
   buyer_email: string
   buyer_phone: string | null
+  /** Both only for staff, never printed. */
+  buyer_note: string | null
   recipient_name: string | null
   dedication: string | null
   /** PR-2026-12, from the order on; null for gifts and vouchers issued already paid. */

@@ -2,7 +2,7 @@ import 'server-only'
 import { renderToBuffer } from '@react-pdf/renderer'
 import { appLink } from '@/lib/messages/content'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
-import { voucherCard, type CardVoucher } from '@/services/vouchers/card'
+import { voucherCard, type CardVoucher, type VoucherCard } from '@/services/vouchers/card'
 import { readDocument, readyDocuments, saveDocument } from '@/services/vouchers/document-files'
 import { documentFileName, STORED_COLUMNS, voucherDocument, type DocumentKind } from '@/services/vouchers/documents'
 import VoucherCardPaper from './VoucherCardPaper'
@@ -58,10 +58,19 @@ async function previewCard(voucher: Stored) {
 export async function documentResponse(kind: DocumentKind, voucher: Stored, { forStaff = false } = {}): Promise<Response | null> {
   const paper = await openPaper(kind, voucher) ?? (forStaff && kind === 'bon' ? await previewCard(voucher) : null)
   if (!paper) return null
-  return new Response(paper.pdf, {
+  return pdfResponse(paper.pdf, documentFileName(kind, paper))
+}
+
+/** A voucher staff are making; nothing is stored. */
+export async function draftResponse(card: VoucherCard, slug: string) {
+  return pdfResponse(new Uint8Array(await renderToBuffer(<VoucherCardPaper card={card} link={appLink(`/r/${slug}`, '')?.url ?? null} />)), 'OSNUTEK.pdf')
+}
+
+function pdfResponse(pdf: Uint8Array<ArrayBuffer>, name: string) {
+  return new Response(pdf, {
     headers: {
       'content-type': 'application/pdf',
-      'content-disposition': `inline; filename="${documentFileName(kind, paper)}"`,
+      'content-disposition': `inline; filename="${name}"`,
       // Personal data: no copies on the way, not in search engines, and the address isn't passed on.
       'cache-control': 'private, no-store',
       'x-robots-tag': 'noindex, nofollow',

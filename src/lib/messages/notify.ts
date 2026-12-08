@@ -167,7 +167,7 @@ export async function notifyVoucherUnpaid(voucherId: string) {
 }
 
 /** Staff send one email themselves, so the switches in Settings don't matter. The caller checks that it fits the voucher. */
-export async function sendVoucherMessage(voucherId: string, to: 'guest' | 'owner'): Promise<'sent' | 'failed' | 'held'> {
+export async function sendVoucherMessage(voucherId: string, to: 'guest' | 'owner', guestInformed = true): Promise<'sent' | 'failed' | 'held'> {
   const loaded = await loadVoucher(voucherId)
   if (!loaded || (to === 'owner' && !loaded.restaurant.email)) return 'failed'
   const { voucher, restaurant, payee } = loaded
@@ -175,5 +175,5 @@ export async function sendVoucherMessage(voucherId: string, to: 'guest' | 'owner
   if (to === 'guest') {
     return isPaid ? toBuyer(loaded, 'voucher_ready', voucherReady(voucher, restaurant.name)) : toBuyer(loaded, 'voucher_ordered', voucherOrdered(voucher, payee, restaurant.name))
   }
-  return isPaid ? toOwner(loaded, 'owner_voucher_paid', ownerVoucherPaid(voucher, true)) : toOwner(loaded, 'owner_voucher_ordered', ownerVoucherOrdered(voucher, payee, true))
+  return isPaid ? toOwner(loaded, 'owner_voucher_paid', ownerVoucherPaid(voucher, guestInformed)) : toOwner(loaded, 'owner_voucher_ordered', ownerVoucherOrdered(voucher, payee, guestInformed))
 }

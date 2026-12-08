@@ -1433,6 +1433,39 @@ export type Database = {
           },
         ]
       }
+      voucher_drafts: {
+        Row: {
+          created_at: string
+          draft: NonNullable<Json>
+          id: string
+          restaurant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          draft: NonNullable<Json>
+          id: string
+          restaurant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          draft?: NonNullable<Json>
+          id?: string
+          restaurant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voucher_drafts_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       voucher_settings: {
         Row: {
           first_number: number | null
@@ -1529,6 +1562,7 @@ export type Database = {
           amount: number | null
           buyer_email: string
           buyer_name: string
+          buyer_note: string | null
           buyer_phone: string | null
           code: string | null
           consent_at: string | null
@@ -1578,6 +1612,7 @@ export type Database = {
           amount?: number | null
           buyer_email: string
           buyer_name: string
+          buyer_note?: string | null
           buyer_phone?: string | null
           code?: never
           consent_at?: string | null
@@ -1626,6 +1661,7 @@ export type Database = {
           amount?: number | null
           buyer_email?: string
           buyer_name?: string
+          buyer_note?: string | null
           buyer_phone?: string | null
           code?: never
           consent_at?: string | null
@@ -1851,6 +1887,10 @@ export type Database = {
         Returns: string[]
       }
       clear_old_guest_notes: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      delete_old_voucher_drafts: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }

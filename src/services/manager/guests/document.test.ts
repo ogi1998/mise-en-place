@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { forgottenColumns, guestDocument, type GuestExport } from './document'
 
-const EMPTY: GuestExport = { contact_details: [], bookings: [], vouchers: [], event_signups: [], messages_sent: [] }
+const EMPTY: GuestExport = { contact_details: [], bookings: [], vouchers: [], voucher_drafts: [], event_signups: [], messages_sent: [] }
 const text = (data: Partial<GuestExport>, language: 'sl' | 'en' = 'en') =>
   guestDocument({ ...EMPTY, ...data }, language).flatMap(({ records }) => records).map(({ heading, lines }) => [heading, ...lines.map(({ label, value }) => `${label}: ${value}`)].map((line) => line?.replace(/\s/g, ' ')))
 
