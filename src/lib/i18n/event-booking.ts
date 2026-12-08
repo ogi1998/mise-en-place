@@ -22,6 +22,8 @@ type Texts = {
   review: Step
   next: string
 
+  signed_in: string
+  code_sent: (email: string) => string
   first_name: string
   last_name: string
   email: string
@@ -79,6 +81,8 @@ export const EVENT_BOOKING_TEXTS: Record<Language, Texts> = {
     details: { title: 'Vaši podatki', question: 'Kam pošljemo potrditev?' },
     review: { title: 'Pregled', question: 'Je vse prav?' },
     next: 'Nadaljuj',
+    signed_in: 'Prijavljate se kot',
+    code_sent: (email) => `Kodo smo poslali na ${email}. Vpišite jo, da zaključite prijavo.`,
     first_name: 'Ime',
     last_name: 'Priimek',
     email: 'E-pošta',
@@ -123,6 +127,8 @@ export const EVENT_BOOKING_TEXTS: Record<Language, Texts> = {
     details: { title: 'Your details', question: 'Where shall we send the confirmation?' },
     review: { title: 'Summary', question: 'Is everything right?' },
     next: 'Continue',
+    signed_in: 'Signing up as',
+    code_sent: (email) => `We sent a code to ${email}. Enter it to finish signing up.`,
     first_name: 'First name',
     last_name: 'Last name',
     email: 'Email',
@@ -167,6 +173,8 @@ export const EVENT_BOOKING_TEXTS: Record<Language, Texts> = {
     details: { title: 'I vostri dati', question: 'Dove inviamo la conferma?' },
     review: { title: 'Riepilogo', question: 'È tutto corretto?' },
     next: 'Continua',
+    signed_in: 'Vi iscrivete come',
+    code_sent: (email) => `Abbiamo inviato un codice a ${email}. Inseritelo per completare l’iscrizione.`,
     first_name: 'Nome',
     last_name: 'Cognome',
     email: 'E-mail',
@@ -211,6 +219,8 @@ export const EVENT_BOOKING_TEXTS: Record<Language, Texts> = {
     details: { title: 'Ihre Angaben', question: 'Wohin senden wir die Bestätigung?' },
     review: { title: 'Übersicht', question: 'Stimmt alles?' },
     next: 'Weiter',
+    signed_in: 'Sie melden sich an als',
+    code_sent: (email) => `Wir haben einen Code an ${email} gesendet. Geben Sie ihn ein, um die Anmeldung abzuschließen.`,
     first_name: 'Vorname',
     last_name: 'Nachname',
     email: 'E-Mail',

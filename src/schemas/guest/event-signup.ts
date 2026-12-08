@@ -11,8 +11,9 @@ export const signupDetailsSchema = z.object({
   note: optional(z.string().trim().max(2000)),
 })
 
-/** Body of POST /api/widget/events/[id]/signups. Price, state and deadlines never come from the guest. */
+/** Body of POST /api/widget/events/[id]/signups. The email comes from the login; price, state and deadlines from the event. */
 export const eventSignupSchema = signupDetailsSchema
+  .omit({ email: true })
   .extend({
     /** What the page offered; if that has changed meanwhile, the guest is asked again. */
     intent: z.enum(['book', 'wait']),
