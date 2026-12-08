@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useBookings } from "@/hooks/manager/bookings/useBookings";
 import TimetableHeader from "@/components/manager/timetable/TimetableHeader";
 import BookingRow from "./BookingRow";
+import BookingsViews from "./BookingsViews";
 import BookingModal from "@/components/manager/ui/BookingModal";
 import { useBookingChanges } from "@/hooks/manager/bookings/useBookingChanges";
 import { holdsPlace } from "@/lib/bookings";
@@ -33,6 +34,7 @@ export default function BookingsShell({
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
+      <BookingsViews view="days" />
       <TimetableHeader date={date} onDateChange={handleDateChange} />
 
       <div className="flex-1 overflow-y-auto">
