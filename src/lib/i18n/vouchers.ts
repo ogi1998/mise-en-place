@@ -19,7 +19,7 @@ export type VoucherTexts = {
 
   configure_title: string
   amount: string
-  amount_min: (amount: string) => string
+  amount_range: (min: string, max: string, step: string) => string
   courses: string
   courses_option: (n: number) => string
   hotel: string
@@ -62,6 +62,8 @@ export type VoucherTexts = {
   /** The number of the order; the voucher gets its own once it is paid. */
   code: string
   valid_note: string
+  /** Practice mode */
+  sample_note: string
   pay_title: string
   pay_how: string
   pay_after: string
@@ -88,8 +90,8 @@ export type VoucherTexts = {
 
 const sl: VoucherTexts = {
   title: 'Darilni boni',
-  not_available: 'Spletno naročanje darilnih bonov trenutno ni na voljo.',
-  contact_us: 'Za naročilo se obrnite neposredno na restavracijo.',
+  not_available: 'Spletna naročila darilnih bonov odpremo kmalu.',
+  contact_us: 'Do takrat se za naročilo obrnite neposredno na restavracijo.',
   steps: { type: 'Vrsta', configure: 'Možnosti', delivery: 'Dostava', details: 'Podatki', summary: 'Pregled' },
   back: 'Nazaj',
   continue: 'Nadaljuj',
@@ -104,7 +106,7 @@ const sl: VoucherTexts = {
   },
   configure_title: 'Prilagodite bon',
   amount: 'Znesek bona',
-  amount_min: (amount) => `Najnižji znesek: ${amount}`,
+  amount_range: (min, max, step) => `Od ${min} do ${max}, v korakih po ${step}`,
   courses: 'Število hodov',
   courses_option: (n) => `${n} hodov`,
   hotel: 'Dodaj prenočitev v hotelu',
@@ -146,6 +148,7 @@ const sl: VoucherTexts = {
   done_subtitle: 'Prejeli smo vaše naročilo darilnega bona.',
   code: 'Številka naročila',
   valid_note: 'Bon velja 6 mesecev od plačila.',
+  sample_note: 'Vzorec: stran je v preizkusu. Ne plačujte, bon ne velja.',
   pay_title: 'Plačilo',
   pay_how: 'Skenirajte kodo ali prepišite spodnje podatke v svojo banko. Reference ne spreminjajte, da bomo prepoznali vaše plačilo.',
   pay_after: 'Bon začne veljati, ko restavracija potrdi plačilo.',
@@ -173,7 +176,7 @@ const sl: VoucherTexts = {
 
 const en: VoucherTexts = {
   title: 'Gift vouchers',
-  not_available: 'Online voucher ordering is not available at the moment.',
+  not_available: 'Online orders for gift vouchers open soon.',
   contact_us: 'Please contact the restaurant directly.',
   steps: { type: 'Type', configure: 'Options', delivery: 'Delivery', details: 'Details', summary: 'Summary' },
   back: 'Back',
@@ -189,7 +192,7 @@ const en: VoucherTexts = {
   },
   configure_title: 'Set up your voucher',
   amount: 'Voucher amount',
-  amount_min: (amount) => `Minimum amount: ${amount}`,
+  amount_range: (min, max, step) => `From ${min} to ${max}, in steps of ${step}`,
   courses: 'Number of courses',
   courses_option: (n) => `${n} courses`,
   hotel: 'Add a night at the hotel',
@@ -231,6 +234,7 @@ const en: VoucherTexts = {
   done_subtitle: 'We received your gift voucher order.',
   code: 'Order number',
   valid_note: 'The voucher is valid for 6 months from payment.',
+  sample_note: 'Sample: we are testing this page. Do not pay, the voucher is not valid.',
   pay_title: 'Payment',
   pay_how: 'Scan the code or copy the details below into your bank. Keep the reference as it is, so we can match your payment.',
   pay_after: 'The voucher becomes valid when the restaurant confirms the payment.',
@@ -258,7 +262,7 @@ const en: VoucherTexts = {
 
 const it: VoucherTexts = {
   title: 'Buoni regalo',
-  not_available: 'Al momento non è possibile ordinare buoni regalo online.',
+  not_available: 'Gli ordini online dei buoni regalo apriranno presto.',
   contact_us: 'Vi preghiamo di contattare direttamente il ristorante.',
   steps: { type: 'Tipo', configure: 'Opzioni', delivery: 'Consegna', details: 'Dati', summary: 'Riepilogo' },
   back: 'Indietro',
@@ -274,7 +278,7 @@ const it: VoucherTexts = {
   },
   configure_title: 'Personalizzate il buono',
   amount: 'Importo del buono',
-  amount_min: (amount) => `Importo minimo: ${amount}`,
+  amount_range: (min, max, step) => `Da ${min} a ${max}, a intervalli di ${step}`,
   courses: 'Numero di portate',
   courses_option: (n) => `${n} portate`,
   hotel: 'Aggiungi una notte in hotel',
@@ -316,6 +320,7 @@ const it: VoucherTexts = {
   done_subtitle: 'Abbiamo ricevuto il vostro ordine di un buono regalo.',
   code: 'Numero dell’ordine',
   valid_note: 'Il buono vale 6 mesi dal pagamento.',
+  sample_note: 'Campione: stiamo provando questa pagina. Non pagate, il buono non è valido.',
   pay_title: 'Pagamento',
   pay_how: 'Scansionate il codice o copiate i dati qui sotto nella vostra banca. Non modificate il riferimento, così potremo riconoscere il pagamento.',
   pay_after: 'Il buono sarà valido quando il ristorante confermerà il pagamento.',
@@ -343,7 +348,7 @@ const it: VoucherTexts = {
 
 const de: VoucherTexts = {
   title: 'Geschenkgutscheine',
-  not_available: 'Gutscheine können derzeit nicht online bestellt werden.',
+  not_available: 'Online-Bestellungen von Gutscheinen sind bald möglich.',
   contact_us: 'Bitte wenden Sie sich direkt an das Restaurant.',
   steps: { type: 'Art', configure: 'Optionen', delivery: 'Versand', details: 'Angaben', summary: 'Übersicht' },
   back: 'Zurück',
@@ -359,7 +364,7 @@ const de: VoucherTexts = {
   },
   configure_title: 'Gutschein gestalten',
   amount: 'Gutscheinbetrag',
-  amount_min: (amount) => `Mindestbetrag: ${amount}`,
+  amount_range: (min, max, step) => `Von ${min} bis ${max}, in Schritten von ${step}`,
   courses: 'Anzahl der Gänge',
   courses_option: (n) => `${n} Gänge`,
   hotel: 'Hotelübernachtung hinzufügen',
@@ -401,6 +406,7 @@ const de: VoucherTexts = {
   done_subtitle: 'Wir haben Ihre Gutscheinbestellung erhalten.',
   code: 'Bestellnummer',
   valid_note: 'Der Gutschein gilt 6 Monate ab Zahlung.',
+  sample_note: 'Muster: Wir testen diese Seite. Bitte nicht bezahlen, der Gutschein ist nicht gültig.',
   pay_title: 'Zahlung',
   pay_how: 'Scannen Sie den Code oder übertragen Sie die Angaben in Ihre Bank. Bitte lassen Sie die Referenz unverändert, damit wir Ihre Zahlung zuordnen können.',
   pay_after: 'Der Gutschein wird gültig, sobald das Restaurant die Zahlung bestätigt.',

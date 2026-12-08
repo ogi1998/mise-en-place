@@ -2,8 +2,8 @@ import { dateOf } from '@/lib/dates'
 import { si00Reference } from '@/lib/payments/upn-qr'
 import type { Voucher } from './types'
 
-/** 'PR-2026-12' → 'SI00 1-2026-12', so vouchers have their own kind of reference. Orders from before #69 keep theirs. */
-const orderReference = (number: string) => si00Reference(number.replace(/^PR-/, '1-'))
+/** 'PR-2026-12' → 'SI00 1-2026-12', so vouchers have their own kind of reference; samples start with 9. Orders from before #69 keep theirs. */
+const orderReference = (number: string) => si00Reference(number.replace(/^PR-/, '1-').replace(/^VZOREC-PR-/, '9-'))
 
 /** Payment details of a voucher order. Only value vouchers have a price for now; the others get one with the settings (#69, part 2). */
 export function voucherPayment(voucher: Pick<Voucher, 'code' | 'order_number' | 'type' | 'amount' | 'created_at'>) {

@@ -1430,6 +1430,96 @@ export type Database = {
           },
         ]
       }
+      voucher_settings: {
+        Row: {
+          first_number: number | null
+          first_year: number | null
+          mail_buyer: boolean
+          menu_5_cents: number
+          menu_7_cents: number
+          menu_9_cents: number
+          night_cents: number
+          offer_menu: boolean
+          offer_pickup: boolean
+          offer_post: boolean
+          offer_stay: boolean
+          offer_value: boolean
+          offer_wine: boolean
+          order_days: number
+          pairings: Json
+          post_cents: number
+          practice: boolean
+          receipt_title: string
+          restaurant_id: string
+          updated_at: string
+          value_max_cents: number
+          value_min_cents: number
+          value_step_cents: number
+          wine_glass_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          first_number?: number | null
+          first_year?: number | null
+          mail_buyer?: boolean
+          menu_5_cents?: number
+          menu_7_cents?: number
+          menu_9_cents?: number
+          night_cents?: number
+          offer_menu?: boolean
+          offer_pickup?: boolean
+          offer_post?: boolean
+          offer_stay?: boolean
+          offer_value?: boolean
+          offer_wine?: boolean
+          order_days?: number
+          pairings?: Json
+          post_cents?: number
+          practice?: boolean
+          receipt_title?: string
+          restaurant_id: string
+          updated_at?: string
+          value_max_cents?: number
+          value_min_cents?: number
+          value_step_cents?: number
+          wine_glass_cents?: number
+        }
+        Update: {
+          first_number?: number | null
+          first_year?: number | null
+          mail_buyer?: boolean
+          menu_5_cents?: number
+          menu_7_cents?: number
+          menu_9_cents?: number
+          night_cents?: number
+          offer_menu?: boolean
+          offer_pickup?: boolean
+          offer_post?: boolean
+          offer_stay?: boolean
+          offer_value?: boolean
+          offer_wine?: boolean
+          order_days?: number
+          pairings?: Json
+          post_cents?: number
+          practice?: boolean
+          receipt_title?: string
+          restaurant_id?: string
+          updated_at?: string
+          value_max_cents?: number
+          value_min_cents?: number
+          value_step_cents?: number
+          wine_glass_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voucher_settings_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: true
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vouchers: {
         Row: {
           amount: number | null
@@ -1447,6 +1537,7 @@ export type Database = {
           hotel_addon: boolean
           id: string
           is_gift: boolean
+          is_practice: boolean
           issued_at: string | null
           language: string
           order_number: string | null
@@ -1481,6 +1572,7 @@ export type Database = {
           hotel_addon?: boolean
           id?: string
           is_gift?: boolean
+          is_practice?: boolean
           issued_at?: string | null
           language?: string
           order_number?: string | null
@@ -1514,6 +1606,7 @@ export type Database = {
           hotel_addon?: boolean
           id?: string
           is_gift?: boolean
+          is_practice?: boolean
           issued_at?: string | null
           language?: string
           order_number?: string | null
@@ -1708,6 +1801,16 @@ export type Database = {
       }
     }
     Functions: {
+      save_voucher_settings: {
+        Args: {
+          p_enabled: boolean
+          p_first_number: number
+          p_restaurant_id: string
+          p_settings: Json
+        }
+        Returns: undefined
+      }
+      voucher_numbers: { Args: { p_restaurant_id: string }; Returns: Json }
       cancel_event: {
         Args: { p_event_id: string; p_restaurant_id: string }
         Returns: string[]

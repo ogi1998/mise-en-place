@@ -45,6 +45,9 @@ export type EmailTexts = {
   voucher: string
   voucher_number: string
   order_number: string
+  /** Practice mode: in front of the subject and the text. */
+  sample: string
+  sample_note: string
   validity: string
   validity_unpaid: string
   order_subject: (restaurant: string) => string
@@ -115,6 +118,8 @@ const sl: EmailTexts = {
   voucher: 'Darilni bon',
   voucher_number: 'Številka bona',
   order_number: 'Številka naročila',
+  sample: 'VZOREC',
+  sample_note: 'To je preizkusno sporočilo. Ne plačujte, bon ne velja.',
   validity: 'Veljavnost',
   validity_unpaid: '6 mesecev od plačila',
   order_subject: (r) => `Prejeli smo vaše naročilo darilnega bona – ${r}`,
@@ -182,6 +187,8 @@ const en: EmailTexts = {
   voucher: 'Gift voucher',
   voucher_number: 'Voucher number',
   order_number: 'Order number',
+  sample: 'SAMPLE',
+  sample_note: 'This is a test message. Do not pay, the voucher is not valid.',
   validity: 'Validity',
   validity_unpaid: '6 months from payment',
   order_subject: (r) => `We received your gift voucher order – ${r}`,
@@ -249,6 +256,8 @@ const it: EmailTexts = {
   voucher: 'Buono regalo',
   voucher_number: 'Numero del buono',
   order_number: 'Numero dell’ordine',
+  sample: 'CAMPIONE',
+  sample_note: 'Questo è un messaggio di prova. Non pagate, il buono non è valido.',
   validity: 'Validità',
   validity_unpaid: '6 mesi dal pagamento',
   order_subject: (r) => `Abbiamo ricevuto il vostro ordine di un buono regalo – ${r}`,
@@ -316,6 +325,8 @@ const de: EmailTexts = {
   voucher: 'Geschenkgutschein',
   voucher_number: 'Gutscheinnummer',
   order_number: 'Bestellnummer',
+  sample: 'MUSTER',
+  sample_note: 'Dies ist eine Testnachricht. Bitte nicht bezahlen, der Gutschein ist nicht gültig.',
   validity: 'Gültigkeit',
   validity_unpaid: '6 Monate ab Zahlung',
   order_subject: (r) => `Wir haben Ihre Gutscheinbestellung erhalten – ${r}`,

@@ -14,7 +14,7 @@ import { VOUCHER_TEXTS, voucherItem } from './vouchers'
 /** Every text with its path; functions are called so their result is checked too. */
 function texts(value: unknown, path = ''): [string, string][] {
   if (typeof value === 'string') return [[path, value]]
-  if (typeof value === 'function') return texts(value(3, true), path)
+  if (typeof value === 'function') return texts(value(3, true, 3), path)
   return Object.entries(value as object).flatMap(([key, child]) => texts(child, `${path}.${key}`))
 }
 

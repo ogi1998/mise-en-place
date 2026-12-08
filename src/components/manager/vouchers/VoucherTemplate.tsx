@@ -227,7 +227,7 @@ export default function VoucherTemplate({ voucher, restaurantName }: Props) {
               letterSpacing: '0.04em',
               margin: 0,
             }}>
-              {voucher.code}
+              {voucher.code}{voucher.is_practice && ' · VZOREC / SAMPLE'}
             </p>
           </div>
           <p style={{

@@ -21,7 +21,7 @@ const addressSchema = z
 
 const wholeCents = (amount: number) => Math.abs(amount * 100 - Math.round(amount * 100)) < 1e-6
 
-/** Body of POST /api/widget/vouchers. Prices and limits per restaurant come with #69. */
+/** Body of POST /api/widget/vouchers. What the restaurant offers and its limits: isOffered(). */
 export const voucherOrderSchema = voucherBuyerSchema
   .extend({
     restaurant_id: z.guid(),

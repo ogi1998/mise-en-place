@@ -31,7 +31,7 @@ beforeAll(async () => {
     INSERT INTO public.profiles (id, restaurant_id, role, email) VALUES ('${MANAGER}', '${A}', 'manager', 'a@x.si') ON CONFLICT (id) DO UPDATE SET restaurant_id = excluded.restaurant_id;
   `)
 }, 60_000)
-beforeEach(() => database.db.exec(`DELETE FROM public.vouchers; DELETE FROM public.number_series; INSERT INTO public.number_series VALUES ('${A}', 'voucher', 2020, 10)`))
+beforeEach(() => database.db.exec(`DELETE FROM public.vouchers; DELETE FROM public.number_series; DELETE FROM public.voucher_settings; INSERT INTO public.number_series VALUES ('${A}', 'voucher', 2020, 10)`))
 
 describe('numbers', () => {
   it('an order gets its number at once, the voucher only when paid', async () => {
@@ -65,6 +65,7 @@ describe('numbers', () => {
     expect((await add('gift')).voucher_number).toBe('DM-2020-11A')
     for (let i = 0; i < 25; i++) await add('gift')
     await expect(add('gift')).rejects.toThrow('voucher_no_letter_left')
+    await database.db.exec(`INSERT INTO public.number_series VALUES ('${B}', 'voucher', 2020, 0)`)
     await expect(add('gift', {}, B)).rejects.toThrow('voucher_no_number_yet')
   })
 
@@ -72,6 +73,81 @@ describe('numbers', () => {
     const voucher = await add('paid', { voucher_number: 'DM-1', issued_at: '2000-01-01' })
     expect(voucher.voucher_number).not.toBe('DM-1')
     expect(await set(voucher, `voucher_number = 'X', order_number = 'Y', is_gift = true, expires_at = NULL, paid_on = '2001-01-01'`)).toEqual(voucher)
+  })
+})
+
+describe('the first number', () => {
+  const year = new Date().toLocaleDateString('en', { timeZone: 'Europe/Ljubljana', year: 'numeric' })
+  const save = (first: number | null, settings = {}, enabled = true) => database.db.query('SELECT public.save_voucher_settings($1, $2, $3, $4)', [B, enabled, JSON.stringify(settings), first])
+  const numbers = async () => (await database.db.query<{ n: { next: string | null; first_number: number | null; can_change: boolean } }>(`SELECT public.voucher_numbers('${B}') AS n`)).rows[0].n
+
+  it('nothing is issued before it is set, but orders come in', async () => {
+    const order = await add('awaiting_payment', {}, B)
+    expect(await numbers()).toEqual({ next: null, first_number: null, can_change: true })
+    for (const change of [() => pay(order), () => add('paid', {}, B), () => add('gift', {}, B)]) await expect(change()).rejects.toThrow('voucher_first_number_missing')
+    await save(36)
+    expect((await pay(order)).voucher_number).toBe(`DM-${year}-36`)
+  })
+
+  it('can be corrected until the first voucher, never afterwards', async () => {
+    await save(36)
+    await save(40)
+    expect(await numbers()).toEqual({ next: `DM-${year}-40`, first_number: 40, can_change: true })
+    await set(await add('awaiting_payment', {}, B), `status = 'void'`) // takes no voucher number
+    await save(41)
+    await add('paid', {}, B)
+    expect(await numbers()).toEqual({ next: `DM-${year}-42`, first_number: 41, can_change: false })
+    for (const first of [1, 42, 50]) await expect(save(first)).rejects.toThrow('voucher_numbers_in_use')
+    await save(41, { order_days: 7 })
+    await save(null, { order_days: 8 })
+    expect((await numbers()).next).toBe(`DM-${year}-42`)
+  })
+
+  it('a gift already uses it', async () => {
+    await save(36)
+    expect((await add('gift', {}, B)).voucher_number).toBe(`DM-${year}-35A`)
+    await expect(save(37)).rejects.toThrow('voucher_numbers_in_use')
+  })
+
+  it('no payments from years before the app', async () => {
+    await save(1)
+    await expect(add('paid', { paid_on: `${Number(year) - 1}-12-31` }, B)).rejects.toThrow('voucher_paid_before_start')
+    expect((await add('paid', {}, B)).voucher_number).toBe(`DM-${year}-01`)
+  })
+
+  it('settings are saved together, and only those', async () => {
+    await save(5, { menu_5_cents: 7000, practice: false, first_number: 99, restaurant_id: A, pairings: { 5: [], 7: [3], 9: [7] } }, false)
+    const { rows } = await database.db.query('SELECT menu_5_cents, menu_7_cents, first_number, pairings, restaurant_id FROM public.voucher_settings')
+    expect(rows).toEqual([{ menu_5_cents: 7000, menu_7_cents: 8500, first_number: 5, pairings: { 5: [], 7: [3], 9: [7] }, restaurant_id: B }])
+    expect((await database.db.query(`SELECT vouchers_enabled AS on FROM public.restaurants WHERE id = '${B}'`)).rows).toEqual([{ on: false }])
+    await expect(save(5, { order_days: 20 })).rejects.toThrow()
+  })
+
+  it('practice mode has its own numbers and changes nothing real', async () => {
+    const before = await add('awaiting_payment', {}, B)
+    await save(36, { practice: true })
+    const sample = await add('awaiting_payment', {}, B)
+    expect(sample.order_number).toBe(`VZOREC-PR-${year}-01`)
+    expect((await pay(sample)).voucher_number).toBe(`VZOREC-${year}-01`)
+    expect((await add('gift', {}, B)).voucher_number).toBe(`VZOREC-${year}-01A`)
+    expect(await numbers()).toMatchObject({ next: `DM-${year}-36`, can_change: true })
+    // An order from before stays real; one from practice stays a sample.
+    const open = await add('awaiting_payment', {}, B)
+    expect((await pay(before)).voucher_number).toBe(`DM-${year}-36`)
+    await save(null, { practice: false })
+    expect((await pay(open)).voucher_number).toBe(`VZOREC-${year}-02`)
+    expect((await add('awaiting_payment', {}, B)).order_number).toBe(`PR-${year}-02`)
+  })
+
+  it('managers read only their own settings and change none', async () => {
+    await save(1)
+    await database.db.query('SELECT public.save_voucher_settings($1, true, $2, 1)', [A, '{}']).catch(() => {}) // A has numbers already
+    await database.db.exec(`INSERT INTO public.voucher_settings (restaurant_id) VALUES ('${A}') ON CONFLICT DO NOTHING`)
+    expect(await database.as('authenticated', MANAGER, 'SELECT restaurant_id FROM public.voucher_settings')).toEqual([{ restaurant_id: A }])
+    for (const sql of ['UPDATE public.voucher_settings SET practice = true', `SELECT public.save_voucher_settings('${A}', true, '{}', 1)`, `SELECT public.voucher_numbers('${A}')`]) {
+      await expect(database.as('authenticated', MANAGER, sql)).rejects.toThrow('permission denied')
+    }
+    await expect(database.as('anon', null, 'SELECT * FROM public.voucher_settings')).rejects.toThrow('permission denied')
   })
 })
 

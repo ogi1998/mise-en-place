@@ -70,7 +70,7 @@ const HEADINGS: Partial<Record<SectionKey, string[]>> = {
 }
 
 /** Say nothing about the guest: switches and times the app keeps for itself. */
-const TECHNICAL = ['updated_at', 'erased_at', 'is_delayed', 'delay_notified_at', 'reminder_sent_at', 'marks', 'is_walkin', 'previous_status', 'over_limit', 'is_gift']
+const TECHNICAL = ['updated_at', 'erased_at', 'is_delayed', 'delay_notified_at', 'reminder_sent_at', 'marks', 'is_walkin', 'previous_status', 'over_limit', 'is_gift', 'is_practice']
 
 const columnsOf = ([columns]: Line) => (typeof columns === 'string' ? [columns] : columns)
 
