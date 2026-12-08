@@ -397,8 +397,8 @@ export default function VouchersShell({ initialVouchers, payee, vouchersEnabled 
                           <Eye size={13} />
                         </button>
                         {DOCUMENTS.filter((kind) => !['later', 'closed', undefined].includes(voucherDocuments(voucher)[kind])).map((kind) => (
-                          <a key={kind} href={`/api/manager/vouchers/${voucher.id}/documents/${kind}.pdf`} target="_blank" rel="noreferrer" title={kind === 'racun' ? 'Open receipt' : 'Open pro-forma'} className="p-1.5 text-[#a09880] hover:text-[#1a1a18] transition-colors">
-                            <FileText size={13} />
+                          <a key={kind} href={`/api/manager/vouchers/${voucher.id}/documents/${kind}.pdf`} target="_blank" rel="noreferrer" title={{ bon: 'Open voucher', predracun: 'Open pro-forma', racun: 'Open receipt' }[kind]} className="p-1.5 text-[#a09880] hover:text-[#1a1a18] transition-colors">
+                            {kind === 'bon' ? <Gift size={13} /> : <FileText size={13} />}
                           </a>
                         ))}
                         {canEditVoucher(voucher.status) && (

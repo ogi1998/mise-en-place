@@ -4,7 +4,8 @@ import { DOCUMENTS, voucherDocuments, type DocumentKind, type DocumentState, typ
 
 /**
  * The issued PDFs, in a private bucket: <restaurant>/<voucher>/<paper>-<state>.pdf. A paper is written once and never again,
- * so a new template or a corrected name doesn't change what was issued. Only open pro-formas are made anew.
+ * so a new template or a corrected name doesn't change what was issued. Only what staff correct is made anew: an open
+ * pro-forma, and the voucher itself.
  */
 const bucket = () => createAdminSupabaseClient().storage.from('voucher-documents')
 
@@ -37,8 +38,11 @@ async function remove(place: Place, keeps: (name: string) => boolean) {
 /** The voucher was deleted. */
 export const deleteDocuments = (place: Place) => remove(place, () => false)
 
-/** Staff corrected the buyer before the payment: the pro-forma is made again with the new details. */
-export const renewProforma = (place: Place) => remove(place, (name) => name !== 'predracun-open.pdf')
+/** Staff corrected the details: before the payment the pro-forma is made again, after it the voucher. Never a receipt. */
+export const renewDocument = (place: Place & { status: string }) => {
+  const old = place.status === 'awaiting_payment' ? 'predracun-open.pdf' : 'bon-ready.pdf'
+  return remove(place, (name) => name !== old)
+}
 
 /** The guest was erased. Receipts must be kept as they were issued. */
 export const keepOnlyReceipts = (place: Place) => remove(place, (name) => name.endsWith('-paid.pdf'))
