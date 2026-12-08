@@ -37,38 +37,38 @@ describe('phone', () => {
   })
 })
 
-const ORDER = { restaurant_id: ID, type: 'value', amount: 12.5, delivery_type: 'digital', buyer_name: 'Ana Novak', buyer_email: ' Ana@Example.com ' }
+const MENU = {
+  restaurant_id: ID, request_id: ID, kind: 'menu', courses: 7, guests: 2, glasses: 3, wine_guests: 2, nights: 1, delivery: 'digital', address: null,
+  first_name: ' Ana ', last_name: 'Novak', consent: true, newsletter: false, language: 'sl', total_cents: 38600,
+}
 
 describe('voucher order', () => {
-  it('accepts a normal order and cleans it', () => {
-    expect(voucherOrderSchema.parse({ ...ORDER, buyer_phone: '', recipient_name: ' ', dedication: '' })).toMatchObject({
-      buyer_email: 'ana@example.com', buyer_phone: null, recipient_name: null, dedication: null, amount: 12.5, hotel_addon: false,
-    })
-  })
+  const { courses, guests, glasses, wine_guests, nights, ...rest } = MENU
+  const VALUE = { ...rest, kind: 'value', value_cents: 10000 }
 
-  it('keeps only what belongs to the type', () => {
-    const order = voucherOrderSchema.parse({ ...ORDER, type: 'experience_menu', amount: 500, courses: 7, wine_guests: 3, delivery_address: { street: 'A', city: 'B' } })
-    expect(order).toMatchObject({ amount: null, courses: 7, wine_guests: null, delivery_address: null })
+  it('accepts a menu and a value voucher, and cleans names', () => {
+    expect(voucherOrderSchema.parse(MENU)).toEqual({ ...MENU, first_name: 'Ana' })
+    expect(voucherOrderSchema.safeParse(VALUE).success).toBe(true)
+    expect([courses, guests, glasses, wine_guests, nights]).toEqual([7, 2, 3, 2, 1])
   })
-
+  it('needs an address only for post, with a Slovenian post code', () => {
+    const address = { street: 'Trg 1', postal_code: '6000', city: 'Koper' }
+    const ok = (changes: object) => voucherOrderSchema.safeParse({ ...MENU, ...changes }).success
+    expect(ok({ delivery: 'physical', address })).toBe(true)
+    expect([ok({ delivery: 'physical' }), ok({ address }), ok({ delivery: 'physical', address: { ...address, postal_code: '34100' } }), ok({ delivery: 'physical', address: { ...address, street: ' ' } })]).toEqual([false, false, false, false])
+  })
   it.each([
-    ['no amount', { amount: null }],
-    ['a negative amount', { amount: -5 }],
-    ['half a cent', { amount: 10.005 }],
-    ['a huge amount', { amount: 1e9 }],
-    ['an amount as text', { amount: '50' }],
-    ['a menu without courses', { type: 'experience_menu' }],
-    ['a menu we do not have', { type: 'experience_menu', courses: 6 }],
-    ['an unknown type', { type: 'free_dinner' }],
-    ['post without an address', { delivery_type: 'physical' }],
-    ['a link as the name', { buyer_name: 'evil.com' }],
-    ['a link as the recipient', { recipient_name: 'evil.com' }],
-    ['a wrong email', { buyer_email: 'ana@' }],
-    ['a very long message', { dedication: 'x'.repeat(501) }],
-    ['fields that do not belong there', { status: 'active' }],
-  ])('refuses %s', (_, change) => {
-    expect(fails(voucherOrderSchema, { ...ORDER, ...change })).toBe(true)
-  })
+    ['an email in the body', { buyer_email: 'someone@else.si' }],
+    ['a status', { status: 'paid' }],
+    ['a dedication', { dedication: 'x' }],
+    ['a value on a menu', { value_cents: 1 }],
+    ['courses we don’t have', { courses: 6 }],
+    ['glasses we don’t have', { glasses: 4 }],
+    ['no consent', { consent: false }],
+    ['a link as a name', { first_name: 'evil.com' }],
+    ['print at home', { delivery: 'print' }],
+    ['no request number', { request_id: undefined }],
+  ])('refuses %s', (_, changes) => expect(voucherOrderSchema.safeParse({ ...MENU, ...changes }).success).toBe(false))
 })
 
 const BOOKING = { restaurant_id: ID, party_size: 2, booking_date: '2026-12-08', slot_time: '19:30', first_name: 'Ana', last_name: 'Novak', phone: '+386 41 123 456', consent: true }

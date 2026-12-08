@@ -10,7 +10,7 @@ export const voucherSchema = z.object({
   wines: z.number().int().min(1).max(20).nullable(),
   wine_guests: z.number().int().min(1).max(100).nullable(),
   hotel_addon: z.boolean(),
-  delivery_type: z.enum(['digital', 'physical', 'print']),
+  delivery_type: z.enum(['digital', 'physical', 'pickup', 'print']),
   delivery_address: z.object({
     street: short.optional(),
     city: short.optional(),
@@ -41,6 +41,7 @@ export function voucherRow(data: VoucherFormData) {
   return {
     ...data,
     amount: data.type === 'value' ? data.amount : null,
+    price_cents: data.type === 'value' && data.amount ? Math.round(data.amount * 100) : null,
     courses: data.type === 'experience_menu' ? data.courses : null,
     wine_guests: data.type === 'wine_pairing' ? data.wine_guests : null,
     hotel_addon: data.type === 'experience_menu' && data.hotel_addon,
@@ -50,6 +51,11 @@ export function voucherRow(data: VoucherFormData) {
     dedication: data.dedication || null,
   }
 }
+
+/** For orders with a price from the settings: names and address, not what was bought or how it is sent. */
+export const voucherContact = ({ delivery_address, buyer_name, buyer_email, buyer_phone, recipient_name, dedication }: VoucherFormData) => ({
+  buyer_name, buyer_email, buyer_phone: buyer_phone || null, recipient_name: recipient_name || null, dedication: dedication || null, delivery_address,
+})
 
 /** Body of POST /api/manager/vouchers/[id]/status. `paid_on`: today when left out. */
 export const voucherActionSchema = z

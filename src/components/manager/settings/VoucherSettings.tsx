@@ -107,7 +107,7 @@ export default function VoucherSettings({ initial, initialNumbers, canPay, year 
     <SettingsPanel title="Gift vouchers" description="What guests can order on your website, prices, numbers and receipts. Save at the bottom.">
       {!canPay && (
         <p role="status" className="rounded-field bg-wait-bg px-3 py-2 text-ui text-wait">
-          Your bank details are not complete, so guests can’t see how to pay. Fill them in under <Link href="/settings/general" className="font-medium underline underline-offset-2">Settings › General</Link>.
+          Your bank details are not complete, so guests can’t order yet. Fill them in under <Link href="/settings/general" className="font-medium underline underline-offset-2">Settings › General</Link>.
         </p>
       )}
 

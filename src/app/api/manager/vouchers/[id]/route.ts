@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { getApiManager } from '@/lib/manager-api'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { canEditVoucher, DELETABLE, VOUCHER_STATUSES } from '@/lib/vouchers'
-import { voucherRow, voucherSchema } from '@/schemas/manager/vouchers'
+import { voucherContact, voucherRow, voucherSchema } from '@/schemas/manager/vouchers'
 import { VOUCHER_CHANGED, VOUCHER_COLUMNS, voucherErrorMessage } from '@/services/manager/vouchers/queries'
 
 type Context = { params: Promise<{ id: string }> }
@@ -18,9 +18,12 @@ export async function PUT(request: NextRequest, { params }: Context) {
   const parsed = voucherSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success || !z.guid().safeParse(id).success) return refuse('Some of the details are not valid.', 400)
 
-  const { data, error } = await createAdminSupabaseClient()
+  const admin = createAdminSupabaseClient()
+  const { data: current } = await admin.from('vouchers').select('price_parts').eq('id', id).eq('restaurant_id', manager.restaurantId).maybeSingle()
+  const changes = current?.price_parts ? voucherContact(parsed.data) : voucherRow(parsed.data)
+  const { data, error } = await admin
     .from('vouchers')
-    .update({ ...voucherRow(parsed.data), updated_at: new Date().toISOString() })
+    .update({ ...changes, updated_at: new Date().toISOString() })
     .eq('id', id)
     .eq('restaurant_id', manager.restaurantId)
     .in('status', VOUCHER_STATUSES.filter(canEditVoucher))

@@ -9,6 +9,7 @@ import { formatIban } from '@/lib/payments/iban'
 import { formatReference } from '@/lib/payments/upn-qr'
 import { isName } from '@/schemas/guest/fields'
 import { bookingPath } from '@/services/guest/table/booking-view'
+import { voucherPath } from '@/services/guest/vouchers/ticket'
 import { voucherPayment } from '@/services/manager/vouchers/payment'
 import type { Voucher } from '@/services/manager/vouchers/types'
 import type { EmailContent, Row } from './layout'
@@ -161,6 +162,11 @@ export function bookingOff(kind: 'booking_declined' | 'booking_cancelled', booki
   }
 }
 
+/** With the token of the private link. */
+export type VoucherMessageData = Voucher & { access_token: string }
+
+const voucherLink = ({ access_token, language }: VoucherMessageData) => appLink(`${voucherPath(access_token)}?lang=${language}`, EMAIL_TEXTS[language].voucher_open)
+
 /** Everything made in practice mode says so, first thing. */
 function asSample(voucher: Voucher, language: Language, content: EmailContent): EmailContent {
   if (!voucher.is_practice) return content
@@ -169,7 +175,7 @@ function asSample(voucher: Voucher, language: Language, content: EmailContent): 
 }
 
 /** Right after a voucher order, with the payment details. `payee` null = bank transfer is not set up. */
-export function voucherOrdered(voucher: Voucher, payee: Payee | null, restaurantName: string): EmailContent {
+export function voucherOrdered(voucher: VoucherMessageData, payee: Payee | null, restaurantName: string): EmailContent {
   const { language } = voucher
   const t = EMAIL_TEXTS[language]
   const v = VOUCHER_TEXTS[language]
@@ -181,7 +187,7 @@ export function voucherOrdered(voucher: Voucher, payee: Payee | null, restaurant
     greeting: t.hello(greetingName(voucher.buyer_name)),
     intro: t.order_intro,
     highlight: { label: t.order_number, value: voucher.order_number ?? voucher.code },
-    rows: rows([t.order_item, voucherItem(voucher, language)], [t.order_delivery, v.deliveries[voucher.delivery_type].label], [t.validity, t.validity_unpaid]),
+    rows: rows([t.order_item, voucherItem(voucher, language)], [t.order_delivery, v.deliveries[voucher.delivery_type]], [t.validity, t.validity_unpaid]),
     block: payee
       ? {
           title: t.bank_title,
@@ -197,14 +203,15 @@ export function voucherOrdered(voucher: Voucher, payee: Payee | null, restaurant
         }
       : undefined,
     note: payee ? t.questions : t.bank_later,
+    link: voucherLink(voucher),
   })
 }
 
 /** After staff record the payment. Goes away with #71, when the voucher appears on the order link instead. */
-export function voucherReady(voucher: Voucher, restaurantName: string): EmailContent {
+export function voucherReady(voucher: VoucherMessageData, restaurantName: string): EmailContent {
   const { language } = voucher
   const t = EMAIL_TEXTS[language]
-  const kind = { digital: 'ready', print: 'print', physical: 'post' }[voucher.delivery_type] as 'ready' | 'print' | 'post'
+  const kind = ({ digital: 'ready', print: 'print', physical: 'post', pickup: 'pickup' } as const)[voucher.delivery_type]
 
   return asSample(voucher, language, {
     subject: t[`${kind}_subject`](restaurantName),
@@ -217,6 +224,7 @@ export function voucherReady(voucher: Voucher, restaurantName: string): EmailCon
       [t.valid_until, voucher.expires_at && formatDate(voucher.expires_at, LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric' })],
     ),
     note: kind === 'print' ? t.print_how : t.welcome,
+    link: voucherLink(voucher),
   })
 }
 
@@ -302,7 +310,8 @@ function ownerVoucherRows(voucher: Voucher): Row[] {
     ['Številka naročila', voucher.order_number],
     ['Številka bona', voucher.voucher_number],
     ['Bon', voucherItem(voucher, 'sl')],
-    ['Dostava', VOUCHER_TEXTS.sl.deliveries[voucher.delivery_type].label],
+    ['Za plačilo', voucher.price_cents && formatMoney(voucher.price_cents / 100, 'sl')],
+    ['Dostava', VOUCHER_TEXTS.sl.deliveries[voucher.delivery_type]],
     ['Naslov', address && [address.street, [address.postal_code, address.city].filter(Boolean).join(' '), address.country].filter(Boolean).join(', ')],
     ['Kupec', voucher.buyer_name],
     ['E-pošta', voucher.buyer_email],

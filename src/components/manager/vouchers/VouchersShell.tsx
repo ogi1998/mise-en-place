@@ -9,6 +9,8 @@ import type { Payee } from '@/lib/payments/bank-transfer'
 import VoucherPreviewModal from '@/components/manager/vouchers/VoucherPreviewModal'
 import { useAuthStore } from '@/store/authStore'
 import type { Voucher } from '@/services/manager/vouchers/types'
+import { formatMoney } from '@/lib/i18n/languages'
+import { plural } from '@/lib/plural'
 import { useDisplay } from '@/components/manager/layout/Preferences'
 
 type Props = {
@@ -29,7 +31,12 @@ function formatVoucherDetails(voucher: Voucher): string {
     case 'value':
       return voucher.amount ? `€${voucher.amount}` : '—'
     case 'experience_menu':
-      return `${voucher.courses ?? '?'}-course menu${voucher.hotel_addon ? ' + hotel' : ''}`
+      return [
+        `${voucher.courses ?? '?'}-course menu${voucher.hotel_addon ? ' + hotel' : ''}`,
+        voucher.guests && plural(voucher.guests, 'guest'),
+        voucher.wines && `${voucher.wines} glasses × ${voucher.wine_guests}`,
+        voucher.nights && plural(voucher.nights, 'night'),
+      ].filter(Boolean).join(' · ')
     case 'wine_pairing':
       return `Wine pairing${voucher.wine_guests ? ` · ${voucher.wine_guests} guests` : ''}`
     case 'hotel_addon':
@@ -51,6 +58,7 @@ function formatDeliveryLabel(type: Voucher['delivery_type']): string {
     case 'digital': return 'Digital'
     case 'print': return 'Print at home'
     case 'physical': return 'Physical post'
+    case 'pickup': return 'Pickup at the desk'
   }
 }
 
@@ -153,7 +161,7 @@ export default function VouchersShell({ initialVouchers, payee, vouchersEnabled 
 
   // Gifts, samples, unpaid and cancelled ones bring no money.
   const sold = vouchers.filter(v => !v.is_gift && !v.is_practice && (v.status === 'paid' || v.status === 'redeemed'))
-  const valueOf = (list: Voucher[]) => list.reduce((sum, v) => sum + (v.type === 'value' ? v.amount ?? 0 : 0), 0)
+  const valueOf = (list: Voucher[]) => list.reduce((sum, v) => sum + (v.price_cents ?? 0) / 100, 0)
   const totalSoldValue = valueOf(sold)
   const outstandingValue = valueOf(sold.filter(v => v.status === 'paid'))
 
@@ -333,6 +341,7 @@ export default function VouchersShell({ initialVouchers, payee, vouchersEnabled 
                   {/* Details */}
                   <div className="min-w-0">
                     <p className="text-sm text-[#1a1a18]">{formatVoucherDetails(voucher)}</p>
+                    {voucher.price_parts && <p className="text-xs text-[#7a7060] tabular-nums">{voucher.status === 'awaiting_payment' ? 'To pay' : 'Price'}: {formatMoney((voucher.price_cents ?? 0) / 100, 'en')}</p>}
                     <p className={`text-xs mt-0.5 ${voucher.delivery_type === 'physical' ? 'text-amber-600' : 'text-[#a09880]'}`}>
                       {formatDeliveryLabel(voucher.delivery_type)}
                     </p>

@@ -1,54 +1,83 @@
 import { after, NextRequest, NextResponse } from 'next/server'
-import { createAdminSupabaseClient } from '@/lib/supabase-admin'
-import { voucherOrderSchema } from '@/schemas/guest/voucher-order'
 import { enabledLanguages, pickLanguage } from '@/lib/i18n/languages'
-import { isOffered, voucherOffer } from '@/lib/voucher-settings'
-import { getVoucherSettings } from '@/services/vouchers'
-import { orderVoucher } from '@/services/manager/vouchers/queries'
 import { notifyVoucherOrdered } from '@/lib/messages/notify'
+import { isModuleEnabled } from '@/lib/modules'
+import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
+import { createAdminSupabaseClient } from '@/lib/supabase-admin'
+import { refusedPart, voucherOffer, voucherPrice } from '@/lib/voucher-settings'
+import { endWidgetLogin, getWidgetUser } from '@/lib/widget-auth'
+import { voucherOrderSchema } from '@/schemas/guest/voucher-order'
+import { voucherPath } from '@/services/guest/vouchers/ticket'
+import { getVoucherSettings } from '@/services/vouchers'
 
-export async function POST(req: NextRequest) {
-  const parsed = voucherOrderSchema.safeParse(await req.json().catch(() => null))
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'Invalid order data' }, { status: 400 })
-  }
-  const { restaurant_id, language: requestedLanguage, ...order } = parsed.data
+const failed = (status = 500) => NextResponse.json({ error: 'Order failed' }, { status })
 
-  // Server-only client: guests never read or write `vouchers` directly.
+/**
+ * A guest orders a voucher and pays by bank transfer. Needs a login (email code or Google), good for one order.
+ * 201 { path }: the guest's private link · 200 the same, when this request was already saved · 401 sign in again ·
+ * 403 closed · 409 { reason, offer }: what is no longer possible, with what is on offer now
+ */
+export async function POST(request: NextRequest) {
+  const parsed = voucherOrderSchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) return failed(400)
+  const order = parsed.data
   const supabase = createAdminSupabaseClient()
 
-  // The restaurant must exist and be active before we create anything for it.
-  const { data: restaurant } = await supabase
-    .from('restaurants')
-    .select('vouchers_enabled, available_languages')
-    .eq('id', restaurant_id)
-    .eq('is_active', true)
-    .maybeSingle()
-  if (!restaurant) {
-    return NextResponse.json({ error: 'Restaurant not found' }, { status: 404 })
+  // Before the login, which has ended with the first one. Only the page that made this number knows it.
+  const findSaved = async () => {
+    const { data } = await supabase.from('vouchers').select('access_token, language').eq('request_id', order.request_id).eq('restaurant_id', order.restaurant_id).maybeSingle()
+    return data && NextResponse.json({ path: `${voucherPath(data.access_token)}?lang=${data.language}` })
   }
-  if (!restaurant.vouchers_enabled) {
-    return NextResponse.json({ error: 'Online ordering is off' }, { status: 403 })
+  const saved = await findSaved()
+  if (saved) return saved
+
+  const user = await getWidgetUser(request)
+  if (!user) return failed(401)
+
+  const [{ data: restaurant }, settings] = await Promise.all([
+    supabase.from('restaurants').select(`vouchers_enabled, available_languages, ${BUSINESS_COLUMNS}` as const).eq('id', order.restaurant_id).eq('is_active', true).maybeSingle(),
+    getVoucherSettings(order.restaurant_id),
+  ])
+  if (!settings) return failed()
+  if (!restaurant?.vouchers_enabled || !getPayee(restaurant) || !isModuleEnabled({ id: order.restaurant_id }, 'vouchers')) return failed(403)
+
+  const offer = voucherOffer(settings)
+  const reason = refusedPart(offer, order)
+  const price = voucherPrice(offer, order)
+  if (reason || price.total !== order.total_cents) return NextResponse.json({ reason: reason ?? 'price', offer }, { status: 409 })
+
+  const { data, error } = await supabase
+    .from('vouchers')
+    .insert({
+      restaurant_id: order.restaurant_id,
+      request_id: order.request_id,
+      status: 'awaiting_payment',
+      ...(order.kind === 'value'
+        ? { type: 'value', amount: order.value_cents / 100 }
+        : {
+            type: 'experience_menu', courses: order.courses, guests: order.guests, nights: order.nights,
+            wines: order.glasses || null, wine_guests: order.glasses ? order.wine_guests : null,
+          }),
+      delivery_type: order.delivery,
+      delivery_address: order.address,
+      price_cents: price.total,
+      price_parts: price.parts,
+      buyer_name: `${order.first_name} ${order.last_name}`,
+      buyer_email: user.email,
+      consent_at: new Date().toISOString(),
+      newsletter: order.newsletter,
+      language: pickLanguage(enabledLanguages(restaurant.available_languages), order.language),
+    })
+    .select('id, access_token, language')
+    .single()
+  // The same request twice at the same moment.
+  if (error?.code === '23505') return await findSaved() ?? failed()
+  if (error) {
+    console.error('[widget/vouchers]', error)
+    return failed()
   }
 
-  // Only what the page offers, at the limits that count now.
-  const settings = await getVoucherSettings(restaurant_id)
-  if (!settings) return NextResponse.json({ error: 'Failed to create voucher' }, { status: 500 })
-  if (!isOffered(voucherOffer(settings), order)) return NextResponse.json({ error: 'Not on offer' }, { status: 409 })
-
-  const language = pickLanguage(enabledLanguages(restaurant.available_languages), requestedLanguage)
-
-  const voucher = await orderVoucher(supabase, restaurant_id, {
-    ...order,
-    wines: null,
-    language,
-  })
-
-  if (!voucher) {
-    return NextResponse.json({ error: 'Failed to create voucher' }, { status: 500 })
-  }
-
-  after(() => notifyVoucherOrdered(voucher.id))
-
-  return NextResponse.json({ voucher })
+  await endWidgetLogin(request)
+  after(() => notifyVoucherOrdered(data.id))
+  return NextResponse.json({ path: `${voucherPath(data.access_token)}?lang=${data.language}` }, { status: 201 })
 }

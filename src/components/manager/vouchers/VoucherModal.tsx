@@ -34,6 +34,7 @@ const VOUCHER_TYPES: { value: VoucherType; label: string; description: string }[
 const DELIVERY_TYPES: { value: DeliveryType; label: string }[] = [
   { value: 'digital', label: 'Digital (email)' },
   { value: 'physical', label: 'Physical envelope' },
+  { value: 'pickup', label: 'Pickup' },
   { value: 'print', label: 'Print at home' },
 ]
 
@@ -44,7 +45,7 @@ export default function VoucherModal({ voucher, onClose, onSaved }: Props) {
   const [saveError, setSaveError] = useState('')
   const isEditing = !!voucher
   // What was paid for stays; names and address can still be corrected.
-  const isFixed = !!voucher && voucher.status !== 'awaiting_payment'
+  const isFixed = !!voucher && (voucher.status !== 'awaiting_payment' || !!voucher.price_parts)
 
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<VoucherFormData>({
     resolver: zodResolver(voucherSchema),
@@ -97,7 +98,7 @@ export default function VoucherModal({ voucher, onClose, onSaved }: Props) {
             </h2>
             {isEditing && (
               <p className="text-xs text-[#7a7060] mt-0.5">
-                {isFixed ? 'Issued, so what was bought can’t change any more.' : 'Awaiting payment'}
+                {!isFixed ? 'Awaiting payment' : voucher?.status === 'awaiting_payment' ? 'Ordered on the website, so only the details can change.' : 'Issued, so what was bought can’t change any more.'}
               </p>
             )}
           </div>
@@ -249,6 +250,7 @@ export default function VoucherModal({ voucher, onClose, onSaved }: Props) {
                 <button
                   key={opt.value}
                   type="button"
+                  disabled={!!voucher?.price_parts}
                   onClick={() => {
                     setValue('delivery_type', opt.value)
                     if (opt.value !== 'physical') setValue('delivery_address', null)

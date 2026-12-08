@@ -151,6 +151,30 @@ describe('the first number', () => {
   })
 })
 
+describe('an order', () => {
+  const day = (days: number) => database.db.query<{ d: string }>(`SELECT ((now() AT TIME ZONE 'Europe/Ljubljana')::date + ${days})::text AS d`).then(({ rows }) => rows[0].d)
+  const payUntil = async (voucher: Row) => (await database.db.query<{ d: string | null }>(`SELECT pay_until::text AS d FROM public.vouchers WHERE id = '${voucher.id}'`)).rows[0].d
+
+  it('can be paid for as many days as the settings say, also when they change later', async () => {
+    const first = await add()
+    expect(await payUntil(first)).toBe(await day(14))
+    await database.db.exec(`INSERT INTO public.voucher_settings (restaurant_id, order_days) VALUES ('${A}', 7)`)
+    expect(await payUntil(await add())).toBe(await day(7))
+    await set(first, `pay_until = '2099-01-01'`)
+    expect(await payUntil(first)).toBe(await day(14))
+    expect(await payUntil(await add('paid'))).toBeNull()
+  })
+
+  it('exists once per request, and has its own private link', async () => {
+    await add('awaiting_payment', { request_id: id(99) })
+    await expect(add('awaiting_payment', { request_id: id(99) })).rejects.toThrow('request_id')
+    await add()
+    const { rows } = await database.db.query<{ access_token: string }>('SELECT access_token FROM public.vouchers')
+    expect(new Set(rows.map((row) => row.access_token)).size).toBe(2)
+    expect(rows[0].access_token).toMatch(/^[0-9a-f]{64}$/)
+  })
+})
+
 describe('statuses', () => {
   it.each(STATUSES)('from %s the database allows exactly what the app offers', async (from) => {
     const offered = voucherActions(from).map(voucherStatusAfter)
@@ -165,7 +189,7 @@ describe('statuses', () => {
     const order = await set(await add(), 'amount = 150')
     expect(order.amount).toBe('150')
     const paid = await pay(order)
-    await expect(set(paid, 'amount = 500')).rejects.toThrow('voucher_is_fixed')
+    for (const change of ['amount = 500', 'price_cents = 1', 'guests = 4', 'nights = 3']) await expect(set(paid, change)).rejects.toThrow('voucher_is_fixed')
     expect(await set(paid, `buyer_name = 'Ana Kos'`)).toMatchObject({ amount: '150' })
   })
 })
