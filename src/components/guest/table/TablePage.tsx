@@ -21,6 +21,8 @@ type Props = {
   isOn: boolean
   /** Days with opening hours, 'YYYY-MM-DD'. Whether the party fits is asked when a day is picked. */
   days: string[]
+  /** Those of them with a restaurant event. */
+  eventDays: string[]
   today: string
   languages: Language[]
   initialLanguage: Language
@@ -28,7 +30,7 @@ type Props = {
 }
 
 /** Booking a table: the steps, and on larger screens what was chosen so far. */
-export default function TablePage({ slug, restaurantId, restaurant, isOn, days, today, languages, initialLanguage, initialTheme }: Props) {
+export default function TablePage({ slug, restaurantId, restaurant, isOn, days, eventDays, today, languages, initialLanguage, initialTheme }: Props) {
   const [language, changeLanguage] = useGuestLanguage(initialLanguage)
   const [theme, changeTheme] = useGuestTheme(initialTheme)
   const [choice, setChoice] = useState<TableChoice>({ party: 2, partyChosen: false, date: null, time: null, area: null })
@@ -64,7 +66,7 @@ export default function TablePage({ slug, restaurantId, restaurant, isOn, days, 
         </div>
 
         {isOn && days.length > 0
-          ? <TableSteps slug={slug} restaurantId={restaurantId} restaurant={restaurant} days={days} today={today} language={language} choice={choice} onChoice={setChoice} />
+          ? <TableSteps slug={slug} restaurantId={restaurantId} restaurant={restaurant} days={days} eventDays={eventDays} today={today} language={language} choice={choice} onChoice={setChoice} />
           : (
             <div role="status" className="rounded-card bg-wait-bg px-5 py-4 text-[17px] font-medium text-wait">
               <p>{isOn ? t.no_days : t.off}</p>

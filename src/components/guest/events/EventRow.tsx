@@ -7,12 +7,14 @@ import { eventWords, shorten, type GuestEvent } from '@/services/guest/events/vi
 
 export const eventPath = (slug: string, id: string, language: Language) => `/r/${slug}/events/${id}?lang=${language}`
 
+type Props = { slug: string; event: GuestEvent; language: Language; /** Also for restaurant events, where guests are choosing a date. */ showsPlaces?: boolean }
+
 /** One event in a list; opens its own page. */
-export default function EventRow({ slug, event, language }: { slug: string; event: GuestEvent; language: Language }) {
+export default function EventRow({ slug, event, language, showsPlaces = event.kind === 'standalone' }: Props) {
   const t = GUEST_HOME_TEXTS[language]
   const { name, label, text } = eventWords(event, language)
   const places = event.state === 'open'
-    ? event.kind === 'standalone' && event.placesLeft !== null && t.left(event.placesLeft)
+    ? showsPlaces && event.placesLeft !== null && t.left(event.placesLeft)
     : t[event.state]
 
   return (

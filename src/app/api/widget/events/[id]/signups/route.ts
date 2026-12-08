@@ -45,7 +45,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     .select('id, access_token, language')
     .single()
   if (error?.message === 'event_cancelled') return gone()
-  if (error?.message === 'event_full') {
+  if (error?.message === 'event_full' || error?.message === 'day_full') {
     const fresh = await getBookableRow(restaurant.id, id)
     const current = fresh && bookableEvent(fresh, canPay, new Date())
     return current ? NextResponse.json({ event: current }, { status: 409 }) : gone()

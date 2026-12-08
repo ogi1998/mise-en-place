@@ -7,7 +7,8 @@ import Segmented from '@/components/ui/Segmented'
 import TimePicker from '@/components/ui/TimePicker'
 import { dayOfWeek, instantAt } from '@/lib/dates'
 import { endsNextDay } from '@/schemas/manager/events'
-import { chosenArrivals, possibleArrivals } from '@/services/manager/events/form'
+import type { GuestLimits } from '@/services/bookings/guest-limit'
+import { chosenArrivals, dayPlaces, possibleArrivals } from '@/services/manager/events/form'
 import { asNumber, PressButton, Step, type SectionProps } from './FormParts'
 
 const SPANS = [
@@ -19,7 +20,7 @@ const SPANS = [
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const CHANGED = { shouldDirty: true, shouldValidate: true }
 
-type Props = SectionProps & { number: number; today: string; marks: Record<string, string[]> }
+type Props = SectionProps & { number: number; today: string; marks: Record<string, string[]>; limits: GuestLimits }
 
 export default function WhenStep(props: Props) {
   return props.values.kind === 'package' ? <PackageDays {...props} /> : <EventDay {...props} />
@@ -29,11 +30,17 @@ function ErrorText({ children }: { children?: string }) {
   return children ? <p role="alert" className="mt-1.5 text-label text-risk">{children}</p> : null
 }
 
-function EventDay({ form, values, number, today, marks }: Props) {
+function EventDay({ form, values, number, today, marks, limits }: Props) {
   const display = useDisplay()
   const { setValue, formState: { errors } } = form
   const { date, time_start: start, time_end: end } = values
   const arrivals = chosenArrivals(values)
+
+  function pickDate(day: string) {
+    // The places follow the guest limit of the day until staff choose their own number.
+    if (values.kind === 'restaurant' && values.capacity === dayPlaces(limits, date)) setValue('capacity', dayPlaces(limits, day), CHANGED)
+    setValue('date', day, CHANGED)
+  }
 
   function toggleArrival(time: string) {
     const next = arrivals.includes(time) ? arrivals.filter((t) => t !== time) : [...arrivals, time]
@@ -44,7 +51,7 @@ function EventDay({ form, values, number, today, marks }: Props) {
     <Step number={number} title="When" done={!!date && !!start && !!end && !errors.date && !errors.time_end}>
       <div className="grid gap-5 sm:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
         <div>
-          <MonthCalendar label="Date" today={today} selected={[date]} marks={marks} onPick={(day) => setValue('date', day, CHANGED)} />
+          <MonthCalendar label="Date" today={today} selected={[date]} marks={marks} onPick={pickDate} />
           <p className="mt-1.5 px-1 text-label text-quiet">A dot marks a day that already has an event.</p>
           <ErrorText>{errors.date?.message}</ErrorText>
         </div>

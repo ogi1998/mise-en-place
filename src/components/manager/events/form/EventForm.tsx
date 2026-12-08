@@ -19,6 +19,7 @@ import { shrinkPicture } from '@/lib/pictures'
 import { plural } from '@/lib/plural'
 import { eventSchema, missingToPublish, type EventInput } from '@/schemas/manager/events'
 import { changeKind } from '@/services/manager/events/form'
+import { limitOn, type GuestLimits } from '@/services/bookings/guest-limit'
 import type { EventStatus } from '@/services/manager/events/status'
 import type { EventKind } from '@/services/manager/events/types'
 import EventPreview from './EventPreview'
@@ -44,9 +45,9 @@ export type SavedEvent = {
 /** The event a new one is duplicated from. */
 export type CopiedFrom = { id: string; pictures: string[] }
 
-type Props = { initial: EventInput; saved: SavedEvent | null; copyOf?: CopiedFrom; today: string; marks: Record<string, string[]> }
+type Props = { initial: EventInput; saved: SavedEvent | null; copyOf?: CopiedFrom; today: string; marks: Record<string, string[]>; limits: GuestLimits }
 
-export default function EventForm({ initial, saved, copyOf, today, marks }: Props) {
+export default function EventForm({ initial, saved, copyOf, today, marks, limits }: Props) {
   const router = useRouter()
   const toast = useToast()
   const display = useDisplay()
@@ -69,6 +70,10 @@ export default function EventForm({ initial, saved, copyOf, today, marks }: Prop
   const isPackage = values.kind === 'package'
   const missing = missingToPublish(values)
   const unsaved = isDirty && !busy
+  const dayLimit = values.kind === 'restaurant' && values.date ? limitOn(limits, values.date) : null
+  const limitHint = dayLimit === null ? null
+    : (values.capacity ?? 0) > dayLimit ? `Only ${dayLimit} fit: that is the guest limit of this day, table bookings included.`
+    : `The guest limit of this day is ${dayLimit}, table bookings included.`
 
   useEffect(() => {
     if (!unsaved) return
@@ -158,7 +163,7 @@ export default function EventForm({ initial, saved, copyOf, today, marks }: Prop
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
         {/* A disabled fieldset switches off everything inside. */}
         <fieldset disabled={isLocked || busy} className="flex min-w-0 flex-col gap-6">
-          <TextsStep form={form} values={values} number={1} kindLocked={hasSignups || isLocked} onKindChange={(kind: EventKind) => reset(changeKind(values, kind, today), { keepDefaultValues: true })} />
+          <TextsStep form={form} values={values} number={1} kindLocked={hasSignups || isLocked} onKindChange={(kind: EventKind) => reset(changeKind(values, kind, today, limits), { keepDefaultValues: true })} />
           <PicturesStep
             number={2}
             pictures={pictures}
@@ -168,11 +173,11 @@ export default function EventForm({ initial, saved, copyOf, today, marks }: Prop
             onAdd={addPicture}
             onChange={(next) => saved && changePictures(() => send(`/${saved.id}/pictures?version=${encodeURIComponent(updatedAt ?? '')}`, 'PATCH', { pictures: next }))}
           />
-          <WhenStep form={form} values={values} number={3} today={today} marks={marks} />
+          <WhenStep form={form} values={values} number={3} today={today} marks={marks} limits={limits} />
           {!isPackage && (
             <Step number={4} title="Places and sign-up deadline" done={!!values.capacity && !errors.capacity && !errors.closes_hours}>
               <div className="grid grid-cols-2 gap-4">
-                <Field label="Most people" error={errors.capacity?.message} hint={saved?.taken ? `${plural(saved.taken, 'place')} already taken` : undefined}>
+                <Field label="Most people" error={errors.capacity?.message} hint={[saved?.taken && `${plural(saved.taken, 'place')} already taken.`, limitHint].filter(Boolean).join(' ') || undefined}>
                   {(field) => <Input {...field} {...register('capacity', asNumber)} type="number" min={1} max={10_000} />}
                 </Field>
                 <Field label="Sign-ups close, hours before" error={errors.closes_hours?.message} hint={deadline ? `Until ${deadline}` : undefined}>

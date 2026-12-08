@@ -20,18 +20,54 @@ export async function getGuestLimit(supabase: Client, restaurantId: string, date
   return error || !standard.data ? null : { date, standard: standard.data.guest_limit, own: own.data?.guests ?? null }
 }
 
-/** Guests who hold a place on a date, and the limit. */
+/** A restaurant event of a date with the guests who have a place there. */
+export type EventOfDay = {
+  id: string
+  name: string
+  signups: { id: string; name: string; places: number; /** 'HH:MM' */ arrival: string | null; isPaid: boolean }[]
+}
+
+/** Restaurant events of a date: their guests count towards the limit like table bookings. event_guests_on() in the database counts the same. */
+export async function getEventGuests(supabase: Client, restaurantId: string, date: string): Promise<EventOfDay[] | null> {
+  const { data, error } = await supabase
+    .from('events')
+    .select('id, name, time_start, event_signups(id, name, places, arrival_time, state, paid_at, payment_method)')
+    .eq('restaurant_id', restaurantId)
+    .eq('date', date)
+    .eq('kind', 'restaurant')
+    .neq('status', 'cancelled')
+    .in('event_signups.state', ['held', 'confirmed'])
+    .order('time_start')
+  if (error) console.error('[getEventGuests]', error)
+  return data && data.map(({ id, name, time_start, event_signups }) => ({
+    id,
+    name,
+    signups: event_signups
+      .map((signup) => ({
+        id: signup.id, name: signup.name, places: signup.places, arrival: (signup.arrival_time ?? time_start)?.slice(0, 5) ?? null,
+        isPaid: !!signup.paid_at || signup.payment_method !== 'bank_transfer',
+      }))
+      .sort((a, b) => (a.arrival ?? '').localeCompare(b.arrival ?? '') || a.name.localeCompare(b.name)),
+  }))
+}
+
+export const eventGuests = (events: EventOfDay[]) => events.flatMap(({ signups }) => signups).reduce((sum, { places }) => sum + places, 0)
+
+/** Guests who hold a place on a date, at tables and at restaurant events, and the limit. */
 export async function getDayGuests(supabase: Client, restaurantId: string, date: string): Promise<{ guests: number; limit: number } | null> {
-  const [limit, bookings] = await Promise.all([
+  const [limit, events, bookings] = await Promise.all([
     getGuestLimit(supabase, restaurantId, date),
+    getEventGuests(supabase, restaurantId, date),
     supabase.from('bookings').select('status, party_size').eq('restaurant_id', restaurantId).eq('booking_date', date).in('status', HOLDS_PLACE),
   ])
   if (bookings.error) console.error('[getDayGuests]', bookings.error)
-  return limit === null || !bookings.data ? null : { guests: guestsOf(bookings.data), limit: limitOf(limit) }
+  return !limit || !events || !bookings.data ? null : { guests: guestsOf(bookings.data) + eventGuests(events), limit: limitOf(limit) }
 }
 
 /** The standard, and every date from `from` on that has its own number. */
 export type GuestLimits = { standard: number; days: Record<string, number | null> }
+
+export const limitOn = ({ standard, days }: GuestLimits, date: string | null) => (date ? days[date] : null) ?? standard
 
 export async function getGuestLimits(supabase: Client, restaurantId: string, from: string): Promise<GuestLimits | null> {
   const [standard, days] = await Promise.all([

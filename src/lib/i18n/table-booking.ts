@@ -28,8 +28,12 @@ type Texts = {
   no_times: string
   day_closed: string
   day_full: string
+  /** A private event, which guests don't see. */
   day_event: string
-  see_events: string
+  event: string
+  /** Above the event, when it takes the whole day, or only part of it. */
+  event_day: string
+  event_and_tables: string
   time_taken: string
   off: string
   load_failed: string
@@ -125,7 +129,9 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     day_closed: 'Ta dan smo zaprti. Izberite drug dan.',
     day_full: 'Ta dan je polno zaseden. Izberite drug dan.',
     day_event: 'Ta dan pripravljamo dogodek, zato miz ne oddajamo.',
-    see_events: 'Poglejte dogodke',
+    event: 'Dogodek',
+    event_day: 'Ta dan pripravljamo dogodek. Mesta rezervirate na strani dogodka.',
+    event_and_tables: 'Ta dan pripravljamo tudi dogodek. Mesta zanj rezervirate na strani dogodka, za preostale ure pa lahko rezervirate mizo.',
     time_taken: 'Ta ura ni več na voljo. Izberite drugo uro ali dan.',
     off: 'Spletne rezervacije miz trenutno ne sprejemamo.',
     load_failed: 'Prostih ur ni bilo mogoče naložiti.',
@@ -217,7 +223,9 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     day_closed: 'We are closed on this day. Please choose another day.',
     day_full: 'This day is fully booked. Please choose another day.',
     day_event: 'We are hosting an event on this day, so there are no tables to book.',
-    see_events: 'See the events',
+    event: 'Event',
+    event_day: 'We are hosting an event on this day. Book your places on the event’s page.',
+    event_and_tables: 'We are also hosting an event on this day. Book places for it on the event’s page, or a table at one of the other times.',
     time_taken: 'This time is no longer available. Please choose another time or day.',
     off: 'We are not taking table bookings online at the moment.',
     load_failed: 'The free times could not be loaded.',
@@ -309,7 +317,9 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     day_closed: 'In questo giorno siamo chiusi. Scegliete un altro giorno.',
     day_full: 'Questo giorno è al completo. Scegliete un altro giorno.',
     day_event: 'In questo giorno ospitiamo un evento, quindi non ci sono tavoli da prenotare.',
-    see_events: 'Vedete gli eventi',
+    event: 'Evento',
+    event_day: 'In questo giorno ospitiamo un evento. Prenotate i posti sulla pagina dell’evento.',
+    event_and_tables: 'In questo giorno ospitiamo anche un evento. Prenotate i posti sulla pagina dell’evento, oppure un tavolo negli altri orari.',
     time_taken: 'Questo orario non è più disponibile. Scegliete un altro orario o giorno.',
     off: 'Al momento non accettiamo prenotazioni di tavoli online.',
     load_failed: 'Non è stato possibile caricare gli orari liberi.',
@@ -401,7 +411,9 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     day_closed: 'An diesem Tag haben wir geschlossen. Bitte wählen Sie einen anderen Tag.',
     day_full: 'Dieser Tag ist ausgebucht. Bitte wählen Sie einen anderen Tag.',
     day_event: 'An diesem Tag findet bei uns eine Veranstaltung statt, daher vergeben wir keine Tische.',
-    see_events: 'Veranstaltungen ansehen',
+    event: 'Veranstaltung',
+    event_day: 'An diesem Tag findet bei uns eine Veranstaltung statt. Plätze reservieren Sie auf der Seite der Veranstaltung.',
+    event_and_tables: 'An diesem Tag findet bei uns auch eine Veranstaltung statt. Plätze dafür reservieren Sie auf ihrer Seite, einen Tisch zu den übrigen Zeiten hier.',
     time_taken: 'Diese Uhrzeit ist nicht mehr verfügbar. Bitte wählen Sie eine andere Zeit oder einen anderen Tag.',
     off: 'Zurzeit nehmen wir online keine Tischreservierungen an.',
     load_failed: 'Die freien Zeiten konnten nicht geladen werden.',

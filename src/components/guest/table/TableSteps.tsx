@@ -1,9 +1,9 @@
 'use client'
 
 import { useId, useRef, useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Minus, Plus } from 'lucide-react'
+import EventRow from '@/components/guest/events/EventRow'
 import type { GuestRestaurant } from '@/components/guest/GuestShell'
 import { ChoiceButton, NextButton, RoundButton, scrollToStep, SendButton, STEP_INPUT, StepMessage, StepSection } from '@/components/guest/Steps'
 import { Field, Input } from '@/components/ui/Field'
@@ -34,6 +34,7 @@ type Props = {
   restaurantId: string
   restaurant: GuestRestaurant
   days: string[]
+  eventDays: string[]
   today: string
   language: Language
   choice: TableChoice
@@ -41,7 +42,7 @@ type Props = {
 }
 
 /** Guests → date → time → inside or terrace (when asked) → details → code from the email (when not signed in). */
-export default function TableSteps({ slug, restaurantId, restaurant, days, today, language, choice, onChoice }: Props) {
+export default function TableSteps({ slug, restaurantId, restaurant, days, eventDays, today, language, choice, onChoice }: Props) {
   const router = useRouter()
   const t = TABLE_TEXTS[language]
   const words = BOOKING_TEXTS[language]
@@ -179,7 +180,7 @@ export default function TableSteps({ slug, restaurantId, restaurant, days, today
       </StepSection>
 
       <StepSection {...section('date')}>
-        <DateStrip days={days} today={today} chosen={choice.date} language={language} disabled={sending} onPick={(date) => { change({ date }); goTo('time') }} />
+        <DateStrip days={days} eventDays={eventDays} today={today} chosen={choice.date} language={language} disabled={sending} onPick={(date) => { change({ date }); goTo('time') }} />
       </StepSection>
 
       <StepSection {...section('time')} question={choice.date ? formatDate(choice.date, LOCALES[language], { weekday: 'long', day: 'numeric', month: 'long' }) : t.time.question}>
@@ -187,7 +188,13 @@ export default function TableSteps({ slug, restaurantId, restaurant, days, today
         <div aria-live="polite" className="mt-4 min-h-13 first:mt-0">
           {offer === 'loading' && <p className="text-muted">{t.loading}</p>}
           {offer === 'failed' && <><p className="text-muted">{t.load_failed}</p><NextButton onClick={() => change({})}>{t.retry}</NextButton></>}
-          {found && !found.meals.length && <NoTimes reason={found.reason} slug={slug} phone={restaurant.phone} language={language} />}
+          {!!found?.events.length && (
+            <div className={found.meals.length ? 'mb-6' : undefined}>
+              <p className="mb-3 text-muted">{found.meals.length ? t.event_and_tables : t.event_day}</p>
+              <ul className="flex flex-col gap-2.5">{found.events.map((event) => <EventRow key={event.id} slug={slug} event={event} language={language} showsPlaces />)}</ul>
+            </div>
+          )}
+          {found && !found.meals.length && !(found.events.length && found.reason === 'event') && <NoTimes reason={found.reason} phone={restaurant.phone} language={language} />}
           {found?.meals.map((meal, index) => (
             <div key={meal.from} className={index ? 'mt-5' : undefined}>
               <p className="mb-2 flex justify-between gap-4 text-title font-semibold">
@@ -250,12 +257,11 @@ export default function TableSteps({ slug, restaurantId, restaurant, days, today
   )
 }
 
-function NoTimes({ reason, slug, phone, language }: { reason: Availability['reason']; slug: string; phone: string | null; language: Language }) {
+function NoTimes({ reason, phone, language }: { reason: Availability['reason']; phone: string | null; language: Language }) {
   const t = TABLE_TEXTS[language]
   return (
     <div className="rounded-card bg-wait-bg px-4 py-3 font-medium text-wait">
       <p>{reason === 'full' ? t.day_full : reason === 'closed' ? t.day_closed : reason === 'event' ? t.day_event : reason === 'off' ? t.off : t.no_times}</p>
-      {reason === 'event' && <Link href={`/r/${slug}/events?lang=${language}`} className="underline underline-offset-2">{t.see_events}</Link>}
       {(reason === 'full' || reason === 'off') && <CallUs phone={phone} label={t.call} />}
     </div>
   )

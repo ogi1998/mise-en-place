@@ -2,6 +2,7 @@ import { addDays } from '@/lib/dates'
 import { EVENT_TEXTS } from '@/lib/i18n/events'
 import { formatMoney } from '@/lib/i18n/languages'
 import type { EventInput } from '@/schemas/manager/events'
+import { limitOn, type GuestLimits } from '@/services/bookings/guest-limit'
 import { eventMinutes } from '@/services/guest/table/times'
 import type { Database } from '@/types/supabase'
 import type { EventKind } from './types'
@@ -22,8 +23,12 @@ export function defaultPlaces(mode: PriceMode) {
   return { min_places: mode === 'menu' ? 2 : 1, max_places: 8 }
 }
 
+/** A restaurant event starts with as many places as the day's guest limit. */
+export const dayPlaces = (limits: GuestLimits, date: string | null) => Math.max(1, limitOn(limits, date))
+
 /** A new event: three weeks from now, so a draft needs nothing but a name. */
-export function newEvent(kind: EventKind, today: string): EventInput {
+export function newEvent(kind: EventKind, today: string, limits: GuestLimits): EventInput {
+  const date = addDays(today, 21)
   const price_mode: PriceMode = kind === 'restaurant' ? 'menu' : 'person'
   const isPackage = kind === 'package'
   return {
@@ -32,12 +37,12 @@ export function newEvent(kind: EventKind, today: string): EventInput {
     texts: { ...NO_TEXTS, sl: { ...NO_TEXTS.sl, label: EVENT_TEXTS.sl.label[kind] } },
     notes: '',
     is_public: true,
-    date: isPackage ? null : addDays(today, 21),
+    date: isPackage ? null : date,
     time_start: isPackage ? null : '19:00',
     time_end: isPackage ? null : '23:00',
     span: 'day',
     arrival_times: [],
-    capacity: isPackage ? null : kind === 'restaurant' ? 30 : 12,
+    capacity: isPackage ? null : kind === 'restaurant' ? dayPlaces(limits, date) : 12,
     closes_hours: 24,
     waiting_list: true,
     weekdays: [],
@@ -54,8 +59,8 @@ export function newEvent(kind: EventKind, today: string): EventInput {
 }
 
 /** Another kind for an event that has no signups yet: keeps what staff typed, fills what the new kind needs. */
-export function changeKind(event: EventInput, kind: EventKind, today: string): EventInput {
-  const fresh = newEvent(kind, today)
+export function changeKind(event: EventInput, kind: EventKind, today: string, limits: GuestLimits): EventInput {
+  const fresh = newEvent(kind, today, limits)
   const label = event.texts.sl.label
   const untouched = !label || label === EVENT_TEXTS.sl.label[event.kind]
   return {

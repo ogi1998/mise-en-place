@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Package, UtensilsCrossed, Wine, type LucideIcon } from 'lucide-react'
+import type { GuestLimits } from '@/services/bookings/guest-limit'
 import { newEvent } from '@/services/manager/events/form'
 import type { EventKind } from '@/services/manager/events/types'
 import EventForm from './EventForm'
@@ -14,9 +15,9 @@ const KINDS: { kind: EventKind; icon: LucideIcon; title: string; text: string }[
 ]
 
 /** First the kind, which decides the fields and their defaults; then the form. */
-export default function NewEvent({ today, marks }: { today: string; marks: Record<string, string[]> }) {
+export default function NewEvent({ today, marks, limits }: { today: string; marks: Record<string, string[]>; limits: GuestLimits }) {
   const [kind, setKind] = useState<EventKind | null>(null)
-  if (kind) return <EventForm initial={newEvent(kind, today)} saved={null} today={today} marks={marks} />
+  if (kind) return <EventForm initial={newEvent(kind, today, limits)} saved={null} today={today} marks={marks} limits={limits} />
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col items-center gap-6 py-8 text-center md:py-12">

@@ -9,7 +9,7 @@ import { addDays, today } from '@/lib/dates'
 import { isModuleEnabled } from '@/lib/modules'
 import { plural } from '@/lib/plural'
 import { requireRestaurant } from '@/lib/require-restaurant'
-import { getGuestLimit, limitOf } from '@/services/bookings/guest-limit'
+import { eventGuests, getEventGuests, getGuestLimit, limitOf } from '@/services/bookings/guest-limit'
 import { getCancellationCount, getTodayBookings, getUpcomingBookings } from '@/services/manager/dashboard/queries'
 import { getGreeting } from '@/services/manager/dashboard/utils'
 import { getEvents } from '@/services/manager/events/queries'
@@ -22,7 +22,7 @@ export default async function DashboardPage() {
   const hasBookings = isModuleEnabled({ id: restaurantId }, 'bookings')
   const hasEvents = isModuleEnabled({ id: restaurantId }, 'events')
 
-  const [{ data: profile }, todayBookings, nextBookings, cancellations, events, { data: restaurant }, limit] = await Promise.all([
+  const [{ data: profile }, todayBookings, nextBookings, cancellations, events, { data: restaurant }, limit, eventsOfDay] = await Promise.all([
     supabase.from('profiles').select('first_name').eq('restaurant_id', restaurantId).single(),
     getTodayBookings(supabase, restaurantId, todayDate),
     getUpcomingBookings(supabase, restaurantId, addDays(todayDate, 1), addDays(todayDate, 5)),
@@ -30,8 +30,9 @@ export default async function DashboardPage() {
     hasEvents ? getEvents(supabase, restaurantId) : null,
     supabase.from('restaurants').select('slug').eq('id', restaurantId).single(),
     getGuestLimit(supabase, restaurantId, todayDate),
+    getEventGuests(supabase, restaurantId, todayDate),
   ])
-  const guests = guestsOf(todayBookings)
+  const guests = guestsOf(todayBookings) + eventGuests(eventsOfDay ?? [])
   const left = limit && limitOf(limit) - guests
 
   return (
