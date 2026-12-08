@@ -21,8 +21,15 @@ describe('what staff may do', () => {
   })
   it('has nothing to undo for bookings from before #62', () => expect(actions('cancelled')).toEqual([]))
   it('undo goes back to the status before', () => {
-    expect(statusAfter('undo', { previous_status: 'seated' })).toBe('seated')
-    expect(statusAfter('seat', { previous_status: null })).toBe('seated')
+    expect(statusAfter('undo', { previous_status: 'seated', package_cents: null, paid_at: null })).toBe('seated')
+    expect(statusAfter('seat', { previous_status: null, package_cents: null, paid_at: null })).toBe('seated')
+  })
+  it('a package is paid before the booking is confirmed', () => {
+    const booking = { previous_status: null, package_cents: 18000, paid_at: null }
+    expect(statusAfter('confirm', booking)).toBe('awaiting_payment')
+    expect(statusAfter('confirm', { ...booking, package_cents: null })).toBe('confirmed')
+    expect(statusAfter('mark_paid', booking)).toBe('confirmed')
+    expect(actions('awaiting_payment')).toEqual(['mark_paid', 'seat', 'no_show', 'cancel'])
   })
 })
 
@@ -45,7 +52,7 @@ describe('guest limit', () => {
     expect(clampLimit(495 + 10, 1)).toBe(500)
   })
   it('counts only guests who hold a place', () => {
-    expect(guestsOf(['requested', 'confirmed', 'seated', 'no_show', 'cancelled', 'declined'].map((status, i) => ({ status, party_size: 10 ** i })))).toBe(111)
+    expect(guestsOf(['requested', 'awaiting_payment', 'confirmed', 'seated', 'no_show', 'cancelled', 'declined'].map((status, i) => ({ status, party_size: 10 ** i })))).toBe(1111)
   })
   it.each([[50, 60, 'ok', 0], [51, 60, 'wait', 0], [59, 60, 'wait', 0], [60, 60, 'risk', 0], [64, 60, 'risk', 4], [0, 0, 'risk', 0]])('%i of %i is %s', (guests, limit, tone, over) => {
     expect(dayFill(guests, limit)).toEqual({ tone, over })

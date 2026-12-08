@@ -5,6 +5,7 @@ import { useDisplay } from '@/components/manager/layout/Preferences'
 import { Meter } from '@/components/manager/ui/Tile'
 import { Chip } from '@/components/ui/Chip'
 import { formatDate } from '@/lib/dates'
+import { EVENT_TEXTS } from '@/lib/i18n/events'
 import { formatMoney } from '@/lib/i18n/languages'
 import { plural } from '@/lib/plural'
 import type { EventStatus } from '@/services/manager/events/status'
@@ -70,7 +71,7 @@ function Price({ event }: { event: EventWithTotals }) {
   return (
     <span className="flex shrink-0 flex-col items-end gap-1">
       <span className="text-title font-semibold text-ink tabular-nums">{formatMoney(event.price_cents / 100, 'en')}</span>
-      <span className="text-label text-quiet">{event.price_mode === 'menu' ? 'per menu' : 'per person'}</span>
+      <span className="text-label text-quiet">{event.kind === 'package' ? EVENT_TEXTS.en.forPeople(event.people_per_package) : event.price_mode === 'menu' ? 'per menu' : 'per person'}</span>
     </span>
   )
 }

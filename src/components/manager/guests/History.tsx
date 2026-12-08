@@ -8,6 +8,7 @@ import Button from '@/components/ui/Button'
 import { Chip, type ChipTone } from '@/components/ui/Chip'
 import { formatMoney } from '@/lib/i18n/languages'
 import { openPath } from '@/lib/open-link'
+import { packageMoney, packageName } from '@/services/manager/bookings/package'
 import { plural } from '@/lib/plural'
 import type { GuestHistory } from '@/services/manager/guests/types'
 import { resultPath } from '@/services/manager/search/types'
@@ -43,7 +44,7 @@ export default function History({ guestId }: { guestId: string }) {
             key={booking.id}
             href={resultPath({ kind: 'booking', id: booking.id, status: booking.status, on_date: booking.date }, 1)}
             title={`${display.date(booking.date, { weekday: 'short' })}, ${display.time(booking.start)}`}
-            detail={[plural(booking.guests, 'guest'), booking.area, booking.number, booking.notes]}
+            detail={[plural(booking.guests, 'guest'), booking.area, packageName(booking), packageMoney(booking, (value) => display.date(value)), booking.number, booking.notes]}
             status={STATUS[booking.status]}
           />
         ))}

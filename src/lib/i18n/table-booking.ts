@@ -44,6 +44,21 @@ type Texts = {
   any_area: string
   weather: string
 
+  /** Adding a package. */
+  package: Step
+  just_table: string
+  just_table_hint: string
+  included: string
+  sold_out: string
+  package_fewer: string
+  package_more: string
+  packages: (count: number) => string
+  /** When the packages don't cover the whole party. */
+  covers: (people: number, party: number) => string
+  package_total: string
+  package_pay: string
+  package_changed: string
+
   details: Step
   google: string
   google_waiting: string
@@ -97,6 +112,8 @@ type Texts = {
   keep_link: string
   cancel: string
   cancel_question: string
+  cancel_paid: string
+  paid: string
   cancel_yes: string
   cancel_no: string
   cancelling: string
@@ -140,6 +157,18 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     area_hints: { inside: 'V restavraciji', terrace: 'Na prostem', any: 'Izberemo mi' },
     any_area: 'Vseeno',
     weather: 'Ob slabem vremenu vas posedemo v notranjost.',
+    package: { title: 'Paket', question: 'Želite dodati paket?' },
+    just_table: 'Samo miza',
+    just_table_hint: 'Brez paketa',
+    included: 'Vključeno',
+    sold_out: 'Ta dan razprodano',
+    package_fewer: 'En paket manj',
+    package_more: 'En paket več',
+    packages: (count) => ['paketov', 'paket', 'paketa', 'paketi', 'paketi'][count] ?? 'paketov',
+    covers: (people, party) => `Velja za ${people} od ${party} oseb.`,
+    package_total: 'Skupaj z DDV',
+    package_pay: 'Zdaj vam ni treba ničesar plačati. Ko restavracija sprejme povpraševanje, dobite podatke za nakazilo po e-pošti. Rezervacija je potrjena, ko je paket plačan.',
+    package_changed: 'Ta paket ni več na voljo tako, kot ste ga izbrali. Izberite znova.',
     details: { title: 'Vaši podatki', question: 'Kdo rezervira?' },
     google: 'Nadaljujte z Googlom',
     google_waiting: 'Prijavljamo vas …',
@@ -184,6 +213,8 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     error_code: 'Koda ni pravilna ali je potekla.',
     view: {
       requested: { title: 'Prejeli smo vaše povpraševanje', text: 'Miza še ni potrjena. Restavracija bo povpraševanje pregledala in vam odgovorila.' },
+      awaiting_payment: { title: 'Sprejeli smo vas, paket še plačajte', text: 'Mizo in paket držimo za vas. Rezervacija bo potrjena, ko prejmemo plačilo.' },
+      unpaid: { title: 'Rezervacija ne velja več', text: 'Plačila za paket nismo prejeli pravočasno. Če ste že plačali, se obrnite na restavracijo.' },
       confirmed: { title: 'Vaša miza je potrjena', text: 'Veselimo se vašega obiska.' },
       declined: { title: 'Žal vam mize ne moremo potrditi', text: 'Izberite drug dan ali uro, ali pa nas pokličite.' },
       cancelled: { title: 'Rezervacija je odpovedana', text: 'Miza ni več rezervirana.' },
@@ -194,6 +225,8 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     keep_link: 'Shranite to povezavo: na njej vidite rezervacijo in jo lahko odpoveste. Ne delite je z drugimi.',
     cancel: 'Odpovej rezervacijo',
     cancel_question: 'Res želite odpovedati rezervacijo? Tega ne morete razveljaviti.',
+    cancel_paid: 'Paket je že plačan. Za vračilo denarja se obrnite na restavracijo.',
+    paid: 'plačano',
     cancel_yes: 'Da, odpovej',
     cancel_no: 'Ne, obdrži',
     cancelling: 'Odpovedujemo …',
@@ -234,6 +267,18 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     area_hints: { inside: 'In the restaurant', terrace: 'Outdoors', any: 'We choose for you' },
     any_area: 'Either',
     weather: 'If the weather turns, we seat you inside.',
+    package: { title: 'Package', question: 'Would you like to add a package?' },
+    just_table: 'Just a table',
+    just_table_hint: 'No package',
+    included: 'Included',
+    sold_out: 'Sold out on this day',
+    package_fewer: 'One package fewer',
+    package_more: 'One package more',
+    packages: (count) => (count === 1 ? 'package' : 'packages'),
+    covers: (people, party) => `Covers ${people} of your ${party} guests.`,
+    package_total: 'Total incl. VAT',
+    package_pay: 'There is nothing to pay now. Once the restaurant accepts your request, you get the bank transfer details by email. Your booking is confirmed when the package is paid.',
+    package_changed: 'This package is no longer available the way you chose it. Please choose again.',
     details: { title: 'Your details', question: 'Who is booking?' },
     google: 'Continue with Google',
     google_waiting: 'Signing you in…',
@@ -278,6 +323,8 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     error_code: 'The code is wrong or has expired.',
     view: {
       requested: { title: 'We received your request', text: 'Your table is not confirmed yet. The restaurant will look at your request and answer you.' },
+      awaiting_payment: { title: 'Accepted, please pay for the package', text: 'We are holding the table and the package for you. Your booking is confirmed once we receive the payment.' },
+      unpaid: { title: 'Your booking is no longer valid', text: 'We did not receive the payment for the package in time. If you have already paid, please contact the restaurant.' },
       confirmed: { title: 'Your table is confirmed', text: 'We look forward to seeing you.' },
       declined: { title: 'Sorry, we can’t confirm a table', text: 'Please choose another day or time, or call us.' },
       cancelled: { title: 'This booking is cancelled', text: 'The table is no longer booked.' },
@@ -288,6 +335,8 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     keep_link: 'Keep this link: it shows your booking and lets you cancel it. Don’t share it with others.',
     cancel: 'Cancel booking',
     cancel_question: 'Do you really want to cancel? You can’t undo this.',
+    cancel_paid: 'The package is already paid. Please contact the restaurant about a refund.',
+    paid: 'paid',
     cancel_yes: 'Yes, cancel',
     cancel_no: 'No, keep it',
     cancelling: 'Cancelling…',
@@ -328,6 +377,18 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     area_hints: { inside: 'Nel ristorante', terrace: 'All’aperto', any: 'Scegliamo noi' },
     any_area: 'Indifferente',
     weather: 'Se il tempo cambia, vi facciamo accomodare all’interno.',
+    package: { title: 'Pacchetto', question: 'Volete aggiungere un pacchetto?' },
+    just_table: 'Solo il tavolo',
+    just_table_hint: 'Senza pacchetto',
+    included: 'Incluso',
+    sold_out: 'Esaurito in questo giorno',
+    package_fewer: 'Un pacchetto in meno',
+    package_more: 'Un pacchetto in più',
+    packages: (count) => (count === 1 ? 'pacchetto' : 'pacchetti'),
+    covers: (people, party) => `Vale per ${people} persone su ${party}.`,
+    package_total: 'Totale IVA inclusa',
+    package_pay: 'Ora non dovete pagare nulla. Quando il ristorante accetta la richiesta, ricevete via e-mail i dati per il bonifico. La prenotazione è confermata quando il pacchetto è pagato.',
+    package_changed: 'Questo pacchetto non è più disponibile come lo avevate scelto. Scegliete di nuovo.',
     details: { title: 'I vostri dati', question: 'Chi prenota?' },
     google: 'Continuate con Google',
     google_waiting: 'Accesso in corso…',
@@ -372,6 +433,8 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     error_code: 'Il codice è errato o scaduto.',
     view: {
       requested: { title: 'Abbiamo ricevuto la vostra richiesta', text: 'Il tavolo non è ancora confermato. Il ristorante esaminerà la richiesta e vi risponderà.' },
+      awaiting_payment: { title: 'Accettata, ora pagate il pacchetto', text: 'Teniamo per voi il tavolo e il pacchetto. La prenotazione sarà confermata al ricevimento del pagamento.' },
+      unpaid: { title: 'La prenotazione non è più valida', text: 'Non abbiamo ricevuto in tempo il pagamento del pacchetto. Se avete già pagato, contattate il ristorante.' },
       confirmed: { title: 'Il vostro tavolo è confermato', text: 'Vi aspettiamo con piacere.' },
       declined: { title: 'Purtroppo non possiamo confermare il tavolo', text: 'Scegliete un altro giorno o orario, oppure chiamateci.' },
       cancelled: { title: 'La prenotazione è annullata', text: 'Il tavolo non è più prenotato.' },
@@ -382,6 +445,8 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     keep_link: 'Conservate questo link: mostra la prenotazione e vi permette di annullarla. Non condividetelo con altri.',
     cancel: 'Annulla la prenotazione',
     cancel_question: 'Volete davvero annullare la prenotazione? Non potrete tornare indietro.',
+    cancel_paid: 'Il pacchetto è già pagato. Per il rimborso contattate il ristorante.',
+    paid: 'pagato',
     cancel_yes: 'Sì, annulla',
     cancel_no: 'No, mantieni',
     cancelling: 'Annullamento in corso…',
@@ -422,6 +487,18 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     area_hints: { inside: 'Im Restaurant', terrace: 'Im Freien', any: 'Wir wählen für Sie' },
     any_area: 'Egal',
     weather: 'Bei schlechtem Wetter bekommen Sie einen Platz im Innenraum.',
+    package: { title: 'Paket', question: 'Möchten Sie ein Paket dazubuchen?' },
+    just_table: 'Nur ein Tisch',
+    just_table_hint: 'Ohne Paket',
+    included: 'Enthalten',
+    sold_out: 'An diesem Tag ausverkauft',
+    package_fewer: 'Ein Paket weniger',
+    package_more: 'Ein Paket mehr',
+    packages: (count) => (count === 1 ? 'Paket' : 'Pakete'),
+    covers: (people, party) => `Gilt für ${people} von ${party} Personen.`,
+    package_total: 'Gesamt inkl. MwSt.',
+    package_pay: 'Sie müssen jetzt nichts bezahlen. Sobald das Restaurant Ihre Anfrage annimmt, erhalten Sie die Überweisungsdaten per E-Mail. Die Reservierung ist bestätigt, wenn das Paket bezahlt ist.',
+    package_changed: 'Dieses Paket ist so nicht mehr verfügbar. Bitte wählen Sie erneut.',
     details: { title: 'Ihre Angaben', question: 'Wer reserviert?' },
     google: 'Weiter mit Google',
     google_waiting: 'Sie werden angemeldet …',
@@ -466,6 +543,8 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     error_code: 'Der Code ist falsch oder abgelaufen.',
     view: {
       requested: { title: 'Wir haben Ihre Anfrage erhalten', text: 'Ihr Tisch ist noch nicht bestätigt. Das Restaurant prüft Ihre Anfrage und antwortet Ihnen.' },
+      awaiting_payment: { title: 'Angenommen, bitte bezahlen Sie das Paket', text: 'Wir halten den Tisch und das Paket für Sie frei. Die Reservierung ist bestätigt, sobald die Zahlung eingegangen ist.' },
+      unpaid: { title: 'Ihre Reservierung ist nicht mehr gültig', text: 'Die Zahlung für das Paket ist nicht rechtzeitig eingegangen. Wenn Sie bereits bezahlt haben, wenden Sie sich bitte an das Restaurant.' },
       confirmed: { title: 'Ihr Tisch ist bestätigt', text: 'Wir freuen uns auf Ihren Besuch.' },
       declined: { title: 'Leider können wir Ihnen keinen Tisch bestätigen', text: 'Bitte wählen Sie einen anderen Tag oder eine andere Zeit, oder rufen Sie uns an.' },
       cancelled: { title: 'Die Reservierung ist storniert', text: 'Der Tisch ist nicht mehr reserviert.' },
@@ -476,6 +555,8 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     keep_link: 'Bewahren Sie diesen Link auf: Er zeigt Ihre Reservierung, und Sie können sie damit stornieren. Geben Sie ihn nicht weiter.',
     cancel: 'Reservierung stornieren',
     cancel_question: 'Möchten Sie wirklich stornieren? Das lässt sich nicht rückgängig machen.',
+    cancel_paid: 'Das Paket ist bereits bezahlt. Wegen einer Rückerstattung wenden Sie sich bitte an das Restaurant.',
+    paid: 'bezahlt',
     cancel_yes: 'Ja, stornieren',
     cancel_no: 'Nein, behalten',
     cancelling: 'Wird storniert …',

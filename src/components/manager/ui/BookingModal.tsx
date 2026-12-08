@@ -4,11 +4,12 @@ import { useState } from "react";
 import { X, Phone, Mail, AlertTriangle, Users } from "lucide-react";
 import CapacityWarning from "@/components/manager/floor-plan/CapacityWarning";
 import { useDisplay } from "@/components/manager/layout/Preferences";
-import { ACTION_LABELS, type BookingChanges } from "@/hooks/manager/bookings/useBookingChanges";
+import { actionLabel, type BookingChanges } from "@/hooks/manager/bookings/useBookingChanges";
 import AreaWishSelect from "@/components/manager/ui/AreaWishSelect";
 import { bookingActions, TABLE_NOTE_MAX, type AreaWish, type BookingAction } from "@/lib/bookings";
 import { isFieldEnabled } from "@/lib/modules";
 import { bookingGuestName } from "@/services/manager/bookings/guest-name";
+import { packageMoney, packageName } from "@/services/manager/bookings/package";
 import type { StaffBooking } from "@/services/manager/bookings/types";
 import { STATUS_COLORS, STATUS_LABELS } from "@/services/manager/bookings/utils";
 import type { FloorPlanTable } from "@/services/manager/floor-plan/types";
@@ -265,12 +266,22 @@ export default function BookingModal({
                           action === "decline" || action === "cancel" ? "text-red-600" : "text-[#1a1a18]"
                         }`}
                       >
-                        {action === "decline" && asksToDecline ? "Yes, decline" : ACTION_LABELS[action]}
+                        {action === "decline" && asksToDecline ? "Yes, decline" : actionLabel(action, booking)}
                       </button>
                     ))}
                   </div>
                   {booking.over_limit && <p className="mt-1.5 text-[11px] font-medium text-amber-700">Added over the guest limit</p>}
                   {asksToDecline && <p role="status" className="mt-1.5 text-[11px] text-black/50">Declining can’t be undone.</p>}
+                </div>
+              )}
+
+              {booking && packageName(booking) && (
+                <div>
+                  <p className={LABEL}>Package</p>
+                  <div className="rounded-xl border border-black/6 px-3 py-2.5 text-[12px]">
+                    <p className="font-medium break-words text-[#1a1a18]">{packageName(booking)}</p>
+                    <p className="mt-0.5 text-black/50">{packageMoney(booking, (value) => display.date(value))}</p>
+                  </div>
                 </div>
               )}
 

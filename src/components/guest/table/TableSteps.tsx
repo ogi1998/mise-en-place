@@ -13,9 +13,11 @@ import { formatDate } from '@/lib/dates'
 import { BOOKING_TEXTS } from '@/lib/i18n/booking'
 import { LOCALES, type Language } from '@/lib/i18n/languages'
 import { TABLE_TEXTS } from '@/lib/i18n/table-booking'
+import { mostPackages, packagesFor, type GuestPackage } from '@/lib/packages'
 import type { Availability } from '@/services/guest/table/availability'
 import DateStrip from './DateStrip'
 import DetailsForm, { type TableDetails } from './DetailsForm'
+import PackageStep, { type PackageChoice } from './PackageStep'
 import { CallUs } from './TablePage'
 
 export type TableChoice = {
@@ -25,9 +27,11 @@ export type TableChoice = {
   time: string | null
   /** 'any' = either; null = not chosen yet, or not asked */
   area: AreaWish | 'any' | null
+  /** null = not chosen yet, or none on offer */
+  package: PackageChoice | null
 }
 
-type StepKey = 'party' | 'date' | 'time' | 'area' | 'details' | 'code'
+type StepKey = 'party' | 'date' | 'time' | 'area' | 'package' | 'details' | 'code'
 
 type Props = {
   slug: string
@@ -41,7 +45,7 @@ type Props = {
   onChoice: (choice: TableChoice) => void
 }
 
-/** Guests → date → time → inside or terrace (when asked) → details → code from the email (when not signed in). */
+/** Guests → date → time → inside or terrace (when asked) → package (when there is one) → details → code from the email (when not signed in). */
 export default function TableSteps({ slug, restaurantId, restaurant, days, eventDays, today, language, choice, onChoice }: Props) {
   const router = useRouter()
   const t = TABLE_TEXTS[language]
@@ -57,28 +61,31 @@ export default function TableSteps({ slug, restaurantId, restaurant, days, event
 
   const found = offer && typeof offer === 'object' ? offer : null
   const asksArea = !!found?.areas.length
-  const steps: StepKey[] = ['party', 'date', 'time', ...(asksArea ? ['area' as const] : []), 'details', ...(isCodeOpen ? ['code' as const] : [])]
+  const packages = packagesFor(found?.packages ?? [], choice.party, choice.time)
+  const steps: StepKey[] = ['party', 'date', 'time', ...(asksArea ? ['area' as const] : []), ...(packages.length ? ['package' as const] : []), 'details', ...(isCodeOpen ? ['code' as const] : [])]
   const isDone: Record<StepKey, boolean> = {
-    party: choice.partyChosen, date: !!choice.date, time: !!choice.time, area: !!choice.area, details: isCodeOpen, code: false,
+    party: choice.partyChosen, date: !!choice.date, time: !!choice.time, area: !!choice.area, package: !!choice.package, details: isCodeOpen, code: false,
   }
   const open = steps.findIndex((key) => !isDone[key])
 
   const goTo = (key: StepKey) => scrollToStep(`${id}-${key}`)
 
   /** The free times of a day. Keeps what was chosen when it is still possible. */
-  async function load(next: TableChoice): Promise<void> {
+  async function load(next: TableChoice): Promise<Availability | null> {
     onChoice(next)
-    if (!next.date) return
+    if (!next.date) return null
     const turn = ++request.current
     setOffer('loading')
     const response = await fetch(`/api/widget/slots?date=${next.date}&restaurantId=${restaurantId}&partySize=${next.party}`).catch(() => null)
     const answer: Availability | null = response?.ok ? await response.json().catch(() => null) : null
     // The guest has picked another day or number in the meantime.
-    if (turn !== request.current) return
+    if (turn !== request.current) return null
     setOffer(answer ?? 'failed')
     const isStillFree = !!answer?.meals.some(({ times }) => next.time && times.includes(next.time))
     const isStillAsked = !!answer?.areas.length
-    onChoice({ ...next, time: isStillFree ? next.time : null, area: isStillAsked ? next.area : null })
+    const time = isStillFree ? next.time : null
+    onChoice({ ...next, time, area: isStillAsked ? next.area : null, package: keepPackage(next.package, answer?.packages ?? [], next.party, time) })
+    return answer
   }
 
   function change(changes: Partial<TableChoice>) {
@@ -88,19 +95,22 @@ export default function TableSteps({ slug, restaurantId, restaurant, days, event
 
   function pickTime(time: string) {
     setMessage(null)
-    onChoice({ ...choice, time })
-    if (asksArea ? !choice.area : true) goTo(asksArea ? 'area' : 'details')
+    const offered = found?.packages ?? []
+    onChoice({ ...choice, time, package: keepPackage(choice.package, offered, choice.party, time) })
+    if (asksArea && choice.area) return
+    goTo(asksArea ? 'area' : packagesFor(offered, choice.party, time).length ? 'package' : 'details')
   }
 
   async function send(values: TableDetails) {
     const token = await login.getToken()
-    const { date, time, party, area } = choice
+    const { date, time, party, area, package: ordered } = choice
     const response = !token ? null : await fetch('/api/widget/book', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         ...values.booking, restaurant_id: restaurantId, party_size: party, booking_date: date, slot_time: time,
         area_wish: area === 'any' ? null : area, language,
+        package: ordered && ordered !== 'none' ? { id: ordered.package.id, count: ordered.count, price_cents: ordered.package.priceCents } : null,
       }),
     }).catch(() => null)
     const answer = await response?.json().catch(() => null)
@@ -113,6 +123,12 @@ export default function TableSteps({ slug, restaurantId, restaurant, days, event
     setSending(false)
     setIsCodeOpen(false)
     if (response?.status === 409) {
+      if (answer?.reason === 'package') {
+        const now = await load({ ...choice, package: null })
+        const step = packagesFor(now?.packages ?? [], party, time).length ? 'package' : 'details'
+        setMessage({ step, text: t.package_changed })
+        return goTo(step)
+      }
       // The times load again; a full day or a page that was switched off says so there by itself.
       await load({ ...choice, time: null })
       if (answer?.reason === 'taken') setMessage({ step: 'time', text: t.time_taken })
@@ -211,13 +227,22 @@ export default function TableSteps({ slug, restaurantId, restaurant, days, event
         <StepSection {...section('area')}>
           <div role="group" aria-label={t.area.title} className="grid gap-2 sm:grid-cols-3">
             {([...found.areas, 'any'] as const).map((area) => (
-              <ChoiceButton key={area} chosen={area === choice.area} disabled={sending} onClick={() => { onChoice({ ...choice, area }); goTo('details') }} className="py-3 text-left">
+              <ChoiceButton key={area} chosen={area === choice.area} disabled={sending} onClick={() => { onChoice({ ...choice, area }); goTo(packages.length ? 'package' : 'details') }} className="py-3 text-left">
                 {area === 'any' ? t.any_area : words.areas[area]}
                 <span className="block text-title font-normal text-muted">{t.area_hints[area]}</span>
               </ChoiceButton>
             ))}
           </div>
           <p className="mt-3 text-title text-quiet">{t.weather}</p>
+        </StepSection>
+      )}
+
+      {packages.length > 0 && (
+        <StepSection {...section('package')}>
+          {note('package')}
+          <div className="mt-4 first:mt-0">
+            <PackageStep packages={packages} party={choice.party} language={language} choice={choice.package} disabled={sending} onChoice={(chosen) => { setMessage(null); onChoice({ ...choice, package: chosen }) }} onNext={() => goTo('details')} />
+          </div>
         </StepSection>
       )}
 
@@ -233,6 +258,14 @@ export default function TableSteps({ slug, restaurantId, restaurant, days, event
       )}
     </div>
   )
+}
+
+/** Keeps the choice while it is still on offer like this; otherwise the guest is asked again. */
+function keepPackage(choice: PackageChoice | null, packages: GuestPackage[], party: number, time: string | null): PackageChoice | null {
+  const offered = packagesFor(packages, party, time)
+  if (!choice || choice === 'none') return offered.length ? choice : null
+  const now = offered.find(({ id }) => id === choice.package.id)
+  return now && now.priceCents === choice.package.priceCents && choice.count <= mostPackages(now, party) ? { package: now, count: choice.count } : null
 }
 
 function NoTimes({ reason, phone, language }: { reason: Availability['reason']; phone: string | null; language: Language }) {

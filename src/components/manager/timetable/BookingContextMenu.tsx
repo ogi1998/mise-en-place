@@ -1,7 +1,7 @@
 'use client';
 
 import { bookingGuestName } from '@/services/manager/bookings/guest-name';
-import { ACTION_LABELS } from '@/hooks/manager/bookings/useBookingChanges';
+import { actionLabel } from '@/hooks/manager/bookings/useBookingChanges';
 import { bookingActions, type BookingAction } from '@/lib/bookings';
 import { useEffect, useRef, useState } from 'react';
 import type { TimetableBooking } from '@/services/manager/timetable/types';
@@ -72,7 +72,7 @@ export default function BookingContextMenu({ x, y, booking, onAction, onClose }:
 						key={action}
 						className={`${ITEM} ${['decline', 'no_show', 'cancel'].includes(action) ? 'text-red-600' : 'text-[#1a1a18]'}`}
 						onClick={() => handleAction(action)}>
-						{action === 'decline' && asksToDecline ? 'Yes, decline' : ACTION_LABELS[action]}
+						{action === 'decline' && asksToDecline ? 'Yes, decline' : actionLabel(action, booking)}
 					</button>
 				))}
 			</div>

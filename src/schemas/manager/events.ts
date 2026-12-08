@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ONLINE_MAX_PARTY } from '@/lib/bookings'
 import { today } from '@/lib/dates'
 
 export const VAT_RATES = [22, 9.5, 5, 0] as const
@@ -48,6 +49,8 @@ export const eventSchema = z.object({
   valid_from: date,
   valid_until: date,
   daily_limit: number(1, 10_000).nullable(),
+  /** The price of a package is for all of them together. */
+  people_per_package: number(1, ONLINE_MAX_PARTY),
 
   price_mode: z.enum(['person', 'menu', 'free']),
   price_cents: z.number('Write the price like 45 or 45,50').int().min(1, 'At least €0.01').max(10_000_000, 'At most €100,000').nullable(),

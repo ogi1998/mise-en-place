@@ -15,6 +15,7 @@ import { openPath } from '@/lib/open-link'
 import { plural } from '@/lib/plural'
 import { startsText, waitingText } from '@/lib/requests'
 import { bookingGuestName } from '@/services/manager/bookings/guest-name'
+import { packageName } from '@/services/manager/bookings/package'
 
 const SHOWN = 3
 const ALL = '/bookings?view=requests'
@@ -40,7 +41,7 @@ export default function NeedsYou() {
                 {request.booking_date === today && <Chip tone="risk">Today, {startsText(request.start_time, now)}</Chip>}
               </span>
               <span className="mt-0.5 block text-label text-muted tabular-nums">
-                {[display.date(request.start_time, { weekday: 'short', year: false }), display.time(request.start_time), plural(request.party_size, 'guest'), bookingArea({ ...request, service_areas: null })].filter(Boolean).join(' · ')}
+                {[display.date(request.start_time, { weekday: 'short', year: false }), display.time(request.start_time), plural(request.party_size, 'guest'), bookingArea({ ...request, service_areas: null }), packageName(request)].filter(Boolean).join(' · ')}
               </span>
               <span className="block text-label text-quiet">{waitingText(request.created_at, now)}</span>
             </Link>

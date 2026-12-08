@@ -14,6 +14,7 @@ import { openPath } from '@/lib/open-link'
 import { plural } from '@/lib/plural'
 import { startsText, waitingText } from '@/lib/requests'
 import { bookingGuestName } from '@/services/manager/bookings/guest-name'
+import { packageMoney, packageName } from '@/services/manager/bookings/package'
 
 /** Every unanswered online request from today on, with what staff need to decide. New ones appear by themselves. */
 export default function RequestsView() {
@@ -41,6 +42,7 @@ export default function RequestsView() {
                   <Link href={openPath('/bookings', request.id, now, request.booking_date)} className="font-medium underline underline-offset-2">{bookingGuestName(request)}</Link>
                   <span className="text-muted"> · {[plural(request.party_size, 'guest'), area, request.booking_number].filter(Boolean).join(' · ')}</span>
                 </p>
+                {packageName(request) && <p className="mt-1 text-ui break-words text-ink">Package: <span className="font-medium">{packageName(request)}</span>, {packageMoney(request, (value) => display.date(value))}</p>}
                 {!!request.allergens?.length && <p className="mt-1 text-ui text-risk">Allergies: {request.allergens.join(', ')}</p>}
                 {request.notes && <p className="mt-1 text-ui break-words whitespace-pre-line text-muted">{request.notes}</p>}
                 <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-label text-muted">

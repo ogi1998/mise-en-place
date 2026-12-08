@@ -4,6 +4,7 @@ import { EMAIL_TEXTS } from '@/lib/i18n/emails'
 import { formatMoney, LANGUAGE_NAMES, LOCALES, type Language } from '@/lib/i18n/languages'
 import { VOUCHER_TEXTS, voucherItem } from '@/lib/i18n/vouchers'
 import type { Payee } from '@/lib/payments/bank-transfer'
+import { packagePayment } from '@/lib/packages'
 import { formatIban } from '@/lib/payments/iban'
 import { formatReference } from '@/lib/payments/upn-qr'
 import { isName } from '@/schemas/guest/fields'
@@ -34,6 +35,8 @@ export type BookingMessageData = {
   notes: string | null
   allergens: string[]
   language: Language
+  /** Packages the guest added; the names are written by staff. `name` is Slovenian, the fallback. */
+  package: { name: string; names: Partial<Record<Language, string>>; count: number; cents: number; isPaid: boolean; due: string | null } | null
   /** For the private link. */
   token: string
   /** Where guests book another table; null when that is switched off. */
@@ -61,9 +64,14 @@ function bookingRows(booking: BookingMessageData): Row[] {
     [t.date, formatDate(booking.date, LOCALES[booking.language], LONG_DATE)],
     [t.time, formatTime(booking.startTime)],
     [t.guests, booking.partySize],
+    [t.package, packageItem(booking, booking.language)],
+    [t.package_price, booking.package && `${formatMoney(booking.package.cents / 100, booking.language)}${booking.package.isPaid ? ` (${t.package_paid})` : ''}`],
     [t.reference, booking.number],
   )
 }
+
+/** '2 × Za pare' */
+const packageItem = ({ package: ordered }: BookingMessageData, language: Language) => ordered && `${ordered.count} × ${ordered.names[language] || ordered.name}`
 
 /** Right after an online booking. Nothing is confirmed yet, so this doesn't say so. */
 export function bookingReceived(booking: BookingMessageData, restaurantName: string): EmailContent {
@@ -74,7 +82,7 @@ export function bookingReceived(booking: BookingMessageData, restaurantName: str
     greeting: t.hello(greetingName(booking.firstName)),
     intro: t.booking_intro,
     rows: bookingRows(booking),
-    note: `${t.booking_not_confirmed} ${t.booking_hold}`,
+    note: [t.booking_not_confirmed, booking.package && t.booking_package_next, t.booking_hold].filter(Boolean).join(' '),
     link: appLink(`${bookingPath(booking.token)}?lang=${booking.language}`, t.booking_open),
   }
 }
@@ -93,6 +101,52 @@ export function bookingConfirmed(booking: BookingMessageData, restaurantName: st
   }
 }
 
+/** Staff accepted a booking with a package. `payee` null = the bank details were removed in the meantime. */
+export function bookingPayment(booking: BookingMessageData, payee: Payee | null, restaurantName: string): EmailContent {
+  const { language } = booking
+  const t = EMAIL_TEXTS[language]
+  const v = VOUCHER_TEXTS[language]
+  const payment = packagePayment({ number: booking.number, cents: booking.package?.cents ?? 0, due: booking.package?.due ?? null })
+  const link = appLink(`${bookingPath(booking.token)}?lang=${language}`, t.booking_open)
+  return {
+    subject: t.booking_payment.subject(restaurantName),
+    title: t.booking_payment.title,
+    greeting: t.hello(greetingName(booking.firstName)),
+    intro: t.booking_payment.intro,
+    rows: bookingRows(booking),
+    block: payee
+      ? {
+          title: t.bank_title,
+          rows: rows(
+            [v.bank_amount, formatMoney(payment.amountCents / 100, language)],
+            [v.bank_payee, `${payee.name}\n${payee.street}, ${payee.postalCity}`],
+            ['IBAN', formatIban(payee.iban)],
+            [v.bank_reference, formatReference(payment.reference)],
+            [v.bank_purpose, payment.purpose],
+            [v.bank_due, payment.dueDate && formatDate(payment.dueDate, LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric' })],
+          ),
+          note: t.booking_pay_in_time,
+        }
+      : undefined,
+    note: !payee ? t.bank_later : link ? `${t.booking_link_pay} ${t.questions}` : t.questions,
+    link,
+  }
+}
+
+/** The payment for the package didn't arrive in time. */
+export function bookingUnpaid(booking: BookingMessageData, restaurantName: string): EmailContent {
+  const t = EMAIL_TEXTS[booking.language]
+  return {
+    subject: t.booking_unpaid.subject(restaurantName),
+    title: t.booking_unpaid.title,
+    greeting: t.hello(greetingName(booking.firstName)),
+    intro: t.booking_unpaid.intro,
+    rows: bookingRows(booking),
+    note: t.booking_unpaid_note,
+    link: booking.bookAgainPath ? appLink(`${booking.bookAgainPath}?lang=${booking.language}`, t.booking_again) : undefined,
+  }
+}
+
 /** Staff declined a request or cancelled a booking. `message` was written by staff, so it may be in the email. */
 export function bookingOff(kind: 'booking_declined' | 'booking_cancelled', booking: BookingMessageData, restaurantName: string, message: string | null = null): EmailContent {
   const t = EMAIL_TEXTS[booking.language]
@@ -102,7 +156,7 @@ export function bookingOff(kind: 'booking_declined' | 'booking_cancelled', booki
     greeting: t.hello(greetingName(booking.firstName)),
     intro: t[kind].intro,
     rows: [...bookingRows(booking), ...rows([t.booking_message, message])],
-    note: t.booking_other,
+    note: booking.package?.isPaid ? `${t.event.refund} ${t.booking_other}` : t.booking_other,
     link: booking.bookAgainPath ? appLink(`${booking.bookAgainPath}?lang=${booking.language}`, t.booking_again) : undefined,
   }
 }
@@ -181,12 +235,15 @@ export function ownerNewBooking(booking: BookingMessageData, guestInformed: bool
   return {
     subject: `Nova rezervacija: ${day} ob ${time}, ${party}`,
     title: 'Nova rezervacija s spletne strani',
-    intro: 'Gost čaka na vaš odgovor. Termin še ni potrjen.',
+    intro: booking.package
+      ? 'Gost čaka na vaš odgovor. Ko rezervacijo sprejmete, mu pošljemo podatke za plačilo paketa.'
+      : 'Gost čaka na vaš odgovor. Termin še ni potrjen.',
     rows: rows(
       ['Datum', formatDate(booking.date, 'sl-SI', LONG_DATE)],
       ['Ura', time],
       ['Število gostov', booking.partySize],
       ['Prostor', booking.area],
+      ...ownerPackageRows(booking),
       ['Ime', name],
       ['Telefon', booking.phone],
       ['E-pošta', booking.email],
@@ -200,25 +257,34 @@ export function ownerNewBooking(booking: BookingMessageData, guestInformed: bool
   }
 }
 
-/** A guest cancelled with their private link; the places are free again. */
-export function ownerBookingCancelled(booking: BookingMessageData): EmailContent {
+const ownerPackageRows = (booking: BookingMessageData): [string, string | null][] => [
+  ['Paket', packageItem(booking, 'sl')],
+  ['Cena paketa', booking.package && formatMoney(booking.package.cents / 100, 'sl')],
+]
+
+/** A booking is off without staff: the guest cancelled with their private link, or didn't pay for the package. */
+export function ownerBookingOff(reason: 'cancelled' | 'unpaid', booking: BookingMessageData, guestInformed = true): EmailContent {
   const day = formatDate(booking.date, 'sl-SI', { weekday: 'long', day: 'numeric', month: 'long' })
   const time = formatTime(booking.startTime)
   const party = `${booking.partySize} ${sl.guests(booking.partySize)}`
 
   return {
-    subject: `Gost je odpovedal rezervacijo: ${day} ob ${time}, ${party}`,
-    title: 'Gost je odpovedal rezervacijo',
-    intro: 'Mesta so spet prosta. Storiti vam ni treba ničesar.',
+    subject: `${reason === 'unpaid' ? 'Paket ni plačan, rezervacija je sproščena' : 'Gost je odpovedal rezervacijo'}: ${day} ob ${time}, ${party}`,
+    title: reason === 'unpaid' ? 'Paket ni plačan, rezervacija je sproščena' : 'Gost je odpovedal rezervacijo',
+    intro: reason === 'unpaid' ? 'Plačila niste potrdili pravočasno, zato so miza in paketi spet prosti. Če je denar prispel, odpoved v aplikaciji razveljavite in rezervacijo označite kot plačano.'
+      : booking.package?.isPaid ? 'Mesta so spet prosta. Paket je že plačan, zato se z gostom dogovorite za vračilo.'
+      : 'Mesta so spet prosta. Storiti vam ni treba ničesar.',
     rows: rows(
       ['Datum', formatDate(booking.date, 'sl-SI', LONG_DATE)],
       ['Ura', time],
       ['Število gostov', booking.partySize],
+      ...ownerPackageRows(booking),
       ['Ime', [booking.firstName, booking.lastName].filter(Boolean).join(' ')],
       ['Telefon', booking.phone],
       ['E-pošta', booking.email],
       ['Referenca', booking.number],
     ),
+    note: guestInformed ? undefined : NOT_INFORMED,
     link: appLink(`/bookings?date=${booking.date}`, 'Odpri v aplikaciji'),
   }
 }

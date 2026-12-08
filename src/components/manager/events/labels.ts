@@ -1,4 +1,5 @@
 import type { ChipTone } from '@/components/ui/Chip'
+import { EVENT_TEXTS } from '@/lib/i18n/events'
 import { formatMoney } from '@/lib/i18n/languages'
 import { plural } from '@/lib/plural'
 import type { Event, EventKind } from '@/services/manager/events/types'
@@ -22,10 +23,11 @@ export function packageDays(event: Event, display: Display): string {
   ].filter(Boolean).join(' · ')
 }
 
-/** '€95.00 per menu · 7 courses' */
+/** '€95.00 per menu · 7 courses', '€180.00 for 2 people' */
 export function priceLabel(event: Event): string {
   if (event.price_mode === 'free') return 'Free'
   if (event.price_cents === null) return 'Price to come'
+  if (event.kind === 'package') return `${formatMoney(event.price_cents / 100, 'en')} ${EVENT_TEXTS.en.forPeople(event.people_per_package)}`
   const price = `${formatMoney(event.price_cents / 100, 'en')} per ${event.price_mode}`
   return event.courses ? `${price} · ${plural(event.courses, 'course')}` : price
 }

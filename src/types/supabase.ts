@@ -214,6 +214,7 @@ export type Database = {
           delay_notified_at: string | null
           end_time: string
           erased_at: string | null
+          expiry_handled_at: string | null
           guest_id: string | null
           guest_message: string | null
           id: string
@@ -225,7 +226,12 @@ export type Database = {
           newsletter: boolean
           notes: string | null
           over_limit: boolean
+          package_cents: number | null
+          package_count: number | null
+          package_id: string | null
+          paid_at: string | null
           party_size: number
+          payment_due_at: string | null
           previous_status: string | null
           reminder_sent_at: string | null
           restaurant_id: string
@@ -254,6 +260,7 @@ export type Database = {
           delay_notified_at?: string | null
           end_time: string
           erased_at?: string | null
+          expiry_handled_at?: string | null
           guest_id?: string | null
           guest_message?: string | null
           id?: string
@@ -265,7 +272,12 @@ export type Database = {
           newsletter?: boolean
           notes?: string | null
           over_limit?: boolean
+          package_cents?: number | null
+          package_count?: number | null
+          package_id?: string | null
+          paid_at?: string | null
           party_size: number
+          payment_due_at?: string | null
           previous_status?: string | null
           reminder_sent_at?: string | null
           restaurant_id: string
@@ -293,6 +305,7 @@ export type Database = {
           delay_notified_at?: string | null
           end_time?: string
           erased_at?: string | null
+          expiry_handled_at?: string | null
           guest_id?: string | null
           guest_message?: string | null
           id?: string
@@ -304,7 +317,12 @@ export type Database = {
           newsletter?: boolean
           notes?: string | null
           over_limit?: boolean
+          package_cents?: number | null
+          package_count?: number | null
+          package_id?: string | null
+          paid_at?: string | null
           party_size?: number
+          payment_due_at?: string | null
           previous_status?: string | null
           reminder_sent_at?: string | null
           restaurant_id?: string
@@ -318,6 +336,13 @@ export type Database = {
           voucher_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "bookings_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "bookings_guest_id_fkey"
             columns: ["guest_id"]
@@ -498,6 +523,7 @@ export type Database = {
           name: string
           notes: string | null
           payment_days: number
+          people_per_package: number
           pictures: string[]
           price_cents: number | null
           price_mode: string
@@ -535,6 +561,7 @@ export type Database = {
           name: string
           notes?: string | null
           payment_days?: number
+          people_per_package?: number
           pictures?: string[]
           price_cents?: number | null
           price_mode?: string
@@ -571,6 +598,7 @@ export type Database = {
           name?: string
           notes?: string | null
           payment_days?: number
+          people_per_package?: number
           pictures?: string[]
           price_cents?: number | null
           price_mode?: string

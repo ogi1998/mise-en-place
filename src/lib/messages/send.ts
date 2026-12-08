@@ -9,9 +9,9 @@ import { renderEmail, type EmailContent } from './layout'
 export const DAILY_LIMIT = 10
 
 export type MessageType =
-  | 'booking_received' | 'booking_confirmed' | 'booking_declined' | 'booking_cancelled' | 'voucher_ordered' | 'voucher_ready'
+  | 'booking_received' | 'booking_confirmed' | 'booking_declined' | 'booking_cancelled' | 'booking_payment' | 'booking_unpaid' | 'voucher_ordered' | 'voucher_ready'
   | 'event_place_held' | 'event_signed_up' | 'event_waiting' | 'event_cancelled' | 'event_payment_too_late'
-  | 'owner_new_booking' | 'owner_booking_cancelled' | 'owner_voucher_ordered' | 'owner_voucher_paid'
+  | 'owner_new_booking' | 'owner_booking_cancelled' | 'owner_booking_unpaid' | 'owner_voucher_ordered' | 'owner_voucher_paid'
   | 'owner_event_signup' | 'owner_event_place_free' | 'owner_event_payment_too_late' | 'owner_event_not_informed'
 
 type Message = {

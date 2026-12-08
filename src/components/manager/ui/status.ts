@@ -6,6 +6,7 @@ export const STATUS: Record<string, { label: string; tone: ChipTone }> = {
   held: { label: 'Awaiting payment', tone: 'wait' },
   waiting: { label: 'Waiting list', tone: 'wait' },
   pending: { label: 'Pending', tone: 'wait' },
+  awaiting_payment: { label: 'Awaiting payment', tone: 'wait' },
   requested: { label: 'Requested', tone: 'wait' },
   confirmed: { label: 'Confirmed', tone: 'ok' },
   active: { label: 'Active', tone: 'ok' },
