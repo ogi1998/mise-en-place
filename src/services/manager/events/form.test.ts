@@ -5,7 +5,8 @@ import type { Database } from '@/types/supabase'
 import { changeKind, chosenArrivals, copiedEvent, eventFormValues, eventRow, newEvent, parsePrice, possibleArrivals, receiptLine } from './form'
 
 const TODAY = today()
-const event = (changes: Partial<EventInput> = {}, kind: EventInput['kind'] = 'standalone'): EventInput => ({ ...newEvent(kind, TODAY), name: 'Večer', ...changes })
+const LIMITS = { standard: 60, days: {} }
+const event = (changes: Partial<EventInput> = {}, kind: EventInput['kind'] = 'standalone'): EventInput => ({ ...newEvent(kind, TODAY, LIMITS), name: 'Večer', ...changes })
 const problems = (changes: Partial<EventInput>, kind?: EventInput['kind']) =>
   eventSchema.safeParse(event(changes, kind)).error?.issues.map((issue) => issue.path.join('.')) ?? []
 
@@ -81,9 +82,9 @@ it('a copy can be saved, but needs a new date to be published', () => {
 it('changing the kind keeps what staff typed', () => {
   const texts = event().texts
   const own = event({ capacity: 8, texts: { ...texts, sl: { ...texts.sl, label: 'Kuharska delavnica' } } })
-  expect(changeKind(own, 'package', TODAY)).toMatchObject({ kind: 'package', name: 'Večer', capacity: 8, texts: { sl: { label: 'Kuharska delavnica' } } })
-  expect(changeKind(event(), 'package', TODAY).texts.sl.label).toBe('Paket')
-  expect(changeKind(event({}, 'package'), 'restaurant', TODAY)).toMatchObject({ capacity: 30, time_start: '19:00', date: addDays(TODAY, 21) })
+  expect(changeKind(own, 'package', TODAY, LIMITS)).toMatchObject({ kind: 'package', name: 'Večer', capacity: 8, texts: { sl: { label: 'Kuharska delavnica' } } })
+  expect(changeKind(event(), 'package', TODAY, LIMITS).texts.sl.label).toBe('Paket')
+  expect(changeKind(event({}, 'package'), 'restaurant', TODAY, LIMITS)).toMatchObject({ capacity: 60, time_start: '19:00', date: addDays(TODAY, 21) })
 })
 
 it('arrival times follow the hours', () => {
@@ -107,3 +108,10 @@ it('writes the receipt line in Slovenian', () => {
 it.each([['45', 4500], ['45,5', 4550], [' 45.50 € ', 4550], ['0,01', 1], ['19,99', 1999], ['', null], ['abc', NaN], ['45,505', NaN], ['-5', NaN], ['1.000,00', NaN]])(
   'reads the price %j', (text, cents) => expect(parsePrice(text)).toBe(cents),
 )
+
+it('a restaurant event starts with the guest limit of its day', () => {
+  const day = addDays(TODAY, 21)
+  expect(newEvent('restaurant', TODAY, { standard: 60, days: { [day]: 45 } }).capacity).toBe(45)
+  expect(newEvent('restaurant', TODAY, { standard: 60, days: { [day]: 0 } }).capacity).toBe(1)
+  expect(newEvent('standalone', TODAY, LIMITS).capacity).toBe(12)
+})

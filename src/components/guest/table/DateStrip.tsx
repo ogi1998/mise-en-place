@@ -7,10 +7,10 @@ import { formatDate } from '@/lib/dates'
 import { LOCALES, type Language } from '@/lib/i18n/languages'
 import { TABLE_TEXTS } from '@/lib/i18n/table-booking'
 
-type Props = { days: string[]; today: string; chosen: string | null; language: Language; disabled: boolean; onPick: (date: string) => void }
+type Props = { days: string[]; /** Marked with a dot. */ eventDays: string[]; today: string; chosen: string | null; language: Language; disabled: boolean; onPick: (date: string) => void }
 
 /** One row of open days: 5 at a time on phones, 7 on larger screens. Swipe, or page with the arrows. */
-export default function DateStrip({ days, today, chosen, language, disabled, onPick }: Props) {
+export default function DateStrip({ days, eventDays, today, chosen, language, disabled, onPick }: Props) {
   const t = TABLE_TEXTS[language]
   const strip = useRef<HTMLDivElement>(null)
   const [ends, setEnds] = useState({ first: true, last: false })
@@ -51,17 +51,18 @@ export default function DateStrip({ days, today, chosen, language, disabled, onP
             key={date}
             type="button"
             aria-pressed={date === chosen}
-            aria-label={formatDate(date, LOCALES[language], { weekday: 'long', day: 'numeric', month: 'long' })}
+            aria-label={[formatDate(date, LOCALES[language], { weekday: 'long', day: 'numeric', month: 'long' }), eventDays.includes(date) && t.event].filter(Boolean).join(', ')}
             disabled={disabled}
             onClick={() => onPick(date)}
             className={cn(
-              'flex h-[88px] cursor-pointer snap-start flex-col items-center justify-center gap-1 rounded-[14px] border-2 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent disabled:cursor-default',
+              'relative flex h-[88px] cursor-pointer snap-start flex-col items-center justify-center gap-1 rounded-[14px] border-2 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent disabled:cursor-default',
               date === chosen ? 'border-ink bg-selected' : 'border-line-strong bg-surface hover:bg-hover',
             )}
           >
             <span className="text-label font-semibold tracking-wider text-muted uppercase">{date === today ? t.today : part(date, { weekday: 'short' })}</span>
             <span className="font-display text-[26px] leading-none font-semibold tabular-nums">{Number(date.slice(8))}</span>
             <span className="text-label font-semibold tracking-wider text-muted uppercase">{part(date, { month: 'short' })}</span>
+            {eventDays.includes(date) && <span aria-hidden className="absolute top-2 right-2 size-1.5 rounded-full bg-gold" />}
           </button>
         ))}
       </div>

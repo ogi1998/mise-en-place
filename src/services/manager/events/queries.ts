@@ -67,6 +67,7 @@ export function eventErrorMessage(error: PostgrestError): string {
   if (error.message === 'event_has_signups') return 'Guests have signed up, so the kind and free or paid can’t change.'
   if (error.message === 'event_cancelled') return 'This event is already cancelled.'
   if (error.message === 'event_full') return 'There are not enough free places.'
+  if (error.message === 'day_full') return 'The guest limit of this day is reached, table bookings included. You can raise it in Settings › Guest limit.'
   if (error.code === '23503') return 'This event has signups, so it can’t be deleted.'
   console.error('[events]', error)
   return 'That did not work. Please try again.'

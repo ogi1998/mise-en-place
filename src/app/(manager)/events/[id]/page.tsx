@@ -3,6 +3,7 @@ import { z } from 'zod'
 import EventForm from '@/components/manager/events/form/EventForm'
 import { today } from '@/lib/dates'
 import { requireModule } from '@/lib/require-module'
+import { getGuestLimits } from '@/services/bookings/guest-limit'
 import { eventFormValues } from '@/services/manager/events/form'
 import { getEvent, getEventDays } from '@/services/manager/events/queries'
 import { eventStatus, isEventLocked } from '@/services/manager/events/status'
@@ -12,7 +13,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   const { supabase, restaurantId } = await requireModule('events')
   if (!z.guid().safeParse(id).success) notFound()
 
-  const [event, marks] = await Promise.all([getEvent(supabase, restaurantId, id), getEventDays(supabase, restaurantId, id)])
+  const [event, marks, limits] = await Promise.all([getEvent(supabase, restaurantId, id), getEventDays(supabase, restaurantId, id), getGuestLimits(supabase, restaurantId, today())])
   if (!event) notFound()
   const now = new Date()
 
@@ -32,6 +33,8 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
       }}
       today={today()}
       marks={marks}
+      // Without them the form still works; the database checks the limit anyway.
+      limits={limits ?? { standard: 60, days: {} }}
     />
   )
 }

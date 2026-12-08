@@ -2,10 +2,13 @@ import 'server-only'
 import { guestAreas } from '@/lib/areas'
 import { LATEST_START, ONLINE_DAYS, ONLINE_MAX_PARTY, STANDARD_MINUTES, type AreaWish } from '@/lib/bookings'
 import { addDays, minutesOfDay, today } from '@/lib/dates'
+import { isModuleEnabled } from '@/lib/modules'
 import { hoursOn, offeredTimes } from '@/lib/opening-hours'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { getRooms } from '@/services/areas'
 import { getDayGuests } from '@/services/bookings/guest-limit'
+import { getRestaurantEvents } from '@/services/guest/events/queries'
+import type { GuestEvent } from '@/services/guest/events/view'
 import { getOpeningHours } from '@/services/opening-hours'
 import { closesTables, eventMinutes, timeToMinutes } from './times'
 
@@ -16,11 +19,13 @@ export type Availability = {
   meals: Meal[]
   /** What guests choose on this date; empty = they aren't asked. */
   areas: AreaWish[]
-  /** Why there are no times. `event`: a restaurant event takes the day (#59 will offer it here). */
+  /** Restaurant events of the date that guests can see; they are booked on their own page. */
+  events: GuestEvent[]
+  /** Why there are no times. `event`: a restaurant event takes them; a private one isn't in `events`. */
   reason: 'off' | 'closed' | 'full' | 'event' | 'none' | null
 }
 
-const nothing = (reason: Availability['reason']): Availability => ({ meals: [], areas: [], reason })
+const nothing = (reason: Availability['reason'], events: GuestEvent[] = []): Availability => ({ meals: [], areas: [], events, reason })
 
 /**
  * The times a party can book online on a date. The booking page shows exactly these, and the booking route accepts
@@ -31,12 +36,13 @@ export async function getAvailability(restaurantId: string, date: string, partyS
   const isInRange = date >= today() && date <= addDays(today(), ONLINE_DAYS) && partySize >= 1 && partySize <= ONLINE_MAX_PARTY
   if (!isInRange) return nothing('none')
 
-  const [settings, rooms, opening, day, events] = await Promise.all([
+  const [settings, rooms, opening, day, events, shown] = await Promise.all([
     supabase.from('restaurants').select('table_booking_enabled, guests_choose_area, terrace_from, terrace_to').eq('id', restaurantId).eq('is_active', true).maybeSingle(),
     getRooms(supabase, restaurantId),
     getOpeningHours(supabase, restaurantId, date),
     getDayGuests(supabase, restaurantId, date),
     supabase.from('events').select('span, time_start, time_end').eq('restaurant_id', restaurantId).eq('date', date).eq('kind', 'restaurant').eq('status', 'published'),
+    isModuleEnabled({ id: restaurantId }, 'events') ? getRestaurantEvents(restaurantId, date, date) : [],
   ])
   if (settings.error || events.error || !rooms || !opening || (!day && settings.data)) {
     console.error('[getAvailability]', settings.error ?? events.error)
@@ -45,9 +51,10 @@ export async function getAvailability(restaurantId: string, date: string, partyS
   if (!settings.data?.table_booking_enabled || !day) return nothing('off')
 
   const { services } = hoursOn(date, opening.hours, opening.closedDates)
-  if (!services.length) return nothing('closed')
+  // An event has its own hours, so it also takes place when the restaurant is closed.
+  if (!services.length) return nothing(events.data.length ? 'event' : 'closed', shown)
   // The whole party must fit. The database checks it again when the booking is saved.
-  if (day.guests + partySize > day.limit) return nothing('full')
+  if (day.guests + partySize > day.limit) return nothing('full', shown)
 
   const earliest = date === today() ? minutesOfDay() + 1 : 0
   const closing = events.data.flatMap(({ span, time_start, time_end }) => {
@@ -66,6 +73,6 @@ export async function getAvailability(restaurantId: string, date: string, partyS
     times: offeredTimes([service], opening.hours.slot_interval, earliest).filter((time) => !seen.has(time) && seen.add(time)),
   }))
   const meals = offered.map((meal) => ({ ...meal, times: meal.times.filter(isOpen) })).filter(({ times }) => times.length > 0)
-  if (!meals.length) return nothing(offered.some(({ times }) => times.length > 0) && closing.length ? 'event' : 'none')
-  return { meals, areas: guestAreas(settings.data, rooms, date), reason: null }
+  if (!meals.length) return nothing(offered.some(({ times }) => times.length > 0) && closing.length ? 'event' : 'none', shown)
+  return { meals, areas: guestAreas(settings.data, rooms, date), events: shown, reason: null }
 }

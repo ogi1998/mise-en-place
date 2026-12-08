@@ -20,6 +20,7 @@ import { bookingRows, gridHours, ZOOM_LEVELS, DEFAULT_ZOOM_INDEX } from "@/servi
 import { useDisplay } from '@/components/manager/layout/Preferences'
 import TimetableHeader from "@/components/manager/timetable/TimetableHeader";
 import AreaTabs from "@/components/manager/ui/AreaTabs";
+import EventGuests from "@/components/manager/timetable/EventGuests";
 import TimetableGrid from "@/components/manager/timetable/TimetableGrid";
 import BookingModal from "@/components/manager/ui/BookingModal";
 import BookingContextMenu, { type MenuAction } from "@/components/manager/timetable/BookingContextMenu";
@@ -27,7 +28,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useBookingChanges } from "@/hooks/manager/bookings/useBookingChanges";
 import { guestsOf } from "@/lib/bookings";
 import { formatTime } from "@/lib/dates";
-import { getGuestLimit, type DayLimit } from "@/services/bookings/guest-limit";
+import { eventGuests, getEventGuests, getGuestLimit, type DayLimit, type EventOfDay } from "@/services/bookings/guest-limit";
 import { useSaveLimits } from "@/hooks/manager/settings/useSaveLimits";
 import type { BookingChange } from "@/services/manager/bookings/types";
 import NewBookingModal from "@/components/manager/timetable/NewBookingModal";
@@ -48,6 +49,8 @@ type TimetableShellProps = {
   initialLimit: DayLimit | null;
   /** null = couldn't be loaded */
   initialHours: DayHours | null;
+  /** Restaurant events with their guests; null = couldn't be loaded */
+  initialEventGuests: EventOfDay[] | null;
   openId: string | null;
 };
 
@@ -60,6 +63,7 @@ export default function TimetableShell({
   initialEvents,
   initialLimit,
   initialHours,
+  initialEventGuests,
   openId,
 }: TimetableShellProps) {
   const display = useDisplay()
@@ -74,6 +78,7 @@ export default function TimetableShell({
   const [dayEvents, setDayEvents] = useState<Event[]>(initialEvents);
   const [limit, setLimit] = useState(initialLimit);
   const [hours, setHours] = useState(initialHours);
+  const [eventsOfDay, setEventsOfDay] = useState(initialEventGuests);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedId, setSelectedId] = useState(openId);
   const selectedBooking = bookings.find((b) => b.id === selectedId);
@@ -91,11 +96,12 @@ export default function TimetableShell({
     async (newDate: string, areaIds: string[]) => {
       setIsLoading(true);
       try {
-        const [newBookings, newEvents, newLimit, newHours, ...areaTables] = await Promise.all([
+        const [newBookings, newEvents, newLimit, newHours, newEventGuests, ...areaTables] = await Promise.all([
           getTimetableBookings(supabase, restaurantId, newDate),
           getEventsForDate(supabase, restaurantId, newDate),
           getGuestLimit(supabase, restaurantId, newDate),
           getDayHours(supabase, restaurantId, newDate),
+          getEventGuests(supabase, restaurantId, newDate),
           ...areaIds.map((areaId) => getTimetableTables(supabase, restaurantId, areaId)),
         ]);
 
@@ -103,6 +109,7 @@ export default function TimetableShell({
         setDayEvents(newEvents as Event[]);
         setLimit(newLimit);
         setHours(newHours);
+        setEventsOfDay(newEventGuests);
         setAreaData(
           areaIds.map((areaId, i) => ({ area: initialAreas.find((a) => a.id === areaId)!, tables: areaTables[i] })),
         );
@@ -174,7 +181,7 @@ export default function TimetableShell({
       <TimetableHeader
         date={date}
         onDateChange={handleDateChange}
-        guests={guestsOf(bookings)}
+        guests={guestsOf(bookings) + eventGuests(eventsOfDay ?? [])}
         limit={limit}
         onLimitChange={handleLimitChange}
         hours={hours}
@@ -193,6 +200,7 @@ export default function TimetableShell({
             <p className="text-[13px] text-black/40">Loading...</p>
           </div>
         )}
+        <EventGuests events={eventsOfDay} />
         {visibleAreaData.map(({ area, tables }) => {
           const { labelInterval } = ZOOM_LEVELS[zoomIndex];
           const zoomLabel = labelInterval < 60 ? `${labelInterval} min` : `${labelInterval / 60} hr`;
