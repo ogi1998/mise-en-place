@@ -1,4 +1,5 @@
 import { after, NextRequest, NextResponse } from 'next/server'
+import { CANCELLED_BY_GUEST } from '@/lib/bookings'
 import { notifyGuestCancelled } from '@/lib/messages/notify'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { GUEST_CAN_CANCEL, isBookingToken } from '@/services/guest/table/booking-view'
@@ -12,7 +13,7 @@ export async function POST(_: NextRequest, { params }: { params: Promise<{ token
   // All conditions in one update, so staff answering at the same moment can't be overwritten.
   const { data, error } = await createAdminSupabaseClient()
     .from('bookings')
-    .update({ status: 'cancelled', cancellation_reason: 'Cancelled by the guest', updated_at: now })
+    .update({ status: 'cancelled', cancellation_reason: CANCELLED_BY_GUEST, updated_at: now })
     .eq('access_token', token)
     .in('status', GUEST_CAN_CANCEL)
     .gt('start_time', now)

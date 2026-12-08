@@ -36,6 +36,9 @@ export function statusAfter(action: BookingAction, booking: Pick<BookingState, '
   return action === 'undo' ? booking.previous_status : NEXT_STATUS[action]
 }
 
+/** `cancellation_reason` when the guest used their private link. */
+export const CANCELLED_BY_GUEST = 'Cancelled by the guest'
+
 // ─── Guest limit ─────────────────────────────────────────────────────────────
 
 /** Error code of the routes and message of the database: the day has no room for this party. Staff may add it anyway. */

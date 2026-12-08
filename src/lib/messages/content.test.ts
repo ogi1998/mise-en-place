@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from '@/lib/i18n/languages'
 import type { Voucher } from '@/services/manager/vouchers/types'
-import { bookingReceived, greetingName, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData } from './content'
+import { bookingConfirmed, bookingOff, bookingReceived, greetingName, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData } from './content'
 import { renderEmail, type EmailContent } from './layout'
 
 const BOOKING: BookingMessageData = {
-  number: 'R-2026-0031', date: '2026-12-07', startTime: '2026-12-07T18:30:00+00:00', partySize: 2, area: 'Terasa', token: 'a'.repeat(64),
+  number: 'R-2026-0031', date: '2026-12-07', startTime: '2026-12-07T18:30:00+00:00', partySize: 2, area: 'Terasa', token: 'a'.repeat(64), bookAgainPath: '/r/test/table',
   firstName: 'Ana', lastName: 'TYPEDlast', email: 'ana@example.com', phone: '+386 40 111 222',
   notes: 'TYPEDnotes <b>x</b>', allergens: ['Gluten'], language: 'sl',
 }
@@ -43,13 +43,16 @@ describe('guest messages', () => {
     const voucher = { ...VOUCHER, language }
     const messages = [
       bookingReceived({ ...BOOKING, language }, 'Test'),
+      bookingConfirmed({ ...BOOKING, language }, 'Test'),
+      bookingOff('booking_declined', { ...BOOKING, language }, 'Test'),
+      bookingOff('booking_cancelled', { ...BOOKING, language }, 'Test'),
       voucherOrdered(voucher, PAYEE, 'Test'),
       voucherOrdered(voucher, null, 'Test'),
       ...(['digital', 'print', 'physical'] as const).map((delivery_type) => voucherReady({ ...voucher, delivery_type }, 'Test')),
     ]
     for (const message of messages) {
       expect(render(message).all).not.toContain('TYPED')
-      expect(render(message).all).not.toMatch(/undefined|null|NaN/)
+      expect(render(message).all).not.toMatch(/undefined|\bnull\b|NaN/)
     }
   })
 
@@ -65,6 +68,20 @@ describe('guest messages', () => {
       expect(body).toContain('19:30')
       expect(body).toContain(notConfirmed)
     }
+  })
+
+  it.each(LANGUAGES)('confirmed, declined and cancelled have the facts (%s)', (language) => {
+    for (const message of [bookingConfirmed({ ...BOOKING, language }, 'Test'), bookingOff('booking_declined', { ...BOOKING, language }, 'Test'), bookingOff('booking_cancelled', { ...BOOKING, language }, 'Test')]) {
+      expect(message.greeting).toContain('Ana')
+      for (const fact of ['19:30', 'R-2026-0031', '2026']) expect(render(message).text).toContain(fact)
+    }
+    expect(bookingConfirmed({ ...BOOKING, language }, 'Test').note).toContain('15')
+  })
+  it('a message from staff is in the cancellation, escaped', () => {
+    const { html, text } = render(bookingOff('booking_cancelled', { ...BOOKING, language: 'en' }, 'Test', 'Sorry, <b>water</b> damage'))
+    expect(text).toContain('Sorry, <b>water</b> damage')
+    expect(html).toContain('&lt;b&gt;water')
+    expect(render(bookingOff('booking_cancelled', { ...BOOKING, language: 'en' }, 'Test')).text).not.toContain('Message from')
   })
 
   it('voucher order has the bank details only when bank transfer is ready', () => {

@@ -94,7 +94,7 @@ export default function BookingModal({
     if (action === "decline" && !asksToDecline) return setAsksToDecline(true);
     setAsksToDecline(false);
     setIsSaving(true);
-    await act(booking.id, action);
+    await act(booking, action);
     setIsSaving(false);
   }
 

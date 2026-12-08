@@ -3,6 +3,9 @@ import { AREA_WISHES, BOOKING_ACTIONS, MAX_MINUTES, MIN_MINUTES, STANDARD_MINUTE
 
 const text = (max: number) => z.string().trim().max(max).nullable().transform((value) => value || null)
 
+/** What staff can write to the guest when they cancel. */
+export const GUEST_MESSAGE_MAX = 500
+
 /** "Add anyway": staff saw that the day is full. */
 const over_limit = z.boolean().default(false)
 
@@ -24,6 +27,8 @@ export const bookingCreateSchema = z
     over_limit,
     /** "Add anyway": staff saw that the restaurant is closed. */
     on_closed_date: z.boolean().default(false),
+    /** Email the guest that the table is booked. */
+    send_confirmation: z.boolean().default(false),
     ...fields,
   })
   .strict()
@@ -36,4 +41,12 @@ export const bookingChangeSchema = z
   .refine((change) => Object.keys(change).length > 0)
 
 /** Body of POST /api/manager/bookings/[id]/status. */
-export const bookingActionSchema = z.object({ action: z.enum(BOOKING_ACTIONS), over_limit }).strict()
+export const bookingActionSchema = z
+  .object({
+    action: z.enum(BOOKING_ACTIONS),
+    over_limit,
+    /** Only for cancel: email the guest, with a message from staff. Confirm and decline always tell the guest. */
+    tell_guest: z.boolean().default(false),
+    message: text(GUEST_MESSAGE_MAX).default(null),
+  })
+  .strict()

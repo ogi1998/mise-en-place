@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { TimetableTable } from '@/services/manager/timetable/types';
-import type { BookingChanges } from '@/hooks/manager/bookings/useBookingChanges';
+import { INFORMED, type BookingChanges } from '@/hooks/manager/bookings/useBookingChanges';
+import { useToast } from '@/components/ui/Toast';
 import AreaWishSelect from '@/components/manager/ui/AreaWishSelect';
 import { MAX_MINUTES, MIN_MINUTES, STANDARD_MINUTES, TABLE_NOTE_MAX, type AreaWish } from '@/lib/bookings';
 
@@ -48,9 +49,12 @@ export default function NewBookingModal({
 	const [notes, setNotes] = useState('');
 	const [tableNote, setTableNote] = useState(table.name.slice(0, TABLE_NOTE_MAX));
 	const [areaWish, setAreaWish] = useState<AreaWish | null>(null);
+	const [sendsConfirmation, setSendsConfirmation] = useState(true);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const searchRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const toast = useToast();
+	const email = isWalkIn ? null : selectedGuest?.email;
 	const visibleResults = isWalkIn || guestSearch.length < 2 ? [] : guestResults;
 
 	useEffect(() => {
@@ -81,10 +85,12 @@ export default function NewBookingModal({
 			area_wish: areaWish,
 			guest_id: selectedGuest?.id ?? null,
 			notes: notes || null,
+			send_confirmation: !!email && sendsConfirmation,
 		});
 		setSaving(false);
 		if (!result) return;
 		if (result.error !== undefined) return setError(result.error);
+		if (result.informed) toast({ message: `Added as ${result.booking_number}. ${INFORMED[result.informed]}` });
 		onCreated();
 		onClose();
 	}
@@ -240,6 +246,13 @@ export default function NewBookingModal({
 							className='w-full rounded-lg border border-[#e8e4dc] bg-[#faf9f6] px-3 py-2 text-[13px] text-[#1a1a18] placeholder-[#a09880] focus:outline-none focus:border-[#1a1a18] resize-none'
 						/>
 					</div>
+
+					{email && (
+						<label className='flex cursor-pointer items-start gap-2 text-[12px] text-[#1a1a18]'>
+							<input type='checkbox' checked={sendsConfirmation} onChange={(e) => setSendsConfirmation(e.target.checked)} className='mt-0.5' />
+							<span className='min-w-0 break-words'>Send a confirmation to {email}</span>
+						</label>
+					)}
 
 					{error && (
 						<p className='text-[12px] text-red-500'>{error}</p>

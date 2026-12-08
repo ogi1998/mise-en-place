@@ -5,7 +5,7 @@ import { toLanguage } from '@/lib/i18n/languages'
 import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import type { Voucher } from '@/services/manager/vouchers/types'
-import { bookingReceived, ownerBookingCancelled, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData } from './content'
+import { bookingConfirmed, bookingOff, bookingReceived, ownerBookingCancelled, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, voucherOrdered, voucherReady, type BookingMessageData } from './content'
 import { sendMessage } from './send'
 
 /**
@@ -21,7 +21,7 @@ const RESTAURANT = `id, name, email, notify_voucher_order, notify_voucher_paid, 
 async function loadBooking(bookingId: string) {
   const { data, error } = await createAdminSupabaseClient()
     .from('bookings')
-    .select('booking_number, booking_date, start_time, party_size, notes, allergens, language, area_wish, access_token, guests(first_name, last_name, email, phone), restaurants(id, name, email, notify_new_booking, notify_booking_cancelled)')
+    .select('booking_number, booking_date, start_time, party_size, notes, allergens, language, area_wish, access_token, guests(first_name, last_name, email, phone), restaurants(id, slug, name, email, table_booking_enabled, notify_new_booking, notify_booking_cancelled)')
     .eq('id', bookingId)
     .single()
   if (error || !data?.restaurants) {
@@ -45,6 +45,7 @@ async function loadBooking(bookingId: string) {
     allergens: data.allergens ?? [],
     language: toLanguage(data.language),
     token: data.access_token,
+    bookAgainPath: restaurant.table_booking_enabled ? `/r/${restaurant.slug}/table` : null,
   }
   return { booking, restaurant }
 }
@@ -62,6 +63,24 @@ export async function notifyNewBooking(bookingId: string) {
     restaurant, bookingId, audience: 'owner', type: 'owner_new_booking', to: restaurant.email, language: 'sl', replyTo: booking.email,
     content: ownerNewBooking(booking, result === 'sent'),
   })
+}
+
+/** Whether the guest knows: the email went out, it didn't, we have no address, or the time of the booking is over. */
+export type GuestInformed = 'sent' | 'failed' | 'no_email' | 'over'
+
+/**
+ * Tells the guest what staff did. Staff wait for the answer, so they know when they have to call. Nothing is sent about a
+ * booking that has already started. `message`: only for a cancellation, from staff to the guest.
+ */
+export async function notifyBookingAnswer(bookingId: string, type: 'booking_confirmed' | 'booking_declined' | 'booking_cancelled', message: string | null = null): Promise<GuestInformed> {
+  const loaded = await loadBooking(bookingId)
+  if (!loaded) return 'failed'
+  const { booking, restaurant } = loaded
+  if (Date.parse(booking.startTime) <= Date.now()) return 'over'
+  if (!booking.email) return 'no_email'
+  const content = type === 'booking_confirmed' ? bookingConfirmed(booking, restaurant.name) : bookingOff(type, booking, restaurant.name, message)
+  const result = await sendMessage({ restaurant, bookingId, audience: 'guest', type, to: booking.email, language: booking.language, content })
+  return result === 'sent' ? 'sent' : 'failed'
 }
 
 /** The guest cancelled themselves: only the restaurant hears about it. */

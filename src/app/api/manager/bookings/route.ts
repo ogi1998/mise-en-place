@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { bookingTimes, DAY_FULL } from '@/lib/bookings'
 import { getApiManager } from '@/lib/manager-api'
 import { DAY_CLOSED } from '@/lib/opening-hours'
+import { notifyBookingAnswer } from '@/lib/messages/notify'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { bookingCreateSchema } from '@/schemas/manager/bookings'
 import { dayFullResponse } from '@/services/manager/bookings/day-full'
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
 
   const parsed = bookingCreateSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return refuse('Some of the details are not valid.', 400)
-  const { date, start, minutes, on_closed_date, ...booking } = parsed.data
+  const { date, start, minutes, on_closed_date, send_confirmation, ...booking } = parsed.data
 
   const times = bookingTimes(date, timeToMinutes(start), minutes)
   if (!times) return refuse('Bookings last at least 30 minutes and end by 23:59. Please choose an earlier start.', 400)
@@ -37,9 +38,14 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // Emails go out in the language of the guest's last booking here.
+  const { data: last } = booking.guest_id
+    ? await supabase.from('bookings').select('language').eq('restaurant_id', restaurantId).eq('guest_id', booking.guest_id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+    : { data: null }
+
   const { data, error } = await createAdminSupabaseClient()
     .from('bookings')
-    .insert({ ...booking, ...times, restaurant_id: restaurantId, booking_date: date, status: 'confirmed', source: 'manual' })
+    .insert({ ...booking, ...times, restaurant_id: restaurantId, booking_date: date, status: 'confirmed', source: 'manual', ...(last && { language: last.language }) })
     .select('id, booking_number')
     .single()
   if (error?.message.includes(DAY_FULL)) return dayFullResponse(supabase, restaurantId, date, booking.party_size)
@@ -47,5 +53,6 @@ export async function POST(request: NextRequest) {
     console.error('[manager/bookings POST]', error)
     return refuse('Not saved. Please try again.', 500)
   }
-  return NextResponse.json(data, { status: 201 })
+  const informed = send_confirmation ? await notifyBookingAnswer(data.id, 'booking_confirmed') : undefined
+  return NextResponse.json({ ...data, informed }, { status: 201 })
 }
