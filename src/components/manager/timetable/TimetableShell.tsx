@@ -84,7 +84,6 @@ export default function TimetableShell({
   } | null>(null);
   const [newBooking, setNewBooking] = useState<{
     table: TimetableTable;
-    areaId: string;
     startTime: string;
   } | null>(null);
 
@@ -156,7 +155,6 @@ export default function TimetableShell({
       party_size: booking.party_size,
       table_note: booking.table_note,
       area_wish: booking.area_wish,
-      area_id: booking.service_area_id,
       guest_id: booking.guest_id,
       notes: booking.notes,
     });
@@ -169,7 +167,7 @@ export default function TimetableShell({
     activeAreaIds.includes(ad.area.id),
   );
   const schedule = useMemo(() => gridHours(hours?.services ?? [], bookings), [hours, bookings]);
-  const rows = bookingRows(bookings, visibleAreaData, initialAreas.map((a) => a.id));
+  const rows = bookingRows(bookings, visibleAreaData, initialAreas);
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -222,8 +220,8 @@ export default function TimetableShell({
               onBookingContextMenu={(booking, x, y) =>
                 setContextMenu({ booking, x, y })
               }
-              onNewBooking={(table, areaId, startTime) =>
-                setNewBooking({ table, areaId, startTime })
+              onNewBooking={(table, startTime) =>
+                setNewBooking({ table, startTime })
               }
             />
           </div>
@@ -255,7 +253,7 @@ export default function TimetableShell({
       {newBooking && (
         <NewBookingModal
           table={newBooking.table}
-          areaId={newBooking.areaId}
+          restaurantId={restaurantId}
           date={date}
           startTime={newBooking.startTime}
           onClose={() => setNewBooking(null)}

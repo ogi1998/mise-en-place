@@ -14,6 +14,7 @@ type Props = {
   value: string
   onChange: (value: string) => void
   min?: string
+  max?: string
   /** More days that can't be picked. */
   closed?: string[]
   placeholder?: string
@@ -54,6 +55,7 @@ export default function DatePicker({
   value,
   onChange,
   min,
+  max,
   closed = [],
   placeholder = 'Select date',
   theme = 'manager',
@@ -68,7 +70,7 @@ export default function DatePicker({
   const popupRef = useRef<HTMLDivElement>(null)
 
   const selected = value && isValid(parseISO(value)) ? parseISO(value) : undefined
-  const disabledDays = [...(min && isValid(parseISO(min)) ? [{ before: parseISO(min) }] : []), ...closed.map((date) => parseISO(date))]
+  const disabledDays = [...(min && isValid(parseISO(min)) ? [{ before: parseISO(min) }] : []), ...(max ? [{ after: parseISO(max) }] : []), ...closed.map((date) => parseISO(date))]
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {

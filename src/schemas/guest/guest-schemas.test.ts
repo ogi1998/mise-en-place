@@ -71,7 +71,7 @@ describe('voucher order', () => {
   })
 })
 
-const BOOKING = { restaurant_id: ID, service_area_id: ID, party_size: 2, booking_date: '2026-12-08', slot_time: '19:30', first_name: 'Ana', last_name: 'Novak', phone: '+386 41 123 456' }
+const BOOKING = { restaurant_id: ID, party_size: 2, booking_date: '2026-12-08', slot_time: '19:30', first_name: 'Ana', last_name: 'Novak', phone: '+386 41 123 456' }
 
 describe('booking request', () => {
   it('accepts a normal request and drops unknown allergens', () => {

@@ -84,19 +84,22 @@ export function nowLineLeft(schedule: DaySchedule, colWidth = 20): number | null
   return ((nowMinutes - start) / 15) * colWidth
 }
 
-type Area = { area: { id: string }; tables: TimetableTable[] }
+type Room = { id: string; is_indoor: boolean }
+type Area = { area: Room; tables: TimetableTable[] }
 
 /**
- * Where each booking is shown: under the id of the table its note names, otherwise under the id of its area ("Unassigned").
- * A booking of an area that is no longer used goes to the first one, so it never disappears.
- * Two areas can have a table with the same name; then the one in the booking's own area wins.
+ * Where each booking is shown: under the id of the table its note names, otherwise under the id of a room ("Unassigned"):
+ * its own (old bookings), else the first one that fits the wish, else the first. So it never disappears, unless its room is
+ * switched off on the screen. Two rooms can have a table with the same name; then the one in the booking's room wins.
  */
-export function bookingRows(bookings: TimetableBooking[], areas: Area[], usedAreaIds: string[]): Map<string, TimetableBooking[]> {
+export function bookingRows(bookings: TimetableBooking[], areas: Area[], rooms: Room[]): Map<string, TimetableBooking[]> {
   const rows = new Map<string, TimetableBooking[]>()
   for (const booking of bookings.filter((b) => holdsPlace(b.status))) {
-    const ownFirst = [...areas].sort((a, b) => Number(b.area.id === booking.service_area_id) - Number(a.area.id === booking.service_area_id))
-    const row = ownFirst.flatMap(({ tables }) => tables).find((table) => isAtTable(booking, table))?.id
-      ?? (usedAreaIds.includes(booking.service_area_id) ? booking.service_area_id : areas[0]?.area.id ?? '')
+    const room = rooms.find(({ id }) => id === booking.service_area_id)
+      ?? (booking.area_wish && rooms.find(({ is_indoor }) => is_indoor === (booking.area_wish === 'inside')))
+      ?? rooms[0]
+    const ownFirst = [...areas].sort((a, b) => Number(b.area.id === room?.id) - Number(a.area.id === room?.id))
+    const row = ownFirst.flatMap(({ tables }) => tables).find((table) => isAtTable(booking, table))?.id ?? room?.id ?? ''
     rows.set(row, [...(rows.get(row) ?? []), booking])
   }
   return rows

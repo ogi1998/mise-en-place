@@ -3,6 +3,7 @@ import type { StaffBooking } from '@/services/manager/bookings/types'
 export type TimetableArea = {
   id: string
   name: string
+  is_indoor: boolean
 }
 
 export type TimetableTable = {
@@ -17,7 +18,8 @@ export type TimetableTable = {
 
 export type TimetableBooking = StaffBooking & {
   guest_id: string | null
-  service_area_id: string
+  /** Only bookings from before #65 have a room. */
+  service_area_id: string | null
 }
 
 /** The hours the grid shows: 'HH:MM', up to 24:00. */

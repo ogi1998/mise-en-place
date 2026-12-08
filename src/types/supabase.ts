@@ -226,7 +226,7 @@ export type Database = {
           previous_status: string | null
           reminder_sent_at: string | null
           restaurant_id: string
-          service_area_id: string
+          service_area_id: string | null
           source: string
           spend_amount: number | null
           start_time: string
@@ -263,7 +263,7 @@ export type Database = {
           previous_status?: string | null
           reminder_sent_at?: string | null
           restaurant_id: string
-          service_area_id: string
+          service_area_id?: string | null
           source?: string
           spend_amount?: number | null
           start_time: string
@@ -299,7 +299,7 @@ export type Database = {
           previous_status?: string | null
           reminder_sent_at?: string | null
           restaurant_id?: string
-          service_area_id?: string
+          service_area_id?: string | null
           source?: string
           spend_amount?: number | null
           start_time?: string
@@ -976,6 +976,9 @@ export type Database = {
       }
       restaurants: {
         Row: {
+          guests_choose_area: boolean
+          terrace_from: string
+          terrace_to: string
           address: string | null
           available_languages: string[] | null
           bank_account_holder: string | null
@@ -1014,6 +1017,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          guests_choose_area?: boolean
+          terrace_from?: string
+          terrace_to?: string
           address?: string | null
           available_languages?: string[] | null
           bank_account_holder?: string | null
@@ -1051,6 +1057,9 @@ export type Database = {
           week_start?: string | null
         }
         Update: {
+          guests_choose_area?: boolean
+          terrace_from?: string
+          terrace_to?: string
           address?: string | null
           available_languages?: string[] | null
           bank_account_holder?: string | null
@@ -1638,6 +1647,15 @@ export type Database = {
       }
     }
     Functions: {
+      save_service_areas: {
+        Args: {
+          guests_choose: boolean
+          open_rooms: string[]
+          season_from: string
+          season_to: string
+        }
+        Returns: undefined
+      }
       cancel_event: {
         Args: { p_event_id: string; p_restaurant_id: string }
         Returns: string[]

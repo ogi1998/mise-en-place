@@ -5,7 +5,6 @@ import { getAvailableSlots } from '@/services/widget/availability'
 
 const querySchema = z.object({
   date: z.iso.date(),
-  serviceAreaId: z.guid(),
   restaurantId: z.guid(),
   partySize: z.coerce.number().int().min(1).max(500).default(2),
 })

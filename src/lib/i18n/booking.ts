@@ -1,3 +1,4 @@
+import type { AreaWish } from '@/lib/bookings'
 import type { Language } from './languages'
 
 /** Texts of the table booking page. */
@@ -16,6 +17,7 @@ export type BookingTexts = {
   /** The word after the number: 2 → 'guests' */
   guests: (n: number) => string
   preferred_area: string
+  areas: Record<AreaWish, string>
 
   events_title: string
   events_book: string
@@ -99,11 +101,12 @@ const sl: BookingTexts = {
     return 'gostov'
   },
   preferred_area: 'Želeni prostor',
+  areas: { inside: 'Znotraj', terrace: 'Terasa' },
   events_title: 'Prihajajoči dogodki',
   events_book: 'Rezerviraj',
   events_seats: (n) => `št. mest: ${n}`,
   party_title: 'Koliko vas bo?',
-  party_subtitle: 'Izberite število gostov in želeni prostor.',
+  party_subtitle: 'Izberite število gostov.',
   date_title: 'Izberite datum in uro',
   date_label: 'Datum',
   date_select_placeholder: 'Izberite datum',
@@ -173,11 +176,12 @@ const en: BookingTexts = {
   optional: 'optional',
   guests: (n) => (n === 1 ? 'guest' : 'guests'),
   preferred_area: 'Preferred area',
+  areas: { inside: 'Inside', terrace: 'Terrace' },
   events_title: 'Upcoming events',
   events_book: 'Book',
   events_seats: (n) => `${n} seats`,
   party_title: 'How many guests?',
-  party_subtitle: 'Select your party size and preferred area.',
+  party_subtitle: 'Select your party size.',
   date_title: 'Pick a date and time',
   date_label: 'Date',
   date_select_placeholder: 'Select a date',
@@ -247,11 +251,12 @@ const it: BookingTexts = {
   optional: 'facoltativo',
   guests: (n) => (n === 1 ? 'ospite' : 'ospiti'),
   preferred_area: 'Area preferita',
+  areas: { inside: 'All’interno', terrace: 'Terrazza' },
   events_title: 'Prossimi eventi',
   events_book: 'Prenota',
   events_seats: (n) => (n === 1 ? '1 posto' : `${n} posti`),
   party_title: 'In quanti siete?',
-  party_subtitle: 'Scegliete il numero di ospiti e l’area preferita.',
+  party_subtitle: 'Scegliete il numero di ospiti.',
   date_title: 'Scegliete data e ora',
   date_label: 'Data',
   date_select_placeholder: 'Scegliete una data',
@@ -321,11 +326,12 @@ const de: BookingTexts = {
   optional: 'optional',
   guests: (n) => (n === 1 ? 'Gast' : 'Gäste'),
   preferred_area: 'Bevorzugter Bereich',
+  areas: { inside: 'Innen', terrace: 'Terrasse' },
   events_title: 'Kommende Veranstaltungen',
   events_book: 'Buchen',
   events_seats: (n) => (n === 1 ? '1 Platz' : `${n} Plätze`),
   party_title: 'Wie viele Gäste?',
-  party_subtitle: 'Wählen Sie die Anzahl der Gäste und den gewünschten Bereich.',
+  party_subtitle: 'Wählen Sie die Anzahl der Gäste.',
   date_title: 'Datum und Uhrzeit wählen',
   date_label: 'Datum',
   date_select_placeholder: 'Datum wählen',

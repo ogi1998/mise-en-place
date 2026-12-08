@@ -16,13 +16,11 @@ const MODULE_DEFAULTS = {
   vouchers: true,
   guest_limit: true,
   opening_hours: true,
+  service_areas: true,
 
   // Kept but hidden (client decision, #81).
   floor_plan: false,
   tables: false,
-
-  // Old v4 settings, off until their replacements land.
-  service_areas: false, // #65 Inside and Terrace
 }
 
 /** Single fields inside a module that can be hidden on their own. */

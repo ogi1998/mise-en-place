@@ -20,7 +20,6 @@ export const bookingCreateSchema = z
     start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
     minutes: z.number().int().min(MIN_MINUTES).max(MAX_MINUTES).default(STANDARD_MINUTES),
     party_size: z.number().int().min(1).max(500),
-    area_id: z.guid(),
     guest_id: z.guid().nullable(),
     over_limit,
     /** "Add anyway": staff saw that the restaurant is closed. */

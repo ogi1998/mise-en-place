@@ -10,15 +10,17 @@ import StepConfirmation from '@/components/widget/steps/StepConfirmation'
 import GuestShell, { type GuestRestaurant } from '@/components/guest/GuestShell'
 import EventsSection from '@/components/widget/EventsSection'
 import { useGuestLanguage } from '@/hooks/guest/useGuestLanguage'
+import type { AreaWish } from '@/lib/bookings'
 import { BOOKING_TEXTS } from '@/lib/i18n/booking'
 import type { Language } from '@/lib/i18n/languages'
-import type { WidgetServiceArea, WidgetEvent } from '@/services/widget/types'
+import type { WidgetEvent } from '@/services/widget/types'
 
 type Step = 'party-size' | 'datetime' | 'lookup' | 'guest-details' | 'otp' | 'confirmation'
 
 export type BookingState = {
   partySize: number
-  serviceAreaId: string
+  /** null = the guest isn't asked on this date */
+  areaWish: AreaWish | null
   date: string
   slot: string
   guestUserId: string | null
@@ -35,7 +37,7 @@ export type BookingState = {
 
 const INITIAL_STATE: BookingState = {
   partySize: 2,
-  serviceAreaId: '',
+  areaWish: null,
   date: '',
   slot: '',
   guestUserId: null,
@@ -55,7 +57,6 @@ const STEPS: Step[] = ['party-size', 'datetime', 'lookup', 'guest-details', 'otp
 type Props = {
   restaurantId: string
   restaurant: GuestRestaurant & { slug: string }
-  serviceAreas: WidgetServiceArea[]
   events: WidgetEvent[]
   /** Days that can't be picked, 'YYYY-MM-DD'. */
   closedDays: string[]
@@ -66,17 +67,13 @@ type Props = {
 export default function BookingWidget({
   restaurantId,
   restaurant,
-  serviceAreas,
   events,
   closedDays,
   languages,
   initialLanguage,
 }: Props) {
   const [step, setStep] = useState<Step>('party-size')
-  const [booking, setBooking] = useState<BookingState>({
-    ...INITIAL_STATE,
-    serviceAreaId: serviceAreas[0]?.id ?? '',
-  })
+  const [booking, setBooking] = useState<BookingState>(INITIAL_STATE)
   const [language, setLanguage] = useGuestLanguage(initialLanguage)
 
   const t = BOOKING_TEXTS[language]
@@ -167,7 +164,6 @@ export default function BookingWidget({
           {step === 'party-size' && (
             <StepPartySize
               booking={booking}
-              serviceAreas={serviceAreas}
               onChange={updateBooking}
               onNext={nextStep}
               t={t}

@@ -1,4 +1,6 @@
 import 'server-only'
+import { AREA_WISHES } from '@/lib/bookings'
+import { BOOKING_TEXTS } from '@/lib/i18n/booking'
 import { toLanguage } from '@/lib/i18n/languages'
 import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
@@ -19,7 +21,7 @@ const RESTAURANT = `id, name, email, notify_voucher_order, notify_voucher_paid, 
 export async function notifyNewBooking(bookingId: string) {
   const { data, error } = await createAdminSupabaseClient()
     .from('bookings')
-    .select('id, booking_number, booking_date, start_time, party_size, notes, allergens, language, guests(first_name, last_name, email, phone), service_areas(name), restaurants(id, name, email, notify_new_booking)')
+    .select('id, booking_number, booking_date, start_time, party_size, notes, allergens, language, area_wish, guests(first_name, last_name, email, phone), restaurants(id, name, email, notify_new_booking)')
     .eq('id', bookingId)
     .single()
   if (error || !data?.restaurants) return console.error('[messages] booking not found', bookingId, error)
@@ -30,7 +32,8 @@ export async function notifyNewBooking(bookingId: string) {
     date: data.booking_date,
     startTime: data.start_time,
     partySize: data.party_size,
-    area: data.service_areas?.name ?? null,
+    // Only in the owner's notice, which is Slovenian.
+    area: AREA_WISHES.filter((area) => area === data.area_wish).map((area) => BOOKING_TEXTS.sl.areas[area])[0] ?? null,
     firstName: data.guests?.first_name ?? null,
     lastName: data.guests?.last_name ?? null,
     email: data.guests?.email ?? null,

@@ -18,18 +18,16 @@ export async function POST(request: NextRequest) {
 
   const parsed = bookingCreateSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return refuse('Some of the details are not valid.', 400)
-  const { date, start, minutes, area_id, on_closed_date, ...booking } = parsed.data
+  const { date, start, minutes, on_closed_date, ...booking } = parsed.data
 
   const times = bookingTimes(date, timeToMinutes(start), minutes)
   if (!times) return refuse('Bookings last at least 30 minutes and end by 23:59. Please choose an earlier start.', 400)
 
-  // The server's key below can write anything, so both must be this restaurant's. The manager reads only their own guests.
-  const [area, guest] = await Promise.all([
-    supabase.from('service_areas').select('id').eq('id', area_id).eq('restaurant_id', restaurantId).maybeSingle(),
-    booking.guest_id ? supabase.from('guests').select('id').eq('id', booking.guest_id).maybeSingle() : null,
-  ])
-  if (!area.data) return refuse('This area no longer exists.', 400)
-  if (guest && !guest.data) return refuse('This guest no longer exists.', 400)
+  // The server's key below can write anything. The manager reads only their own guests.
+  if (booking.guest_id) {
+    const { data: guest } = await supabase.from('guests').select('id').eq('id', booking.guest_id).maybeSingle()
+    if (!guest) return refuse('This guest no longer exists.', 400)
+  }
 
   // Only closed dates ask. Staff book at any time on other days, also when the opening hours say closed.
   if (!on_closed_date) {
@@ -41,7 +39,7 @@ export async function POST(request: NextRequest) {
 
   const { data, error } = await createAdminSupabaseClient()
     .from('bookings')
-    .insert({ ...booking, ...times, restaurant_id: restaurantId, service_area_id: area_id, booking_date: date, status: 'confirmed', source: 'manual' })
+    .insert({ ...booking, ...times, restaurant_id: restaurantId, booking_date: date, status: 'confirmed', source: 'manual' })
     .select('id, booking_number')
     .single()
   if (error?.message.includes(DAY_FULL)) return dayFullResponse(supabase, restaurantId, date, booking.party_size)

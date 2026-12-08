@@ -1,4 +1,4 @@
-import { addDays, dayOfWeek } from './dates'
+import { addDays, dayOfWeek, isInSeason } from './dates'
 
 /**
  * Opening hours (#64): when guests can book online, what the Timetable shows and what the guest page says. Staff may
@@ -110,9 +110,7 @@ export function holidayDate(on: string, year: number): string {
 }
 
 export function isSummer({ summer_from, summer_to }: Pick<OpeningHours, 'summer_from' | 'summer_to'>, date: string): boolean {
-  const day = date.slice(5)
-  // The season may go over New Year.
-  return summer_from < summer_to ? day >= summer_from && day <= summer_to : day >= summer_from || day <= summer_to
+  return isInSeason(date, summer_from, summer_to)
 }
 
 export type DayHours = {

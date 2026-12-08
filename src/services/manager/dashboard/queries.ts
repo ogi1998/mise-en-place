@@ -3,7 +3,7 @@ import { HOLDS_PLACE } from '@/lib/bookings'
 import type { BookingWithJoins } from './types'
 
 const BOOKING_SELECT = `
-  id, booking_number, status, party_size, start_time, end_time, notes, erased_at,
+  id, booking_number, status, party_size, start_time, end_time, notes, erased_at, area_wish,
   guests(first_name, last_name),
   service_areas(name)
 `

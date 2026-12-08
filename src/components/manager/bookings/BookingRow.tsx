@@ -1,5 +1,6 @@
 'use client'
 
+import { bookingArea } from '@/lib/bookings'
 import type { BookingListItem } from '@/services/manager/bookings/types'
 import { bookingGuestName } from '@/services/manager/bookings/guest-name'
 import { STATUS_LABELS, STATUS_COLORS } from '@/services/manager/bookings/utils'
@@ -34,7 +35,7 @@ export default function BookingRow({ booking, onClick }: Props) {
         {booking.party_size}
       </td>
       <td className="px-4 py-3 text-sm text-[#3a3528]">
-        {booking.service_areas?.name ?? '—'}
+        {bookingArea(booking) ?? '—'}
         {booking.table_note && <span className="text-[#a09880]"> · {booking.table_note}</span>}
       </td>
       <td className="px-4 py-3">

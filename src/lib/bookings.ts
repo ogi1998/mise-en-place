@@ -79,6 +79,13 @@ export function bookingTimes(date: string, startMinutes: number, length: number)
   }
 }
 
+// ─── Online booking ─────────────────────────────────────────────────────────
+
+/** Larger parties call the restaurant. */
+export const ONLINE_MAX_PARTY = 8
+/** How many days ahead guests can book. */
+export const ONLINE_DAYS = 60
+
 // ─── Table and area ──────────────────────────────────────────────────────────
 
 export const TABLE_NOTE_MAX = 24
@@ -93,3 +100,9 @@ export function isAtTable(booking: { table_note: string | null }, table: { name:
 export const AREA_WISHES = ['inside', 'terrace'] as const
 export type AreaWish = (typeof AREA_WISHES)[number]
 export const AREA_WISH_LABELS: Record<AreaWish, string> = { inside: 'Inside', terrace: 'Terrace' }
+
+/** The area on staff screens: the guests' wish. Bookings from before #65 without one show their room. */
+export function bookingArea({ area_wish, service_areas }: { area_wish: string | null; service_areas: { name: string } | null }): string | null {
+  const wish = AREA_WISHES.find((area) => area === area_wish)
+  return wish ? AREA_WISH_LABELS[wish] : service_areas?.name ?? null
+}

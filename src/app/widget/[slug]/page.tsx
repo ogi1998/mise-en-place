@@ -1,7 +1,8 @@
 import { getGuestLanguage, type LanguageSearchParams } from '@/lib/guest-language'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
-import { getRestaurantBySlug, getActiveServiceAreas, getUpcomingPublicEvents } from '@/services/widget/queries'
+import { getRestaurantBySlug, getUpcomingPublicEvents } from '@/services/widget/queries'
 import { notFound } from 'next/navigation'
+import { ONLINE_DAYS } from '@/lib/bookings'
 import { today } from '@/lib/dates'
 import { closedDays } from '@/lib/opening-hours'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
@@ -20,9 +21,8 @@ export default async function WidgetPage({ params, searchParams }: Props) {
   const restaurant = await getRestaurantBySlug(supabase, slug)
   if (!restaurant) notFound()
 
-  const [{ language, languages }, serviceAreas, events, opening] = await Promise.all([
+  const [{ language, languages }, events, opening] = await Promise.all([
     getGuestLanguage(restaurant.available_languages, searchParams),
-    getActiveServiceAreas(supabase, restaurant.id),
     getUpcomingPublicEvents(supabase, restaurant.id),
     getOpeningHours(createAdminSupabaseClient(), restaurant.id, today()),
   ])
@@ -31,9 +31,8 @@ export default async function WidgetPage({ params, searchParams }: Props) {
     <BookingWidgetLoader
       restaurantId={restaurant.id}
       restaurant={restaurant}
-      serviceAreas={serviceAreas}
       events={events}
-      closedDays={opening ? closedDays(opening.hours, opening.closedDates, today(), 366) : []}
+      closedDays={opening ? closedDays(opening.hours, opening.closedDates, today(), ONLINE_DAYS + 1) : []}
       languages={languages}
       initialLanguage={language}
     />
