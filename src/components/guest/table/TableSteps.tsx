@@ -106,7 +106,10 @@ export default function TableSteps({ slug, restaurantId, restaurant, days, today
     const answer = await response?.json().catch(() => null)
 
     // Stays "sending" until the private link has opened, so a second click can't book twice.
-    if (response?.status === 201 && answer?.path) return router.replace(answer.path)
+    if (response?.status === 201 && answer?.path) {
+      await login.signOut()
+      return router.replace(answer.path)
+    }
     setSending(false)
     setCode('')
     setIsCodeOpen(false)

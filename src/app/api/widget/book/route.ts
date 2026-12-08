@@ -3,7 +3,7 @@ import { bookingTimes, DAY_FULL, STANDARD_MINUTES } from '@/lib/bookings'
 import { enabledLanguages, pickLanguage } from '@/lib/i18n/languages'
 import { notifyNewBooking } from '@/lib/messages/notify'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
-import { getWidgetUser } from '@/lib/widget-auth'
+import { endWidgetLogin, getWidgetUser } from '@/lib/widget-auth'
 import { bookingRequestSchema } from '@/schemas/guest/booking'
 import { getAvailability } from '@/services/guest/table/availability'
 import { bookingPath } from '@/services/guest/table/booking-view'
@@ -16,7 +16,7 @@ const refuse = (reason: 'full' | 'off' | 'taken') => NextResponse.json({ reason 
 
 /**
  * A guest asks for a table; staff confirm or decline it. Needs a login (email code or Google): without it anyone could book
- * with someone else's email. 201 { path }: the guest's private link · 401 sign in again · 409 { reason }
+ * with someone else's email. One login is good for one booking. 201 { path }: the guest's private link · 401 sign in again · 409 { reason }
  */
 export async function POST(req: NextRequest) {
   const parsed = bookingRequestSchema.safeParse(await req.json().catch(() => null))
@@ -59,6 +59,7 @@ export async function POST(req: NextRequest) {
     return failed()
   }
 
+  await endWidgetLogin(req)
   after(() => notifyNewBooking(data.id))
   return NextResponse.json({ path: `${bookingPath(data.access_token)}?lang=${data.language}` }, { status: 201 })
 }
