@@ -54,14 +54,14 @@ export default function History({ guestId }: { guestId: string }) {
       </List>
       <List title="Vouchers" empty="No vouchers ordered.">
         {vouchers.map((voucher) => {
-          const isUnpaid = voucher.status === 'pending'
+          const isUnpaid = voucher.status === 'awaiting_payment'
           return (
             <Row
               key={voucher.id}
               href={openPath('/vouchers', voucher.id, 1)}
-              title={`${isUnpaid ? 'Order' : 'Voucher'} ${voucher.code}`}
+              title={`${voucher.code === voucher.order_number ? 'Order' : 'Voucher'} ${voucher.code}`}
               detail={[voucher.title, voucher.amount !== null && formatMoney(voucher.amount, 'en'), display.date(voucher.created_at), isUnpaid && 'voucher no. after payment']}
-              status={isUnpaid ? { label: 'Awaiting payment', tone: 'wait' } : STATUS[voucher.status]}
+              status={STATUS[voucher.status]}
             />
           )
         })}

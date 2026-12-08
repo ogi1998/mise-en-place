@@ -4,13 +4,11 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { X } from 'lucide-react'
-import { supabase } from '@/lib/supabase'
-import { createVoucher, updateVoucher } from '@/services/manager/vouchers/queries'
+import { sendChange } from '@/components/manager/send'
 import { voucherSchema, type VoucherFormData } from '@/schemas/manager/vouchers'
 import type { Voucher, VoucherType, DeliveryType } from '@/services/manager/vouchers/types'
 
 type Props = {
-  restaurantId: string
   voucher?: Voucher
   onClose: () => void
   onSaved: (voucher: Voucher) => void
@@ -41,10 +39,12 @@ const DELIVERY_TYPES: { value: DeliveryType; label: string }[] = [
 
 const inputClass = 'w-full px-3 py-2 text-sm border border-[#d8d3ca] rounded-md bg-white text-[#1a1a18] placeholder:text-[#a09880] focus:outline-none focus:border-[#1a1a18]'
 
-export default function VoucherModal({ restaurantId, voucher, onClose, onSaved }: Props) {
+export default function VoucherModal({ voucher, onClose, onSaved }: Props) {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const isEditing = !!voucher
+  // What was paid for stays; names and address can still be corrected.
+  const isFixed = !!voucher && voucher.status !== 'awaiting_payment'
 
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<VoucherFormData>({
     resolver: zodResolver(voucherSchema),
@@ -74,24 +74,10 @@ export default function VoucherModal({ restaurantId, voucher, onClose, onSaved }
     setSaving(true)
     setSaveError('')
 
-    const payload = {
-      ...data,
-      amount: data.type === 'value' ? data.amount : null,
-      courses: data.type === 'experience_menu' ? data.courses : null,
-      wine_guests: data.type === 'wine_pairing' ? data.wine_guests : null,
-      hotel_addon: data.type === 'experience_menu' ? (data.hotel_addon ?? false) : false,
-      delivery_address: data.delivery_type === 'physical' ? data.delivery_address : null,
-    }
-
-    if (isEditing) {
-      const { error } = await updateVoucher(supabase, voucher.id, payload)
-      if (error) { setSaveError(error); setSaving(false); return }
-      onSaved({ ...voucher, ...payload })
-    } else {
-      const { data: created, error } = await createVoucher(supabase, restaurantId, payload)
-      if (error || !created) { setSaveError(error ?? 'Failed to create'); setSaving(false); return }
-      onSaved(created)
-    }
+    const result = await sendChange<Voucher>(`/api/manager/vouchers${voucher ? `/${voucher.id}` : ''}`, voucher ? 'PUT' : 'POST', data)
+    setSaving(false)
+    if (result.error !== undefined) return setSaveError(result.error)
+    onSaved(result)
   }
 
   return (
@@ -110,8 +96,8 @@ export default function VoucherModal({ restaurantId, voucher, onClose, onSaved }
               {isEditing ? `Edit voucher ${voucher.code}` : 'New voucher'}
             </h2>
             {isEditing && (
-              <p className="text-xs text-[#7a7060] mt-0.5 capitalize">
-                Status: {voucher.status}
+              <p className="text-xs text-[#7a7060] mt-0.5">
+                {isFixed ? 'Issued, so what was bought can’t change any more.' : 'Awaiting payment'}
               </p>
             )}
           </div>
@@ -121,6 +107,7 @@ export default function VoucherModal({ restaurantId, voucher, onClose, onSaved }
         </div>
 
         <div className="p-5 space-y-5 max-h-[70vh] overflow-y-auto">
+          <fieldset disabled={isFixed} className="min-w-0 space-y-5 disabled:opacity-50">
           {/* Voucher type */}
           <div>
             <label className="block text-xs font-medium text-[#7a7060] mb-2">Voucher type</label>
@@ -219,6 +206,8 @@ export default function VoucherModal({ restaurantId, voucher, onClose, onSaved }
             </Field>
           )}
 
+          </fieldset>
+
           <div className="border-t border-[#e8e4dc] pt-4 space-y-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#a09880]">Buyer details</p>
             <Field label="Full name" error={errors.buyer_name?.message}>
@@ -301,12 +290,12 @@ export default function VoucherModal({ restaurantId, voucher, onClose, onSaved }
 
             {deliveryType === 'digital' && (
               <p className="text-[11px] text-[#7a7060]">
-                Voucher code will be emailed to {watch('buyer_email') || 'the buyer'} when activated.
+                The voucher number is emailed to {watch('buyer_email') || 'the buyer'} once it is paid.
               </p>
             )}
             {deliveryType === 'print' && (
               <p className="text-[11px] text-[#7a7060]">
-                A print-ready PDF will be emailed to the buyer when activated.
+                The buyer gets an email once it is paid.
               </p>
             )}
           </div>

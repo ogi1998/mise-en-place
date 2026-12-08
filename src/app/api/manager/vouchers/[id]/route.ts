@@ -1,0 +1,51 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { getApiManager } from '@/lib/manager-api'
+import { createAdminSupabaseClient } from '@/lib/supabase-admin'
+import { canDeleteVoucher, canEditVoucher, VOUCHER_STATUSES } from '@/lib/vouchers'
+import { voucherRow, voucherSchema } from '@/schemas/manager/vouchers'
+import { VOUCHER_CHANGED, VOUCHER_COLUMNS, voucherErrorMessage } from '@/services/manager/vouchers/queries'
+
+type Context = { params: Promise<{ id: string }> }
+
+const refuse = (error: string, status: number) => NextResponse.json({ error }, { status })
+
+/** Corrects the details. Once it is paid, the database refuses another type or amount. */
+export async function PUT(request: NextRequest, { params }: Context) {
+  const { id } = await params
+  const manager = await getApiManager('vouchers')
+  if (manager.response) return manager.response
+  const parsed = voucherSchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success || !z.guid().safeParse(id).success) return refuse('Some of the details are not valid.', 400)
+
+  const { data, error } = await createAdminSupabaseClient()
+    .from('vouchers')
+    .update({ ...voucherRow(parsed.data), updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('restaurant_id', manager.restaurantId)
+    .in('status', VOUCHER_STATUSES.filter(canEditVoucher))
+    .is('erased_at', null)
+    .select(VOUCHER_COLUMNS)
+    .maybeSingle()
+  if (error) return refuse(voucherErrorMessage(error), error.code === 'P0001' ? 409 : 500)
+  return data ? NextResponse.json(data) : refuse(VOUCHER_CHANGED, 409)
+}
+
+/** Only unpaid orders and gifts. Their number is never used again. */
+export async function DELETE(_: NextRequest, { params }: Context) {
+  const { id } = await params
+  const manager = await getApiManager('vouchers')
+  if (manager.response) return manager.response
+  if (!z.guid().safeParse(id).success) return refuse(VOUCHER_CHANGED, 404)
+
+  const { data, error } = await createAdminSupabaseClient()
+    .from('vouchers')
+    .delete()
+    .eq('id', id)
+    .eq('restaurant_id', manager.restaurantId)
+    .in('status', VOUCHER_STATUSES.filter(canDeleteVoucher))
+    .select('id')
+    .maybeSingle()
+  if (error) return refuse(voucherErrorMessage(error), 500)
+  return data ? NextResponse.json(data) : refuse(VOUCHER_CHANGED, 409)
+}

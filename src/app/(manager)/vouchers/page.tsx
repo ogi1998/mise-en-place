@@ -23,7 +23,6 @@ export default async function VouchersPage({ searchParams }: { searchParams: Ope
         key={key}
         openId={openId}
         initialVouchers={vouchers}
-        restaurantId={restaurantId}
         payee={getPayee(r)}
         vouchersEnabled={r?.vouchers_enabled ?? false}
       />

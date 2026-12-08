@@ -1,7 +1,7 @@
+import type { VoucherStatus } from '@/lib/vouchers'
 import type { Language } from '@/lib/i18n/languages'
 
 export type VoucherType = 'value' | 'experience_menu' | 'wine_pairing' | 'hotel_addon'
-export type VoucherStatus = 'pending' | 'active' | 'redeemed' | 'expired'
 export type DeliveryType = 'digital' | 'physical' | 'print'
 
 export type DeliveryAddress = {
@@ -27,14 +27,24 @@ export type Voucher = {
   buyer_phone: string | null
   recipient_name: string | null
   dedication: string | null
+  /** PR-2026-12, from the order on; null for gifts and vouchers issued already paid. */
+  order_number: string | null
+  /** DM-2026-11, only once it is paid; DM-2026-11A for a gift from the house. */
+  voucher_number: string | null
+  /** The voucher number, until then the order number. */
   code: string
+  is_gift: boolean
   /** Language of the buyer's messages. */
   language: Language
   status: VoucherStatus
+  /** 'YYYY-MM-DD' */
+  paid_on: string | null
   issued_at: string | null
   expires_at: string | null
   redeemed_at: string | null
   redeemed_by_guest_id: string | null
+  voided_at: string | null
+  void_reason: string | null
   created_at: string
   updated_at: string
 }

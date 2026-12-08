@@ -44,6 +44,9 @@ export type EmailTexts = {
 
   voucher: string
   voucher_number: string
+  order_number: string
+  validity: string
+  validity_unpaid: string
   order_subject: (restaurant: string) => string
   order_title: string
   order_intro: string
@@ -111,6 +114,9 @@ const sl: EmailTexts = {
   reference: 'Referenca',
   voucher: 'Darilni bon',
   voucher_number: 'Številka bona',
+  order_number: 'Številka naročila',
+  validity: 'Veljavnost',
+  validity_unpaid: '6 mesecev od plačila',
   order_subject: (r) => `Prejeli smo vaše naročilo darilnega bona – ${r}`,
   order_title: 'Naročilo je prejeto',
   order_intro: 'Hvala! Prejeli smo vaše naročilo darilnega bona.',
@@ -175,6 +181,9 @@ const en: EmailTexts = {
   reference: 'Reference',
   voucher: 'Gift voucher',
   voucher_number: 'Voucher number',
+  order_number: 'Order number',
+  validity: 'Validity',
+  validity_unpaid: '6 months from payment',
   order_subject: (r) => `We received your gift voucher order – ${r}`,
   order_title: 'Order received',
   order_intro: 'Thank you! We received your gift voucher order.',
@@ -239,6 +248,9 @@ const it: EmailTexts = {
   reference: 'Riferimento',
   voucher: 'Buono regalo',
   voucher_number: 'Numero del buono',
+  order_number: 'Numero dell’ordine',
+  validity: 'Validità',
+  validity_unpaid: '6 mesi dal pagamento',
   order_subject: (r) => `Abbiamo ricevuto il vostro ordine di un buono regalo – ${r}`,
   order_title: 'Ordine ricevuto',
   order_intro: 'Grazie! Abbiamo ricevuto il vostro ordine di un buono regalo.',
@@ -303,6 +315,9 @@ const de: EmailTexts = {
   reference: 'Referenz',
   voucher: 'Geschenkgutschein',
   voucher_number: 'Gutscheinnummer',
+  order_number: 'Bestellnummer',
+  validity: 'Gültigkeit',
+  validity_unpaid: '6 Monate ab Zahlung',
   order_subject: (r) => `Wir haben Ihre Gutscheinbestellung erhalten – ${r}`,
   order_title: 'Bestellung erhalten',
   order_intro: 'Vielen Dank! Wir haben Ihre Gutscheinbestellung erhalten.',

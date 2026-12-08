@@ -1,86 +1,38 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import type { Voucher } from './types'
-import { dayEnd, dayStart, today } from '@/lib/dates'
 
-const SELECT = 'id, restaurant_id, type, amount, courses, wines, wine_guests, hotel_addon, delivery_type, delivery_address, buyer_name, buyer_email, buyer_phone, recipient_name, dedication, code, language, status, issued_at, expires_at, redeemed_at, redeemed_by_guest_id, created_at, updated_at'
+export const VOUCHER_COLUMNS =
+  'id, restaurant_id, type, amount, courses, wines, wine_guests, hotel_addon, delivery_type, delivery_address, buyer_name, buyer_email, buyer_phone, recipient_name, dedication, order_number, voucher_number, code, is_gift, language, status, paid_on, issued_at, expires_at, redeemed_at, redeemed_by_guest_id, voided_at, void_reason, created_at, updated_at'
 
-async function generateCode(supabase: SupabaseClient, restaurantId: string): Promise<string> {
-  const year = today().slice(0, 4)
-
-  const { count } = await supabase
+export async function getVouchers(supabase: SupabaseClient, restaurantId: string): Promise<Voucher[]> {
+  const { data, error } = await supabase
     .from('vouchers')
-    .select('*', { count: 'exact', head: true })
-    .eq('restaurant_id', restaurantId)
-    .gte('created_at', dayStart(`${year}-01-01`).toISOString())
-    .lte('created_at', dayEnd(`${year}-12-31`).toISOString())
-
-  const seq = String((count ?? 0) + 1).padStart(3, '0')
-  return `#${seq}-${year}`
-}
-
-export async function getVouchers(
-  supabase: SupabaseClient,
-  restaurantId: string,
-): Promise<Voucher[]> {
-  const { data } = await supabase
-    .from('vouchers')
-    .select(SELECT)
+    .select(VOUCHER_COLUMNS)
     .eq('restaurant_id', restaurantId)
     .order('created_at', { ascending: false })
-
+  if (error) console.error('[getVouchers]', error)
   return (data ?? []) as Voucher[]
 }
 
-export async function createVoucher(
-  supabase: SupabaseClient,
-  restaurantId: string,
-  payload: Partial<Pick<Voucher, 'language'>> & Omit<Voucher, 'id' | 'restaurant_id' | 'code' | 'language' | 'status' | 'issued_at' | 'expires_at' | 'redeemed_at' | 'redeemed_by_guest_id' | 'created_at' | 'updated_at'>,
-): Promise<{ data: Voucher | null; error: string | null }> {
-  const code = await generateCode(supabase, restaurantId)
+type Order = Pick<
+  Voucher,
+  'type' | 'amount' | 'courses' | 'wines' | 'wine_guests' | 'hotel_addon' | 'delivery_type' | 'delivery_address' | 'buyer_name' | 'buyer_email' | 'buyer_phone' | 'recipient_name' | 'dedication'
+> & Partial<Pick<Voucher, 'language'>>
 
-  const { data, error } = await supabase
-    .from('vouchers')
-    .insert({ ...payload, restaurant_id: restaurantId, code, status: 'pending' })
-    .select(SELECT)
-    .single()
-
-  if (error) return { data: null, error: error.message }
-  return { data: data as Voucher, error: null }
+/** An order that waits for the payment. Only with the secret key, after the caller's own checks. The database gives the number. */
+export async function orderVoucher(admin: SupabaseClient, restaurantId: string, order: Order): Promise<Voucher | null> {
+  const { data, error } = await admin.from('vouchers').insert({ ...order, restaurant_id: restaurantId, status: 'awaiting_payment' }).select(VOUCHER_COLUMNS).single()
+  if (error) console.error('[orderVoucher]', error)
+  return data as Voucher | null
 }
 
-export async function updateVoucher(
-  supabase: SupabaseClient,
-  id: string,
-  payload: Partial<Omit<Voucher, 'id' | 'restaurant_id' | 'code' | 'created_at' | 'updated_at'>>,
-): Promise<{ error: string | null }> {
-  const { error } = await supabase
-    .from('vouchers')
-    .update(payload)
-    .eq('id', id)
+export const VOUCHER_CHANGED = 'This is not possible any more; someone has changed the voucher. Reload the page to see it.'
 
-  if (error) return { error: error.message }
-  return { error: null }
-}
-
-export async function redeemVoucher(
-  supabase: SupabaseClient,
-  id: string,
-): Promise<{ error: string | null }> {
-  return updateVoucher(supabase, id, {
-    status: 'redeemed',
-    redeemed_at: new Date().toISOString(),
-  })
-}
-
-export async function deleteVoucher(
-  supabase: SupabaseClient,
-  id: string,
-): Promise<{ error: string | null }> {
-  const { error } = await supabase
-    .from('vouchers')
-    .delete()
-    .eq('id', id)
-
-  if (error) return { error: error.message }
-  return { error: null }
+/** What went wrong, for staff; the real error goes to the log. */
+export function voucherErrorMessage(error: PostgrestError): string {
+  if (error.message === 'voucher_is_fixed') return 'This voucher is paid, so what was bought can’t change any more.'
+  if (error.message === 'voucher_paid_in_future') return 'The payment day can’t be in the future.'
+  if (error.message === 'voucher_status_not_allowed') return VOUCHER_CHANGED
+  console.error('[vouchers]', error)
+  return 'Not saved. Please try again.'
 }

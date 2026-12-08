@@ -198,7 +198,7 @@ export default function VoucherTemplate({ voucher, restaurantName }: Props) {
             </p>
             <p style={{ fontSize: '13px', color: '#f5f0e8', margin: 0 }}>
               {voucher.expires_at ? formatVoucherDate(voucher.expires_at) : (
-                <span style={{ color: 'rgba(245,240,232,0.3)', fontStyle: 'italic', fontSize: '12px' }}>Upon activation</span>
+                <span style={{ color: 'rgba(245,240,232,0.3)', fontStyle: 'italic', fontSize: '12px' }}>6 mesecev od plačila / 6 months from payment</span>
               )}
             </p>
           </div>

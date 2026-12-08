@@ -1436,7 +1436,7 @@ export type Database = {
           buyer_email: string
           buyer_name: string
           buyer_phone: string | null
-          code: string
+          code: string | null
           courses: number | null
           created_at: string
           dedication: string | null
@@ -1446,8 +1446,11 @@ export type Database = {
           expires_at: string | null
           hotel_addon: boolean
           id: string
+          is_gift: boolean
           issued_at: string | null
           language: string
+          order_number: string | null
+          paid_on: string | null
           recipient_name: string | null
           redeemed_at: string | null
           redeemed_by_guest_id: string | null
@@ -1455,6 +1458,9 @@ export type Database = {
           status: string
           type: string
           updated_at: string
+          void_reason: string | null
+          voided_at: string | null
+          voucher_number: string | null
           wine_guests: number | null
           wines: number | null
         }
@@ -1464,7 +1470,7 @@ export type Database = {
           buyer_email: string
           buyer_name: string
           buyer_phone?: string | null
-          code: string
+          code?: never
           courses?: number | null
           created_at?: string
           dedication?: string | null
@@ -1474,8 +1480,11 @@ export type Database = {
           expires_at?: string | null
           hotel_addon?: boolean
           id?: string
+          is_gift?: boolean
           issued_at?: string | null
           language?: string
+          order_number?: string | null
+          paid_on?: string | null
           recipient_name?: string | null
           redeemed_at?: string | null
           redeemed_by_guest_id?: string | null
@@ -1483,6 +1492,9 @@ export type Database = {
           status?: string
           type: string
           updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voucher_number?: string | null
           wine_guests?: number | null
           wines?: number | null
         }
@@ -1491,7 +1503,7 @@ export type Database = {
           buyer_email?: string
           buyer_name?: string
           buyer_phone?: string | null
-          code?: string
+          code?: never
           courses?: number | null
           created_at?: string
           dedication?: string | null
@@ -1501,8 +1513,11 @@ export type Database = {
           expires_at?: string | null
           hotel_addon?: boolean
           id?: string
+          is_gift?: boolean
           issued_at?: string | null
           language?: string
+          order_number?: string | null
+          paid_on?: string | null
           recipient_name?: string | null
           redeemed_at?: string | null
           redeemed_by_guest_id?: string | null
@@ -1510,6 +1525,9 @@ export type Database = {
           status?: string
           type?: string
           updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voucher_number?: string | null
           wine_guests?: number | null
           wines?: number | null
         }

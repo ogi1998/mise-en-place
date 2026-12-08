@@ -11,7 +11,7 @@ const FAILED = 'The guest could not be erased. Nothing was changed. Please try a
 /** Why the database refused; it checks and erases in one step. */
 const REFUSED: Record<string, string> = {
   guest_has_coming_visit: 'This guest has a booking or event today or later. Cancel it first, or erase them after the visit.',
-  guest_has_unpaid_voucher: 'This guest has a voucher order that isn’t paid. Activate or delete it in Vouchers first.',
+  guest_has_unpaid_voucher: 'This guest has a voucher order that isn’t paid. Mark it paid, cancel or delete it in Vouchers first.',
 }
 
 /** Removes a guest's personal data at this restaurant for good. Numbers, dates and amounts stay, as "Erased guest". */

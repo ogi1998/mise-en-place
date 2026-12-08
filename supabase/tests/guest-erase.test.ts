@@ -30,8 +30,8 @@ beforeEach(async () => {
     INSERT INTO public.guests (id, first_name, last_name, email, auth_user_id, internal_notes) VALUES ('${ANA}', 'Ana', 'Novak', 'ana@x.si', '${LOGIN}', 'from B'), ('${OTHER}', 'Bor', 'Kos', 'bor@x.si', NULL, NULL);
     INSERT INTO public.guest_book (id, restaurant_id, name, email, notes) VALUES ('${ENTRY}', '${A}', 'Ana Novak', 'ana@x.si', 'likes Teran');
     ${booking(PAST, A, ANA, -3)} ${booking(OTHERS, A, OTHER, -3)}
-    INSERT INTO public.vouchers (id, restaurant_id, type, amount, buyer_name, buyer_email, recipient_name, dedication, delivery_address, code, status)
-      VALUES ('${VOUCHER}', '${A}', 'value', 100, 'Ana Novak', 'ana@x.si', 'Mama', 'Vse najboljše', '{"street": "Trg 1"}', 'V1', 'active');
+    INSERT INTO public.vouchers (id, restaurant_id, type, amount, buyer_name, buyer_email, recipient_name, dedication, delivery_address, status)
+      VALUES ('${VOUCHER}', '${A}', 'value', 100, 'Ana Novak', 'ana@x.si', 'Mama', 'Vse najboljše', '{"street": "Trg 1"}', 'paid');
     INSERT INTO public.events (id, restaurant_id, name, kind, date, time_start, time_end, capacity, is_public) VALUES ('${EVENT}', '${A}', 'Wine', 'standalone', ${TODAY} - 5, '18:00', '22:00', 10, true);
     INSERT INTO public.event_signups (id, restaurant_id, event_id, reference, name, email, note, places, state, payment_method, amount_cents, paid_at)
       VALUES ('${SIGNUP}', '${A}', '${EVENT}', '', 'Ana Novak', 'ana@x.si', 'vegan', 2, 'confirmed', 'bank_transfer', 9000, now());
@@ -51,7 +51,7 @@ describe('erasing a guest', () => {
       { guest_id: null, notes: null, internal_notes: null, allergens: null, table_note: null, party_size: 2, status: 'seated', spend_amount: '80', erased_at: expect.any(Date) },
     ])
     expect(await rows('SELECT * FROM public.vouchers')).toMatchObject([
-      { buyer_name: 'Erased guest', buyer_email: '', recipient_name: null, dedication: null, delivery_address: null, code: 'V1', status: 'active', amount: '100' },
+      { buyer_name: 'Erased guest', buyer_email: '', recipient_name: null, dedication: null, delivery_address: null, code: expect.stringMatching(/^DM-/), status: 'paid', amount: '100' },
     ])
     const [signup] = await rows('SELECT * FROM public.event_signups')
     expect(signup).toMatchObject({ name: 'Erased guest', email: null, note: null, reference: before.reference, places: 2, amount_cents: 9000, state: 'confirmed', paid_at: expect.any(Date) })
@@ -120,7 +120,7 @@ describe('erasing a guest', () => {
     ['a coming event', `UPDATE public.events SET date = ${TODAY} + 1`, 'guest_has_coming_visit'],
     ['a place on a waiting list', `UPDATE public.events SET date = ${TODAY} + 1; UPDATE public.event_signups SET state = 'waiting'`, 'guest_has_coming_visit'],
     ['an event that ends after midnight', `UPDATE public.events SET date = ${TODAY} - 1, time_end = '01:00'`, 'guest_has_coming_visit'],
-    ['an unpaid voucher order', `UPDATE public.vouchers SET status = 'pending'`, 'guest_has_unpaid_voucher'],
+    ['an unpaid voucher order', `DELETE FROM public.vouchers; INSERT INTO public.vouchers (id, restaurant_id, type, amount, buyer_name, buyer_email) VALUES ('${VOUCHER}', '${A}', 'value', 100, 'Ana Novak', 'ana@x.si')`, 'guest_has_unpaid_voucher'],
   ])('is refused with %s, and changes nothing', async (_, change, reason) => {
     await exec(change)
     await expect(erase()).rejects.toThrow(reason)
@@ -162,20 +162,22 @@ describe('download', () => {
     expect(data.guest_book).toMatchObject({ name: 'Ana Novak', notes: 'likes Teran' })
     expect(data.contact_details).toMatchObject([{ first_name: 'Ana', email: 'ana@x.si' }])
     expect(data.bookings).toMatchObject([{ notes: 'by the window', internal_notes: 'difficult', area: 'Inside' }])
-    expect(data.vouchers).toMatchObject([{ code: 'V1', dedication: 'Vse najboljše' }])
+    expect(data.vouchers).toMatchObject([{ code: expect.stringMatching(/^DM-/), dedication: 'Vse najboljše' }])
     expect(data.event_signups).toMatchObject([{ event: 'Wine', note: 'vegan' }])
     expect(data.messages_sent.map(({ type }) => type).sort()).toEqual(['booking_received', 'event_signed_up', 'voucher_ready'])
     expect(JSON.stringify(data)).not.toMatch(/access_token|from B|bor@x|"(restaurant_|guest_)?id"/)
   })
 
   it('has no column that the document leaves out', async () => {
-    // Fill every column, because empty ones are not exported.
+    // Fill every column, because empty ones are not exported. The trigger keeps paid vouchers as they are.
+    await exec('ALTER TABLE public.vouchers DISABLE TRIGGER guard_voucher')
     for (const table of ['guest_book', 'guests', 'bookings', 'vouchers', 'event_signups']) {
       const empty = await rows(`SELECT column_name AS name, data_type AS type FROM information_schema.columns
-        WHERE table_schema = 'public' AND table_name = '${table}' AND is_nullable = 'YES' AND data_type <> 'uuid'`)
+        WHERE table_schema = 'public' AND table_name = '${table}' AND is_nullable = 'YES' AND data_type <> 'uuid' AND is_generated = 'NEVER'`)
       const value: Record<string, string> = { date: `'2026-01-01'`, 'timestamp with time zone': 'now()', 'time without time zone': `'18:00'`, jsonb: `'{}'`, ARRAY: `'{x}'`, text: `'12345678'`, boolean: 'true' }
       for (const { name, type } of empty) await exec(`UPDATE public.${table} SET ${name} = coalesce(${name}, ${value[type as string] ?? 1})`).catch(() => exec(`UPDATE public.${table} SET ${name} = 'sl' WHERE ${name} IS NULL`))
     }
+    await exec('ALTER TABLE public.vouchers ENABLE TRIGGER guard_voucher')
     const data = await download(MANAGER_A)
     expect(Object.keys(data.bookings[0]).length).toBeGreaterThan(20)
     expect(forgottenColumns(data as unknown as GuestExport)).toEqual([])
