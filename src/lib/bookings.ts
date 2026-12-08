@@ -41,6 +41,16 @@ export function statusAfter(action: BookingAction, booking: Pick<BookingState, '
 /** Error code of the routes and message of the database: the day has no room for this party. Staff may add it anyway. */
 export const DAY_FULL = 'day_full'
 
+/** Only a guard against typing errors (client, #81). The database has the same: the standard is 1–500, a day's own number 0–500. */
+export const MAX_GUEST_LIMIT = 500
+
+export const clampLimit = (value: number, min: 0 | 1) => Math.min(MAX_GUEST_LIMIT, Math.max(min, value))
+
+/** A typed limit, moved into the allowed range; null when it isn't a whole number. */
+export function readLimit(text: string, min: 0 | 1): number | null {
+  return /^\d+$/.test(text.trim()) ? clampLimit(Number(text), min) : null
+}
+
 export const guestsOf = (bookings: { status: string; party_size: number }[]) =>
   bookings.reduce((sum, { status, party_size }) => sum + (holdsPlace(status) ? party_size : 0), 0)
 

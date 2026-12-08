@@ -1,5 +1,5 @@
 import {
-  Bell, BookOpen, Calendar, CalendarClock, Clock, FileText, House, Map, Settings, SlidersHorizontal, Sparkles,
+  Bell, BookOpen, Calendar, CalendarClock, Clock, FileText, House, Map, Settings, Sparkles,
   TableProperties, Ticket, Users, Utensils, Globe, type LucideIcon,
 } from 'lucide-react'
 import type { NavIconName } from '@/config/navigation'
@@ -18,7 +18,6 @@ const ICONS: Record<NavIconName, LucideIcon> = {
   ticket: Ticket,
   clock: Clock,
   tables: TableProperties,
-  rules: SlidersHorizontal,
   general: Settings,
   bell: Bell,
   globe: Globe,

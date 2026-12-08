@@ -14,6 +14,7 @@ const MODULE_DEFAULTS = {
   guests: true,
   events: true,
   vouchers: true,
+  guest_limit: true,
   schedule: true,
 
   // Kept but hidden (client decision, #81).
@@ -21,7 +22,6 @@ const MODULE_DEFAULTS = {
   tables: false,
 
   // Old v4 settings, off until their replacements land.
-  rules: false, // #63 Guest limit
   special_days: false, // #64 Opening hours
   service_areas: false, // #65 Inside and Terrace
 }
