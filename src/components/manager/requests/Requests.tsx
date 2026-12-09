@@ -51,7 +51,7 @@ function write(key: string, value: string) {
 
 type Props = { restaurantId: string; /** null = the restaurant has no bookings module */ initial: BookingRequest[] | null; openedAt: number; children: ReactNode }
 
-/** One list of open requests for the whole staff app: Home, the Requests view, the number in the menu and the popup. */
+/** One list of open requests for the whole staff app: Needs you on Home, the number in the menu and the popup. */
 export function RequestsProvider({ restaurantId, initial, openedAt, children }: Props) {
   const { preferences } = usePreferences()
   const [{ requests, now }, setLoaded] = useState({ requests: initial ?? [], now: openedAt })

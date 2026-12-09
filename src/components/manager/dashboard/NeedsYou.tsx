@@ -18,7 +18,6 @@ import { bookingGuestName } from '@/services/manager/bookings/guest-name'
 import { packageName } from '@/services/manager/bookings/package'
 
 const SHOWN = 3
-const ALL = '/bookings?view=requests'
 
 /** The requests whose visit comes first, with the answer right here. */
 export default function NeedsYou() {
@@ -30,12 +29,13 @@ export default function NeedsYou() {
   const today = dateOf(new Date(now))
 
   return (
-    <Tile title="Needs you" icon={BellRing} link={{ href: ALL, label: requests.length > SHOWN ? `All ${requests.length} requests` : 'Requests' }}>
+    // The rest are on the Timetable, on their days; the earliest comes first here and there (#147).
+    <Tile title="Needs you" icon={BellRing} link={{ href: requests[0] ? `/timetable?date=${requests[0].booking_date}` : '/timetable', label: requests.length > SHOWN ? `All ${requests.length} on the Timetable` : 'Timetable' }}>
       {requests.length === 0 && <p className="border-t border-line pt-3.5 text-ui text-muted">Nothing is waiting for you.</p>}
       <ul>
         {requests.slice(0, SHOWN).map((request) => (
           <li key={request.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-t border-line py-3">
-            <Link href={openPath('/bookings', request.id, now, request.booking_date)} className="min-w-0 flex-[1_1_180px] rounded-chip hover:underline focus-visible:outline-2 focus-visible:outline-accent">
+            <Link href={openPath('/timetable', request.id, now, request.booking_date)} className="min-w-0 flex-[1_1_180px] rounded-chip hover:underline focus-visible:outline-2 focus-visible:outline-accent">
               <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
                 {bookingGuestName(request)}
                 {request.booking_date === today && <Chip tone="risk">Today, {startsText(request.start_time, now)}</Chip>}

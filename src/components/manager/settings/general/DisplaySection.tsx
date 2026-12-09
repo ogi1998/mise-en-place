@@ -38,7 +38,6 @@ export default function DisplaySection() {
             { value: 'home', label: 'Home' },
             { value: 'timetable', label: 'Timetable' },
             { value: 'calendar', label: 'Calendar' },
-            { value: 'bookings', label: 'Bookings' },
           ]}
           onChange={(value) => setPreference('startPage', value)}
         />

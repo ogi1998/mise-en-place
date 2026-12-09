@@ -12,8 +12,8 @@ describe('search results', () => {
     ['signup', 'held', '/events'],
     ['voucher', 'expired', '/vouchers'],
     ['booking', 'confirmed', '/timetable'],
-    ['booking', 'cancelled', '/bookings'],
-    ['booking', 'no_show', '/bookings'],
+    ['booking', 'cancelled', '/timetable'],
+    ['booking', 'no_show', '/timetable'],
   ] as const)('%s %s opens %s', async (kind, status, page) => {
     const path = resultPath({ kind, status, id: ID, on_date: '2026-12-09' }, 1)
     expect(path.split('?')[0]).toBe(page)
