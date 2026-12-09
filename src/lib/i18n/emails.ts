@@ -21,6 +21,10 @@ export type EmailTexts = {
   booking_confirmed: BookingMessage
   booking_declined: BookingMessage
   booking_cancelled: BookingMessage
+  booking_moved: BookingMessage
+  /** The old time of a moved booking. */
+  booking_before: string
+  booking_moved_note: string
   /** Staff accepted a booking with a package: the guest pays now. */
   booking_payment: BookingMessage
   booking_pay_in_time: string
@@ -103,6 +107,9 @@ const sl: EmailTexts = {
   booking_confirmed: { subject: (r) => `Vaša miza je potrjena – ${r}`, title: 'Vaša miza je potrjena', intro: 'Vašo rezervacijo smo potrdili. Veselimo se vašega obiska.' },
   booking_declined: { subject: (r) => `Mize žal ne moremo potrditi – ${r}`, title: 'Mize žal ne moremo potrditi', intro: 'Hvala za povpraševanje. Za izbrani termin vam žal ne moremo potrditi mize.' },
   booking_cancelled: { subject: (r) => `Vaša rezervacija je odpovedana – ${r}`, title: 'Vaša rezervacija je odpovedana', intro: 'Spodnjo rezervacijo smo odpovedali. Miza ni več rezervirana.' },
+  booking_moved: { subject: (r) => `Vaša rezervacija ima nov termin – ${r}`, title: 'Vaša rezervacija ima nov termin', intro: 'Vašo rezervacijo smo prestavili. Novi termin je:' },
+  booking_before: 'Prejšnji termin',
+  booking_moved_note: 'Če vam novi termin ne ustreza, se obrnite na restavracijo.',
   booking_payment: { subject: (r) => `Paket še plačajte – ${r}`, title: 'Sprejeli smo vašo rezervacijo, paket še plačajte', intro: 'Mizo in paket držimo za vas. Rezervacija bo potrjena, ko prejmemo plačilo.' },
   booking_pay_in_time: 'Če plačila ne prejmemo pravočasno, se rezervacija sprosti.',
   booking_link_pay: 'Na povezavi je tudi UPN QR koda za plačilo.',
@@ -175,6 +182,9 @@ const en: EmailTexts = {
   booking_confirmed: { subject: (r) => `Your table is confirmed – ${r}`, title: 'Your table is confirmed', intro: 'We have confirmed your booking. We look forward to seeing you.' },
   booking_declined: { subject: (r) => `Sorry, we can’t confirm a table – ${r}`, title: 'Sorry, we can’t confirm a table', intro: 'Thank you for your request. Unfortunately we can’t confirm a table for the time you chose.' },
   booking_cancelled: { subject: (r) => `Your booking is cancelled – ${r}`, title: 'Your booking is cancelled', intro: 'We have cancelled the booking below. The table is no longer booked.' },
+  booking_moved: { subject: (r) => `Your booking has a new time – ${r}`, title: 'Your booking has a new time', intro: 'We have moved your booking. This is the new time:' },
+  booking_before: 'Before',
+  booking_moved_note: 'If the new time doesn’t suit you, please contact the restaurant.',
   booking_payment: { subject: (r) => `Please pay for your package – ${r}`, title: 'We accepted your booking, please pay for the package', intro: 'We are holding the table and the package for you. Your booking is confirmed once we receive the payment.' },
   booking_pay_in_time: 'If the payment does not arrive in time, the booking is released.',
   booking_link_pay: 'The link also has the UPN QR code for the payment.',
@@ -247,6 +257,9 @@ const it: EmailTexts = {
   booking_confirmed: { subject: (r) => `Il vostro tavolo è confermato – ${r}`, title: 'Il vostro tavolo è confermato', intro: 'Abbiamo confermato la vostra prenotazione. Vi aspettiamo con piacere.' },
   booking_declined: { subject: (r) => `Purtroppo non possiamo confermare il tavolo – ${r}`, title: 'Purtroppo non possiamo confermare il tavolo', intro: 'Grazie per la richiesta. Purtroppo non possiamo confermare un tavolo per l’orario scelto.' },
   booking_cancelled: { subject: (r) => `La vostra prenotazione è annullata – ${r}`, title: 'La vostra prenotazione è annullata', intro: 'Abbiamo annullato la prenotazione qui sotto. Il tavolo non è più prenotato.' },
+  booking_moved: { subject: (r) => `La vostra prenotazione ha un nuovo orario – ${r}`, title: 'La vostra prenotazione ha un nuovo orario', intro: 'Abbiamo spostato la vostra prenotazione. Ecco il nuovo orario:' },
+  booking_before: 'Prima',
+  booking_moved_note: 'Se il nuovo orario non vi va bene, contattate il ristorante.',
   booking_payment: { subject: (r) => `Pagate il vostro pacchetto – ${r}`, title: 'Abbiamo accettato la prenotazione, ora pagate il pacchetto', intro: 'Teniamo per voi il tavolo e il pacchetto. La prenotazione sarà confermata al ricevimento del pagamento.' },
   booking_pay_in_time: 'Se il pagamento non arriva in tempo, la prenotazione decade.',
   booking_link_pay: 'Nel link trovate anche il codice QR UPN per il pagamento.',
@@ -319,6 +332,9 @@ const de: EmailTexts = {
   booking_confirmed: { subject: (r) => `Ihr Tisch ist bestätigt – ${r}`, title: 'Ihr Tisch ist bestätigt', intro: 'Wir haben Ihre Reservierung bestätigt und freuen uns auf Ihren Besuch.' },
   booking_declined: { subject: (r) => `Leider können wir keinen Tisch bestätigen – ${r}`, title: 'Leider können wir keinen Tisch bestätigen', intro: 'Vielen Dank für Ihre Anfrage. Für die gewählte Zeit können wir Ihnen leider keinen Tisch bestätigen.' },
   booking_cancelled: { subject: (r) => `Ihre Reservierung ist storniert – ${r}`, title: 'Ihre Reservierung ist storniert', intro: 'Wir haben die folgende Reservierung storniert. Der Tisch ist nicht mehr reserviert.' },
+  booking_moved: { subject: (r) => `Ihre Reservierung wurde verschoben – ${r}`, title: 'Ihre Reservierung wurde verschoben', intro: 'Wir haben Ihre Reservierung verschoben. Der neue Termin:' },
+  booking_before: 'Bisher',
+  booking_moved_note: 'Wenn Ihnen der neue Termin nicht passt, wenden Sie sich bitte an das Restaurant.',
   booking_payment: { subject: (r) => `Bitte bezahlen Sie Ihr Paket – ${r}`, title: 'Wir haben Ihre Reservierung angenommen, bitte bezahlen Sie das Paket', intro: 'Wir halten den Tisch und das Paket für Sie frei. Die Reservierung ist bestätigt, sobald die Zahlung eingegangen ist.' },
   booking_pay_in_time: 'Wenn die Zahlung nicht rechtzeitig eingeht, verfällt die Reservierung.',
   booking_link_pay: 'Unter dem Link finden Sie auch den UPN-QR-Code für die Zahlung.',

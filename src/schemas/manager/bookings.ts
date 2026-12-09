@@ -40,6 +40,23 @@ export const bookingChangeSchema = z
   .strict()
   .refine((change) => Object.keys(change).length > 0)
 
+/** Body of POST /api/manager/bookings/[id]/move. */
+export const bookingMoveSchema = z
+  .object({
+    date: z.iso.date(),
+    /** On the Ljubljana clock */
+    start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    /** Only for Undo: the length it had. Left out, it keeps its length. */
+    minutes: z.number().int().min(1).max(MAX_MINUTES).optional(),
+    /** The start staff saw, so nobody moves a booking that someone else has just moved. */
+    moved_from: z.iso.datetime({ offset: true }),
+    over_limit,
+    on_closed_date: z.boolean().default(false),
+    tell_guest: z.boolean().default(false),
+    message: text(GUEST_MESSAGE_MAX).default(null),
+  })
+  .strict()
+
 /** Body of POST /api/manager/bookings/[id]/status. */
 export const bookingActionSchema = z
   .object({

@@ -26,10 +26,10 @@ const ALLOWED: Partial<Record<BookingStatus, BookingAction[]>> = {
 
 export type BookingState = { status: BookingStatus; previous_status: BookingStatus | null; start_time: string }
 
-/** What staff may do with a booking now. No-show and Cancelled can be undone until the end of the booking's day; Declined is final. */
+/** What staff may do with a booking now. Seated, No-show and Cancelled can be undone until the end of the booking's day; Declined is final. */
 export function bookingActions({ status, previous_status, start_time }: BookingState, now = new Date()): BookingAction[] {
-  if (status === 'no_show' || status === 'cancelled') return previous_status && dateOf(start_time) >= today(now) ? ['undo'] : []
-  return ALLOWED[status] ?? []
+  const undo: BookingAction[] = ['seated', 'no_show', 'cancelled'].includes(status) && previous_status && dateOf(start_time) >= today(now) ? ['undo'] : []
+  return [...undo, ...(ALLOWED[status] ?? [])]
 }
 
 /** A package is paid in advance (#59), so a booking with one isn't confirmed before that. */
@@ -79,7 +79,7 @@ export const STANDARD_MINUTES = 120
 export const MIN_MINUTES = 30
 export const MAX_MINUTES = 8 * 60
 
-const LAST_MINUTE = 23 * 60 + 59
+export const LAST_MINUTE = 23 * 60 + 59
 /** A later booking would be shorter than the shortest one. */
 export const LATEST_START = LAST_MINUTE - MIN_MINUTES
 

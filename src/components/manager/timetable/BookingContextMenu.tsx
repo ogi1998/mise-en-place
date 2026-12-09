@@ -1,89 +1,69 @@
-'use client';
+'use client'
 
-import { bookingGuestName } from '@/services/manager/bookings/guest-name';
-import { actionLabel } from '@/hooks/manager/bookings/useBookingChanges';
-import { bookingActions, type BookingAction } from '@/lib/bookings';
-import { useEffect, useRef, useState } from 'react';
-import type { TimetableBooking } from '@/services/manager/timetable/types';
+import { useEffect, useRef, useState } from 'react'
+import { cn } from '@/components/ui/cn'
+import { actionLabel } from '@/hooks/manager/bookings/useBookingChanges'
+import { bookingActions, type BookingAction } from '@/lib/bookings'
+import { plural } from '@/lib/plural'
+import { bookingGuestName } from '@/services/manager/bookings/guest-name'
+import type { TimetableBooking } from '@/services/manager/timetable/types'
 
-export type MenuAction = 'edit' | 'duplicate' | 'clear_table' | BookingAction;
+export type MenuAction = 'edit' | 'duplicate' | 'clear_table' | BookingAction
 
-const ITEM = 'w-full text-left px-3 py-1.5 text-[12px] hover:bg-[#faf9f6] transition-colors';
+type Props = { x: number; y: number; booking: TimetableBooking; onAction: (action: MenuAction) => void; onClose: () => void }
 
-type Props = {
-	x: number;
-	y: number;
-	booking: TimetableBooking;
-	onAction: (action: MenuAction) => void;
-	onClose: () => void;
-};
+const RISKY: MenuAction[] = ['decline', 'no_show', 'cancel']
 
+/** Right-click on a booking (the client wants to keep it, #81). */
 export default function BookingContextMenu({ x, y, booking, onAction, onClose }: Props) {
-	const menuRef = useRef<HTMLDivElement>(null);
-	const [asksToDecline, setAsksToDecline] = useState(false);
+  const menu = useRef<HTMLDivElement>(null)
+  const [asksToDecline, setAsksToDecline] = useState(false)
 
-	const clampedX = Math.min(x, window.innerWidth - 180);
-	const clampedY = Math.min(y, window.innerHeight - 330);
+  // The browser closes it on Escape and a click elsewhere. Placed once its size is known, so it never leaves the screen.
+  useEffect(() => {
+    const element = menu.current
+    if (!element) return
+    element.showPopover()
+    element.style.left = `${Math.max(8, Math.min(x, window.innerWidth - element.offsetWidth - 8))}px`
+    element.style.top = `${Math.max(8, Math.min(y, window.innerHeight - element.offsetHeight - 8))}px`
+    element.querySelector('button')?.focus()
+  }, [x, y, booking.id])
 
-	useEffect(() => {
-		function handleClick(e: MouseEvent) {
-			if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-				onClose();
-			}
-		}
-		document.addEventListener('mousedown', handleClick);
-		return () => document.removeEventListener('mousedown', handleClick);
-	}, [onClose]);
+  function pick(action: MenuAction) {
+    if (action === 'decline' && !asksToDecline) return setAsksToDecline(true) // final, so it asks first
+    onAction(action)
+    onClose()
+  }
 
-	function handleAction(action: MenuAction) {
-		if (action === 'decline' && !asksToDecline) return setAsksToDecline(true); // final, so it asks first
-		onAction(action);
-		onClose();
-	}
+  const items: { action: MenuAction; label: string }[] = [
+    { action: 'edit', label: 'Open' },
+    { action: 'duplicate', label: 'Duplicate' },
+    ...bookingActions(booking).map((action) => ({ action, label: action === 'decline' && asksToDecline ? 'Yes, decline' : actionLabel(action, booking) })),
+    ...(booking.table_note ? [{ action: 'clear_table' as const, label: 'Remove table' }] : []),
+  ]
 
-	const guestName = bookingGuestName(booking);
-
-	return (
-		<div
-			ref={menuRef}
-			className='fixed z-[9999] shadow-lg border border-[#e8e4dc] rounded-xl bg-white overflow-hidden'
-			style={{ left: clampedX, top: clampedY, width: 168 }}>
-			<div className='px-3 py-2 border-b border-[#e8e4dc]'>
-				<p className='text-[11px] font-semibold text-[#1a1a18] truncate'>{guestName}</p>
-				<p className='text-[10px] text-[#a09880]'>{booking.booking_number} · {booking.party_size}p</p>
-			</div>
-
-			<div className='py-1'>
-				<button
-					className={`${ITEM} text-[#1a1a18]`}
-					onClick={() => handleAction('edit')}>
-					Edit booking
-				</button>
-				<button
-					className={`${ITEM} text-[#1a1a18]`}
-					onClick={() => handleAction('duplicate')}>
-					Duplicate
-				</button>
-			</div>
-
-			<div className='border-t border-[#e8e4dc] py-1'>
-				{bookingActions(booking).map((action) => (
-					<button
-						key={action}
-						className={`${ITEM} ${['decline', 'no_show', 'cancel'].includes(action) ? 'text-red-600' : 'text-[#1a1a18]'}`}
-						onClick={() => handleAction(action)}>
-						{action === 'decline' && asksToDecline ? 'Yes, decline' : actionLabel(action, booking)}
-					</button>
-				))}
-			</div>
-
-			{booking.table_note && (
-				<div className='border-t border-[#e8e4dc] py-1'>
-					<button className={`${ITEM} text-[#7a7060]`} onClick={() => handleAction('clear_table')}>
-						Remove table
-					</button>
-				</div>
-			)}
-		</div>
-	);
+  return (
+    <div
+      ref={menu}
+      popover="auto"
+      aria-label={`Actions for ${bookingGuestName(booking)}`}
+      onToggle={(event) => { if (event.newState === 'closed') onClose() }}
+      className="fixed inset-auto m-0 w-48 rounded-control border border-line-strong bg-panel p-1 text-ink shadow-xl"
+    >
+      <p className="border-b border-line px-3 pt-1.5 pb-2 text-ui font-semibold">
+        <span className="block truncate">{bookingGuestName(booking)}</span>
+        <span className="block text-label font-normal text-muted tabular-nums">{booking.booking_number} · {plural(booking.party_size, 'guest')}</span>
+      </p>
+      {items.map(({ action, label }) => (
+        <button
+          key={action}
+          type="button"
+          onClick={() => pick(action)}
+          className={cn('flex h-9 w-full cursor-pointer items-center rounded-chip px-3 text-left text-ui hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent', RISKY.includes(action) && 'text-risk')}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
 }

@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { TimetableTable } from '@/services/manager/timetable/types';
 import { INFORMED, type BookingChanges } from '@/hooks/manager/bookings/useBookingChanges';
 import { useToast } from '@/components/ui/Toast';
 import AreaWishSelect from '@/components/manager/ui/AreaWishSelect';
@@ -16,7 +15,6 @@ type GuestResult = {
 };
 
 type Props = {
-	table: TimetableTable;
 	restaurantId: string;
 	date: string;
 	startTime: string;
@@ -31,7 +29,6 @@ const durationLabel = (minutes: number) => [minutes >= 60 && `${Math.floor(minut
 const CONTROL = 'w-full rounded-lg border border-[#e8e4dc] bg-[#faf9f6] px-3 py-2 text-[13px] text-[#1a1a18] focus:outline-none focus:border-[#1a1a18]';
 
 export default function NewBookingModal({
-	table,
 	restaurantId,
 	date,
 	startTime: initialStartTime,
@@ -41,13 +38,13 @@ export default function NewBookingModal({
 }: Props) {
 	const [startTime, setStartTime] = useState(initialStartTime);
 	const [duration, setDuration] = useState(STANDARD_MINUTES);
-	const [partySize, setPartySize] = useState(table.min_seats);
+	const [partySize, setPartySize] = useState(2);
 	const [isWalkIn, setIsWalkIn] = useState(true);
 	const [guestSearch, setGuestSearch] = useState('');
 	const [selectedGuest, setSelectedGuest] = useState<GuestResult | null>(null);
 	const [guestResults, setGuestResults] = useState<GuestResult[]>([]);
 	const [notes, setNotes] = useState('');
-	const [tableNote, setTableNote] = useState(table.name.slice(0, TABLE_NOTE_MAX));
+	const [tableNote, setTableNote] = useState('');
 	const [areaWish, setAreaWish] = useState<AreaWish | null>(null);
 	const [sendsConfirmation, setSendsConfirmation] = useState(true);
 	const [saving, setSaving] = useState(false);
@@ -103,7 +100,7 @@ export default function NewBookingModal({
 				<div className='flex items-center justify-between border-b border-[#e8e4dc] px-5 py-4'>
 					<div>
 						<h2 className='text-[14px] font-semibold text-[#1a1a18]'>New Booking</h2>
-						<p className='text-[12px] text-[#a09880]'>{table.name} · {date}</p>
+						<p className='text-[12px] text-[#a09880]'>{date}</p>
 					</div>
 					<button
 						onClick={onClose}

@@ -10,6 +10,7 @@ describe('what staff may do', () => {
     expect(actions('requested')).toEqual(['confirm', 'decline', 'seat', 'no_show', 'cancel'])
     expect(actions('confirmed')).toEqual(['seat', 'no_show', 'cancel'])
     expect(actions('seated')).toEqual(['cancel'])
+    expect(actions('seated', 'confirmed')).toEqual(['undo', 'cancel'])
     expect(actions('declined')).toEqual([])
   })
   it('undoes a no-show or cancellation until the end of the day in Ljubljana', () => {
