@@ -3,6 +3,7 @@ import EventsTile from '@/components/manager/dashboard/EventsTile'
 import NeedsYou, { OpenRequestsFigure } from '@/components/manager/dashboard/NeedsYou'
 import VouchersTile from '@/components/manager/dashboard/VouchersTile'
 import { DateText } from '@/components/manager/layout/Preferences'
+import { NewReservationAction } from '@/components/manager/ui/NewReservation'
 import { PublicPageAction } from '@/components/manager/ui/PublicPage'
 import { Figure } from '@/components/manager/ui/Tile'
 import { guestsOf } from '@/lib/bookings'
@@ -43,6 +44,7 @@ export default async function DashboardPage() {
   return (
     <div className="mx-auto flex max-w-[1320px] flex-col gap-6">
       {restaurant && <PublicPageAction slug={restaurant.slug} />}
+      {hasBookings && isModuleEnabled({ id: restaurantId }, 'timetable') && <NewReservationAction />}
       <header>
         <p className="text-ui text-muted"><DateText value={todayDate} weekday="long" month="long" year={false} /></p>
         <h1 className="mt-1.5 text-[28px] leading-tight font-semibold tracking-tight text-ink">

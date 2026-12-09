@@ -80,9 +80,19 @@ it('says why a day is different', () => {
 
 it('suggests a start', () => {
   const services = [{ from: '12:00', to: '15:00', last: 60 }, { from: '18:00', to: '22:00', last: 90 }]
-  expect(clock(suggestedStart(services, 17 * 60 + 10))).toBe('17:30')
+  // Today: the next half hour, inside the opening hours.
+  expect(clock(suggestedStart(services, 9 * 60))).toBe('12:00')
+  expect(clock(suggestedStart(services, 12 * 60 + 40))).toBe('13:00')
+  expect(clock(suggestedStart(services, 13 * 60 + 40))).toBe('14:00')
+  expect(clock(suggestedStart(services, 14 * 60 + 10))).toBe('18:00')
   expect(clock(suggestedStart(services, 17 * 60 + 30))).toBe('18:00')
-  expect(clock(suggestedStart(services, 23 * 60 + 50))).toBe('23:00')
+  expect(clock(suggestedStart(services, 19 * 60 + 10))).toBe('19:30')
+  expect(clock(suggestedStart(services, 20 * 60 + 10))).toBe('20:30')
+  expect(clock(suggestedStart(services, 20 * 60 + 40))).toBe('20:30')
+  expect(clock(suggestedStart([], 17 * 60 + 10))).toBe('17:30')
+  expect(clock(suggestedStart([], 23 * 60 + 50))).toBe('23:00')
+  // Other days: dinner, else the first service, else 19:00.
   expect(clock(suggestedStart(services, null))).toBe('18:00')
+  expect(clock(suggestedStart([services[0]], null))).toBe('12:00')
   expect(clock(suggestedStart([], null))).toBe('19:00')
 })

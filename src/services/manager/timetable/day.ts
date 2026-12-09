@@ -1,6 +1,6 @@
 import { holdsPlace, LAST_MINUTE, LATEST_START, type AreaWish } from '@/lib/bookings'
 import { minutesOfDay } from '@/lib/dates'
-import type { DayHours, Service } from '@/lib/opening-hours'
+import { lastBooking, serviceName, type DayHours, type Service } from '@/lib/opening-hours'
 import type { TimetableBooking } from './types'
 import { timeToMinutes } from './utils'
 
@@ -92,11 +92,25 @@ export function dayNote({ services, source, label }: DayHours, time: (value: str
   return isClosed ? { text: 'Closed by the opening hours', isClosed } : null
 }
 
-/** When "New reservation" starts: today at the next half hour, on other days with the last service, else 19:00. `now`: minutes, only for today. */
+/**
+ * When a new booking starts (#76). Today: the next half hour, moved into the opening hours (before a service its opening,
+ * after the last booking time that time). Other days: the opening of dinner, else of the first service, else 19:00.
+ * `now`: minutes, only for today.
+ */
 export function suggestedStart(services: Service[], now: number | null): number {
-  if (now !== null) return Math.min(LATEST_START - (LATEST_START % 30), Math.ceil((now + 1) / 30) * 30)
-  const last = services.at(-1)
-  return last ? timeToMinutes(last.from) : 19 * 60
+  const sorted = [...services].sort((a, b) => a.from.localeCompare(b.from))
+  if (now === null) {
+    const service = sorted.find((one) => serviceName(one) === 'Dinner') ?? sorted[0]
+    return service ? timeToMinutes(service.from) : 19 * 60
+  }
+  const next = Math.min(LATEST_START - (LATEST_START % 30), Math.ceil((now + 1) / 30) * 30)
+  if (sorted.length === 0) return next
+  for (const service of sorted) {
+    const from = timeToMinutes(service.from), last = timeToMinutes(lastBooking(service))
+    if (next < from) return from
+    if (next <= last) return next
+  }
+  return timeToMinutes(lastBooking(sorted.at(-1)!))
 }
 
 export const clock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`

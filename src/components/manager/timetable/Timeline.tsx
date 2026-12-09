@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Users } from 'lucide-react'
 import { useDisplay } from '@/components/manager/layout/Preferences'
 import { STATUS } from '@/components/manager/ui/status'
@@ -8,6 +8,7 @@ import { cn } from '@/components/ui/cn'
 import { plural } from '@/lib/plural'
 import { bookingGuestName } from '@/services/manager/bookings/guest-name'
 import { clock, DAY_AREA_LABELS, draggedStart, endOf, lineCount, positionOf, startOf, timeAt, type DayArea, type Range } from '@/services/manager/timetable/day'
+import { draggedDraft, endOf as draftEnd, type Draft, type DraftGrip } from '@/services/manager/timetable/draft'
 import type { TimetableBooking } from '@/services/manager/timetable/types'
 
 type Props = {
@@ -22,8 +23,11 @@ type Props = {
   selectedId: string | null
   onOpen: (booking: TimetableBooking) => void
   onMenu: (booking: TimetableBooking, x: number, y: number) => void
-  /** Minutes since midnight */
-  onAdd: (start: number) => void
+  /** Minutes since midnight, and the line staff pointed at. */
+  onAdd: (start: number, line: number) => void
+  /** The new booking being filled in, when it is on this day. */
+  draft: Draft | null
+  onDraft: (times: Pick<Draft, 'start' | 'minutes'>) => void
   /** A booking was dropped at another time; it stays where it is until staff answer. */
   onMove: (booking: TimetableBooking, start: number) => void
   /** The move staff are being asked about */
@@ -39,7 +43,7 @@ const HOUR = 60
 const MIN_HOUR_WIDTH = 80
 
 /** Every booking on its own line. The line means nothing, and the end is only an estimate, so the bars fade out. */
-export default function Timeline({ bookings, areaOf, range, zoom, now, seated, selectedId, onOpen, onMenu, onAdd, onMove, asked, onDragging }: Props) {
+export default function Timeline({ bookings, areaOf, range, zoom, now, seated, selectedId, onOpen, onMenu, onAdd, draft, onDraft, onMove, asked, onDragging }: Props) {
   const display = useDisplay()
   const scroller = useRef<HTMLDivElement>(null)
   const hours = Array.from({ length: (range.to - range.from) / HOUR + 1 }, (_, index) => range.from + index * HOUR)
@@ -54,10 +58,29 @@ export default function Timeline({ bookings, areaOf, range, zoom, now, seated, s
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the screen opens
   }, [])
 
-  function add(event: MouseEvent<HTMLElement>) {
-    const { left, width } = event.currentTarget.getBoundingClientRect()
-    onAdd(timeAt((event.clientX - left) / width, range))
+  const lines = lineCount(bookings.length)
+  const draftLine = draft && Math.min(draft.line, lines - 1)
+
+  function add(list: HTMLElement, x: number, target: EventTarget | null) {
+    const { left, width } = list.getBoundingClientRect()
+    const line = Number((target as HTMLElement | null)?.closest<HTMLElement>('[data-line]')?.dataset.line ?? lines - 1)
+    onAdd(timeAt((x - left) / width, range), line)
   }
+
+  // Tap and hold half a second adds too: a double tap is not reliably a double-click on an iPad.
+  const hold = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const held = useRef(0)
+  const stopHold = () => {
+    if (hold.current) clearTimeout(hold.current.timer)
+    hold.current = null
+  }
+  function startHold(event: PointerEvent<HTMLElement>) {
+    if (event.pointerType === 'mouse' || (event.target as HTMLElement).closest('button, [data-draft]')) return
+    stopHold()
+    const list = event.currentTarget, { clientX: x, clientY: y, target } = event
+    hold.current = { x, y, timer: setTimeout(() => { hold.current = null; held.current = Date.now(); add(list, x, target) }, 500) }
+  }
+  useEffect(() => stopHold, [])
 
   return (
     <div ref={scroller} className="overflow-x-auto overscroll-x-contain" tabIndex={0} role="region" aria-label="Timeline">
@@ -71,10 +94,22 @@ export default function Timeline({ bookings, areaOf, range, zoom, now, seated, s
           <span key={time} aria-hidden className={cn('pointer-events-none absolute top-14 bottom-0 border-l border-line', time % HOUR !== 0 && 'border-dashed')} style={{ left: `${positionOf(time, range)}%` }} />
         ))}
 
-        <ul aria-label="Bookings by time" onDoubleClick={add} title="Double-click to add a booking" className="relative cursor-copy select-none">
-          {Array.from({ length: lineCount(bookings.length) }, (_, line) => (
-            <li key={bookings[line]?.id ?? line} className="relative h-[34px] border-b border-line">
+        <ul
+          aria-label="Bookings by time"
+          onDoubleClick={(event) => add(event.currentTarget, event.clientX, event.target)}
+          onPointerDown={startHold}
+          onPointerMove={(event) => { if (hold.current && Math.hypot(event.clientX - hold.current.x, event.clientY - hold.current.y) > 10) stopHold() }}
+          onPointerUp={stopHold}
+          onPointerCancel={stopHold}
+          // Holding would open the browser's own menu on a touch screen.
+          onContextMenu={(event) => { if (hold.current || Date.now() - held.current < 800) event.preventDefault() }}
+          title="Double-click (or tap and hold) to add a booking"
+          className="relative cursor-copy touch-manipulation select-none [-webkit-touch-callout:none]"
+        >
+          {Array.from({ length: lines }, (_, line) => (
+            <li key={bookings[line]?.id ?? line} data-line={line} className="relative h-[34px] border-b border-line">
               {bookings[line] && <Bar booking={bookings[line]} area={areaOf(bookings[line])} range={range} isSelected={bookings[line].id === selectedId} asked={asked?.id === bookings[line].id ? asked.start : null} onOpen={onOpen} onMenu={onMenu} onMove={onMove} onDragging={onDragging} />}
+              {draft && line === draftLine && <DraftBar draft={draft} range={range} onDraft={onDraft} onDragging={onDragging} />}
             </li>
           ))}
         </ul>
@@ -87,6 +122,61 @@ export default function Timeline({ bookings, areaOf, range, zoom, now, seated, s
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+/** The new booking on its line: the body moves it, the grips change one end. Pressing it never takes the cursor out of the form. */
+function DraftBar({ draft, range, onDraft, onDragging }: { draft: Draft; range: Range } & Pick<Props, 'onDraft' | 'onDragging'>) {
+  const display = useDisplay()
+  const drag = useRef<{ grip: DraftGrip; x: number; width: number; from: Draft } | null>(null)
+  const left = positionOf(draft.start, range)
+
+  function press(event: PointerEvent<HTMLElement>) {
+    if (event.button !== 0 || !event.isPrimary) return
+    const grip = ((event.target as HTMLElement).closest<HTMLElement>('[data-grip]')?.dataset.grip ?? 'move') as DraftGrip
+    // Keeps the focus where it is, and the double-click from adding another.
+    event.preventDefault()
+    event.stopPropagation()
+    drag.current = { grip, x: event.clientX, width: event.currentTarget.closest('li')!.getBoundingClientRect().width, from: draft }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    onDragging(true)
+  }
+  function pull(event: PointerEvent) {
+    const current = drag.current
+    if (!current) return
+    const next = draggedDraft(current.from, current.grip, ((event.clientX - current.x) / current.width) * (range.to - range.from), range)
+    if (next.start !== draft.start || next.minutes !== draft.minutes) onDraft(next)
+  }
+  function end() {
+    if (!drag.current) return
+    drag.current = null
+    onDragging(false)
+  }
+  const grip = 'absolute inset-y-0 z-10 flex w-3 cursor-ew-resize touch-none items-center justify-center after:h-3.5 after:w-0.5 after:rounded-full after:bg-current after:opacity-60'
+
+  return (
+    <div
+      data-draft
+      role="group"
+      aria-label={`New booking, ${display.time(clock(draft.start))} to ${display.time(clock(draftEnd(draft)))}. Drag to move it; Alt and the arrow keys move it too.`}
+      onDoubleClick={(event) => event.stopPropagation()}
+      onPointerDown={press}
+      onPointerMove={pull}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onMouseDown={(event) => event.preventDefault()}
+      style={{ left: `${left}%`, width: `${positionOf(draftEnd(draft), range) - left}%` }}
+      className="absolute inset-y-[3px] z-20 flex items-center rounded-chip border-2 border-dashed border-ink bg-selected text-label text-ink shadow-raised"
+    >
+      <span data-grip="start" title="Drag to change the start" className={cn(grip, 'left-0')} />
+      <span className="@container flex h-full min-w-0 flex-1 cursor-grab touch-none items-center gap-2 overflow-hidden px-3.5 active:cursor-grabbing">
+        <span className="min-w-0 flex-1 truncate font-semibold">{draft.name.trim() || 'New booking'}</span>
+        {/* A narrow bar keeps the name: the times are in the form. */}
+        <span className="hidden shrink-0 tabular-nums @min-[190px]:inline">{display.time(clock(draft.start))}–{display.time(clock(draftEnd(draft)))}</span>
+        <span className="flex shrink-0 items-center gap-1 tabular-nums"><Users size={13} aria-hidden />{draft.guests || '–'}</span>
+      </span>
+      <span data-grip="end" title="Drag to change the end" className={cn(grip, 'right-0')} />
     </div>
   )
 }

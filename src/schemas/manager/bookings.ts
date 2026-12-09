@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { AREA_WISHES, BOOKING_ACTIONS, MAX_MINUTES, MIN_MINUTES, STANDARD_MINUTES, TABLE_NOTE_MAX } from '@/lib/bookings'
+import { LANGUAGES } from '@/lib/i18n/languages'
 
 const text = (max: number) => z.string().trim().max(max).nullable().transform((value) => value || null)
 
@@ -13,7 +14,24 @@ const fields = {
   notes: text(1000),
   table_note: text(TABLE_NOTE_MAX),
   area_wish: z.enum(AREA_WISHES).nullable(),
+  allergy_note: text(300),
+  occasion: text(60),
 }
+
+/** What staff write in a new booking (#76). The database has the same limits for allergies and occasion. */
+export const NEW_BOOKING_LIMITS = { name: 80, phone: 40, notes: 500, allergy_note: 300, occasion: 60, guests: 60 } as const
+
+/** How a booking came in, as staff choose it. 'manual' is "Other"; 'online' is only for the guest pages. */
+export const STAFF_SOURCES = ['phone', 'walk_in', 'email', 'manual'] as const
+
+/** A guest typed into the form: the server links an existing guest by email, or adds a new one. */
+const newGuest = z
+  .object({
+    name: z.string().trim().min(1).max(NEW_BOOKING_LIMITS.name),
+    email: z.email().trim().toLowerCase().nullable(),
+    phone: text(NEW_BOOKING_LIMITS.phone),
+  })
+  .strict()
 
 /** Body of POST /api/manager/bookings. */
 export const bookingCreateSchema = z
@@ -22,16 +40,23 @@ export const bookingCreateSchema = z
     /** On the Ljubljana clock */
     start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
     minutes: z.number().int().min(MIN_MINUTES).max(MAX_MINUTES).default(STANDARD_MINUTES),
-    party_size: z.number().int().min(1).max(500),
-    guest_id: z.guid().nullable(),
+    party_size: z.number().int().min(1).max(NEW_BOOKING_LIMITS.guests),
+    /** A guest who has booked before (Duplicate), or one typed in; neither = no guest. */
+    guest_id: z.guid().nullable().default(null),
+    guest: newGuest.nullable().default(null),
+    /** The language of the guest's emails; left out, the one of their last booking. */
+    language: z.enum(LANGUAGES).nullable().default(null),
+    source: z.enum(STAFF_SOURCES).default('manual'),
     over_limit,
     /** "Add anyway": staff saw that the restaurant is closed. */
     on_closed_date: z.boolean().default(false),
     /** Email the guest that the table is booked. */
     send_confirmation: z.boolean().default(false),
     ...fields,
+    notes: text(NEW_BOOKING_LIMITS.notes),
   })
   .strict()
+  .refine((booking) => !(booking.guest_id && booking.guest))
 
 /** Body of PATCH /api/manager/bookings/[id]: only what changes. The status has its own route. */
 export const bookingChangeSchema = z
