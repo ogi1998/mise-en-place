@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { dateOf } from '@/lib/dates'
 import { supabase } from '@/lib/supabase'
 import type { DayLimit } from '@/services/bookings/guest-limit'
 import { getDay, type Day } from '@/services/manager/timetable/queries'
@@ -47,7 +48,11 @@ export function useDay(restaurantId: string, initial: Day) {
   /** Puts the answer of a change on the screen. */
   const change = useCallback((booking: BookingChange) => {
     discard()
-    setDay((shown) => ({ ...shown, bookings: shown.bookings?.map((b) => (b.id === booking.id ? { ...b, ...booking } : b)) ?? null }))
+    // A booking moved to another day leaves this one.
+    setDay((shown) => ({
+      ...shown,
+      bookings: shown.bookings?.flatMap((b) => (b.id !== booking.id ? [b] : dateOf(booking.start_time) === shown.date ? [{ ...b, ...booking }] : [])) ?? null,
+    }))
   }, [discard])
 
   /** While a booking is dragged nothing is loaded, and an answer on its way is thrown away. */

@@ -7,7 +7,6 @@ export type TimetableArea = {
 }
 
 export type TimetableBooking = StaffBooking & {
-  guest_id: string | null
   /** Only bookings from before #65 have a room. */
   service_area_id: string | null
 }

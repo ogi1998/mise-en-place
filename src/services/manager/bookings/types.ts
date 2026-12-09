@@ -35,6 +35,9 @@ export type StaffBooking = {
   package: { name: string } | null
   /** The guest was erased (#61). */
   erased_at: string | null
+  /** Sent back with changes, so nobody overwrites what someone else changed meanwhile (#77). */
+  updated_at: string
+  guest_id: string | null
   guests: {
     first_name: string
     last_name: string
@@ -44,13 +47,15 @@ export type StaffBooking = {
 }
 
 export const STAFF_BOOKING_COLUMNS =
-  'id, booking_number, status, previous_status, party_size, start_time, end_time, notes, internal_notes, is_delayed, spend_amount, allergens, allergy_note, occasion, table_note, area_wish, over_limit, erased_at, package_count, package_cents, paid_at, payment_due_at, package:events(name), guests(first_name, last_name, email, phone)'
+  'id, booking_number, status, previous_status, party_size, start_time, end_time, notes, internal_notes, is_delayed, spend_amount, allergens, allergy_note, occasion, table_note, area_wish, over_limit, erased_at, updated_at, guest_id, package_count, package_cents, paid_at, payment_due_at, package:events(name), guests(first_name, last_name, email, phone)'
 
 /** What the routes that change a booking answer with. */
-export const BOOKING_CHANGE_COLUMNS = 'id, status, previous_status, start_time, end_time, notes, internal_notes, is_delayed, spend_amount, allergy_note, occasion, table_note, area_wish, over_limit, package_cents, paid_at, payment_due_at'
+export const BOOKING_CHANGE_COLUMNS =
+  'id, status, previous_status, party_size, start_time, end_time, notes, internal_notes, is_delayed, spend_amount, allergy_note, occasion, table_note, area_wish, over_limit, package_cents, paid_at, payment_due_at, updated_at, guest_id, guests(first_name, last_name, email, phone)'
 export type BookingChange = Pick<
   StaffBooking,
-  'id' | 'status' | 'previous_status' | 'start_time' | 'end_time' | 'notes' | 'internal_notes' | 'is_delayed' | 'spend_amount' | 'allergy_note' | 'occasion' | 'table_note' | 'area_wish' | 'over_limit' | 'package_cents' | 'paid_at' | 'payment_due_at'
+  | 'id' | 'status' | 'previous_status' | 'party_size' | 'start_time' | 'end_time' | 'notes' | 'internal_notes' | 'is_delayed' | 'spend_amount' | 'allergy_note' | 'occasion'
+  | 'table_note' | 'area_wish' | 'over_limit' | 'package_cents' | 'paid_at' | 'payment_due_at' | 'updated_at' | 'guest_id' | 'guests'
 >
 
 /** An online request nobody has answered yet. */

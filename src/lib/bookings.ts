@@ -69,6 +69,9 @@ export function dayFill(guests: number, limit: number): { tone: 'ok' | 'wait' | 
   return { tone: guests >= limit ? 'risk' : guests >= limit * 0.85 ? 'wait' : 'ok', over: Math.max(0, guests - limit) }
 }
 
+/** Error code of the routes: someone else changed the booking after staff opened it (#77). */
+export const BOOKING_CHANGED = 'changed'
+
 /** Message of the database: not enough of this package left on the day. Staff can't go over it, but they can raise the limit. */
 export const PACKAGE_FULL = 'package_full'
 
