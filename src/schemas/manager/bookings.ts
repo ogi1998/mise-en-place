@@ -58,12 +58,27 @@ export const bookingCreateSchema = z
   .strict()
   .refine((booking) => !(booking.guest_id && booking.guest))
 
-/** Body of PATCH /api/manager/bookings/[id]: only what changes. The status has its own route. */
+/** Body of PATCH /api/manager/bookings/[id]: only what changes. The status has its own route, and so has moving. */
 export const bookingChangeSchema = z
-  .object({ ...fields, internal_notes: text(5000), is_delayed: z.boolean(), spend_amount: z.number().min(0).max(1_000_000).nullable() })
+  .object({
+    ...fields,
+    internal_notes: text(5000),
+    is_delayed: z.boolean(),
+    spend_amount: z.number().min(0).max(1_000_000).nullable(),
+    party_size: z.number().int().min(1).max(NEW_BOOKING_LIMITS.guests),
+    /** A new length; the start stays. */
+    minutes: z.number().int().min(MIN_MINUTES).max(MAX_MINUTES),
+    /** Name and contact as staff typed them: the booking gets a guest who says exactly that, or a new one (#76's rule). */
+    guest: newGuest,
+  })
   .partial()
+  .extend({
+    /** `updated_at` as staff saw it (#77): a change made meanwhile by someone else is never overwritten. */
+    seen: z.iso.datetime({ offset: true }).optional(),
+    over_limit,
+  })
   .strict()
-  .refine((change) => Object.keys(change).length > 0)
+  .refine((change) => Object.keys(change).some((key) => key !== 'seen' && key !== 'over_limit'))
 
 /** Body of POST /api/manager/bookings/[id]/move. */
 export const bookingMoveSchema = z

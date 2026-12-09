@@ -31,7 +31,7 @@ export type Day = {
 
 export async function getDay(supabase: SupabaseClient, restaurantId: string, date: string): Promise<Day> {
   const [{ data, error }, limit, hours, eventGuests, events] = await Promise.all([
-    supabase.from('bookings').select(`${STAFF_BOOKING_COLUMNS}, guest_id, service_area_id`).eq('restaurant_id', restaurantId).eq('booking_date', date).order('start_time'),
+    supabase.from('bookings').select(`${STAFF_BOOKING_COLUMNS}, service_area_id`).eq('restaurant_id', restaurantId).eq('booking_date', date).order('start_time'),
     getGuestLimit(supabase, restaurantId, date),
     getDayHours(supabase, restaurantId, date),
     getEventGuests(supabase, restaurantId, date),

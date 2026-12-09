@@ -37,6 +37,8 @@ type Props = {
   notice: string | null
   /** Changes whenever the cursor should go to the name: every new place for the draft. */
   focusRequest: number
+  /** In a panel of its own, which has its own Close button. */
+  isInDialog?: boolean
 }
 
 /** What staff may do anyway, and what the second request sends along. */
@@ -46,7 +48,7 @@ const WARNINGS: Record<string, { label: string; allow: object }> = {
 }
 
 /** The form for a new booking in the side panel (#76). The draft lives in the Timetable, so it survives other days and zoom. */
-export default function NewBookingPanel({ draft, onChange, onClose, onAdded, areas, isExpanded, onExpand, notice, focusRequest }: Props) {
+export default function NewBookingPanel({ draft, onChange, onClose, onAdded, areas, isExpanded, onExpand, notice, focusRequest, isInDialog }: Props) {
   const display = useDisplay()
   const [suggestions, setSuggestions] = useState<KnownGuest[]>([])
   const [highlighted, setHighlighted] = useState(-1)
@@ -59,7 +61,11 @@ export default function NewBookingPanel({ draft, onChange, onClose, onAdded, are
   const nameRef = useRef<HTMLInputElement>(null)
   const query = draft.name.trim()
 
-  useEffect(() => nameRef.current?.focus(), [focusRequest])
+  // After this render: in a panel of its own, opening it would take the focus first.
+  useEffect(() => {
+    const timer = setTimeout(() => nameRef.current?.focus())
+    return () => clearTimeout(timer)
+  }, [focusRequest])
   useEffect(() => { if (warning) anywayRef.current?.focus() }, [warning])
 
   // Known guests from 2 letters on; an answer to an older query is thrown away.
@@ -151,7 +157,7 @@ export default function NewBookingPanel({ draft, onChange, onClose, onAdded, are
             {display.date(draft.date, { weekday: 'short', year: false })} · <span className="tabular-nums">{display.time(clock(draft.start))}–{display.time(clock(endOf(draft)))}</span>
           </h2>
         </div>
-        <IconButton label="Close new reservation" onClick={onClose}><X size={16} /></IconButton>
+        {!isInDialog && <IconButton label="Close new reservation" onClick={onClose}><X size={16} /></IconButton>}
       </div>
 
       {notice && <p role="status" className="rounded-field bg-wait-bg px-3 py-2 text-ui text-wait">{notice}</p>}

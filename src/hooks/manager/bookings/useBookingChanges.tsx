@@ -13,7 +13,7 @@ import { dateOf, formatTime, instantAt } from '@/lib/dates'
 import { formatMoney } from '@/lib/i18n/languages'
 import { DAY_CLOSED } from '@/lib/opening-hours'
 import type { GuestInformed } from '@/lib/messages/notify'
-import { GUEST_MESSAGE_MAX, type bookingCreateSchema, type bookingMoveSchema } from '@/schemas/manager/bookings'
+import { GUEST_MESSAGE_MAX, type bookingChangeSchema, type bookingCreateSchema, type bookingMoveSchema } from '@/schemas/manager/bookings'
 import { bookingGuestName } from '@/services/manager/bookings/guest-name'
 import { packageName } from '@/services/manager/bookings/package'
 import type { BookingChange, StaffBooking } from '@/services/manager/bookings/types'
@@ -50,6 +50,8 @@ type Target = Pick<StaffBooking, 'id' | 'guests' | 'start_time' | 'package' | 'p
 type TellChoice = { tell_guest: boolean; message: string | null } | null
 /** What is asked before a booking is cancelled or moved. `email` null: the guest can't be told from here. */
 type TellQuestion = { title: string; notes: string[]; email: string | null; noEmail?: string; confirm: string; confirmAndTell: string; keep: string; danger?: boolean; answer: (choice: TellChoice) => void }
+
+const NO_EMAIL = 'We have no email address, so the guest can’t be told from here.'
 
 type Movable = Pick<StaffBooking, 'id' | 'guests' | 'erased_at' | 'start_time' | 'end_time'>
 
@@ -96,41 +98,49 @@ export function useBookingChanges(onChanged: (change: BookingChange) => void) {
     return addAnyway ? sendWithWarning<T>(url, { ...body, ...warning.confirm }, words) : null
   }
 
-  /** Status changes are saved at once and say so; a no-show or cancellation can be taken back there. Cancel asks whether to tell the guest. */
-  async function act(booking: Target, action: BookingAction) {
+  /** Status changes are saved at once and say so; a no-show or cancellation can be taken back there. Cancel asks first, and whether to tell the guest. */
+  async function act(booking: Target, action: BookingAction): Promise<boolean> {
     const { id, guests, start_time } = booking
     // The guest gets the confirmation at once, so a wrong click can't be taken back.
     if (action === 'mark_paid') {
       const text = `${formatMoney((booking.package_cents ?? 0) / 100, 'en')} from ${bookingGuestName({ guests })} for ${packageName(booking)}. The booking is then confirmed.`
       const isPaid = await new Promise<boolean>((answer) => setQuestion({ title: 'Has the payment arrived?', text, yes: 'Yes, it is paid', no: 'Not yet', answer }))
       setQuestion(null)
-      if (!isPaid) return
+      if (!isPaid) return false
     }
-    const email = guests?.email
     let choice: TellChoice = null
-    if (action === 'cancel' && email && Date.parse(start_time) > Date.now()) {
+    if (action === 'cancel') {
+      const isAhead = Date.parse(start_time) > Date.now()
       choice = await askToTell({
-        title: `Cancel the booking of ${bookingGuestName({ guests })}?`, email, danger: true,
+        title: `Cancel the reservation of ${bookingGuestName({ guests })}?`, email: isAhead ? guests?.email ?? null : null, danger: true,
         notes: booking.paid_at ? ['The package is already paid. Refund it by bank transfer; the app doesn’t.'] : [],
-        confirm: 'Cancel booking', confirmAndTell: 'Cancel and tell the guest', keep: 'Keep booking',
+        noEmail: !guests ? undefined : isAhead ? NO_EMAIL : 'The booking has already started, so no email goes out.',
+        confirm: 'Cancel reservation', confirmAndTell: 'Cancel and tell the guest', keep: 'Keep reservation',
       })
-      if (!choice) return
+      if (!choice) return false
     }
     const result = await sendWithWarning<StatusAnswer>(`/api/manager/bookings/${id}/status`, { action, ...choice })
-    if (!result) return
+    if (!result) return false
     // Also after an error: someone else may have answered.
     await refresh()
-    if (result.error !== undefined) return toast({ message: result.error })
+    if (result.error !== undefined) {
+      toast({ message: result.error })
+      return false
+    }
     const { informed, think_cancelled, ...change } = result
     onChanged(change)
     const about = informed ? INFORMED[informed]
       : think_cancelled ? 'The guest thinks it is cancelled, so please tell them.'
       : action === 'cancel' && guests ? 'The guest was not told.' : ''
-    toast({ message: [change.status === 'awaiting_payment' && action === 'confirm' ? 'Accepted. The booking now waits for the payment.' : DONE[action], about].filter(Boolean).join(' '), onUndo: bookingActions(change).includes('undo') ? () => act(booking, 'undo') : undefined })
+    toast({ message: [change.status === 'awaiting_payment' && action === 'confirm' ? 'Accepted. The booking now waits for the payment.' : DONE[action], about].filter(Boolean).join(' '), onUndo: bookingActions(change).includes('undo') ? () => void act(booking, 'undo') : undefined })
+    return true
   }
 
-  /** Asks first; nothing moves until staff answer. `to.start` is 'HH:MM'. `notes`: what staff should know before they decide. */
-  async function move(booking: Movable, to: { date: string; start: string }, notes: string[] = []) {
+  /**
+   * Asks first; nothing moves until staff answer. `to.start` is 'HH:MM'. `notes`: what staff should know before they decide.
+   * Answers whether it moved.
+   */
+  async function move(booking: Movable, to: { date: string; start: string }, notes: string[] = []): Promise<boolean> {
     const name = bookingGuestName(booking)
     const isOver = Date.parse(instantAt(to.date, to.start).toISOString()) <= Date.now()
     const email = isOver ? null : booking.guests?.email ?? null
@@ -138,15 +148,16 @@ export function useBookingChanges(onChanged: (change: BookingChange) => void) {
     const time = `${isOtherDay ? `${display.date(to.date, { year: false })}, ` : ''}${display.time(to.start)}`
     const choice = await askToTell({
       title: `Move ${name} to ${time}?`, email, notes,
-      noEmail: !booking.guests || isOver ? undefined : 'We have no email address, so please tell the guest yourself.',
+      noEmail: !booking.guests || isOver ? undefined : NO_EMAIL,
       confirm: 'Move booking', confirmAndTell: 'Move and tell the guest', keep: 'Keep the old time',
     })
-    if (!choice) return
+    if (!choice) return false
     const result = await sendMove(booking.id, { ...to, moved_from: booking.start_time, ...choice })
-    if (!result) return
+    if (!result) return false
     const { change, informed } = result
     const about = informed ? INFORMED[informed] : email ? 'The guest was not told.' : ''
     toast({ message: [`${name} moved to ${time}.`, about].filter(Boolean).join(' '), onUndo: () => undoMove(booking, change.start_time, informed === 'sent' ? time : null) })
+    return true
   }
 
   /** Back to where it was, and never with an email. `told`: the time the guest has been told. */
@@ -178,6 +189,16 @@ export function useBookingChanges(onChanged: (change: BookingChange) => void) {
     return null
   }
 
+  /**
+   * A change from the details panel (#77), only while nobody else has changed the booking since `updated_at`. Answers with
+   * the booking as saved, or an error with a `code` (over the guest limit, or changed by someone else).
+   */
+  async function edit(booking: Pick<StaffBooking, 'id' | 'updated_at'>, changes: z.input<typeof bookingChangeSchema>): Promise<ChangeResult<BookingChange>> {
+    const result = await sendChange<BookingChange>(`/api/manager/bookings/${booking.id}`, 'PATCH', { ...changes, seen: booking.updated_at })
+    if (result.error === undefined) onChanged(result)
+    return result
+  }
+
   const add = (booking: NewBooking) => sendWithWarning<{ booking_number: string; informed?: GuestInformed }>('/api/manager/bookings', booking)
 
   const dialog = (
@@ -196,7 +217,7 @@ export function useBookingChanges(onChanged: (change: BookingChange) => void) {
     </>
   )
 
-  return { act, save, add, move, dialog }
+  return { act, save, edit, add, move, dialog }
 }
 
 export type BookingChanges = ReturnType<typeof useBookingChanges>
