@@ -10,14 +10,13 @@ import { Field, Input, Select, Textarea } from '@/components/ui/Field'
 import IconButton from '@/components/ui/IconButton'
 import { actionLabel, type BookingChanges } from '@/hooks/manager/bookings/useBookingChanges'
 import { AREA_WISH_LABELS, BOOKING_CHANGED, bookingActions, DAY_FULL, holdsPlace, TABLE_NOTE_MAX, type AreaWish, type BookingAction } from '@/lib/bookings'
-import { addDays, dateOf, today } from '@/lib/dates'
+import { dateOf } from '@/lib/dates'
 import { plural } from '@/lib/plural'
-import { supabase } from '@/lib/supabase'
 import { NEW_BOOKING_LIMITS, type bookingChangeSchema } from '@/schemas/manager/bookings'
 import { bookingGuestName } from '@/services/manager/bookings/guest-name'
 import { packageMoney, packageName } from '@/services/manager/bookings/package'
 import { clock, endOf, startOf } from '@/services/manager/timetable/day'
-import { guestBody, guestChanged, guestProblem, lengthOfBooking, moveStart, placeOf, tableSuggestions, typedGuestOf, type TypedGuest } from '@/services/manager/timetable/details'
+import { guestBody, guestChanged, guestProblem, lengthOfBooking, moveStart, placeOf, typedGuestOf, type TypedGuest } from '@/services/manager/timetable/details'
 import { LENGTHS, lengthLabel } from '@/services/manager/timetable/draft'
 import type { TimetableBooking } from '@/services/manager/timetable/types'
 import type { z } from 'zod'
@@ -31,7 +30,8 @@ type Props = {
   changes: BookingChanges
   /** Inside and Terrace, as far as they are open. */
   areas: AreaWish[]
-  restaurantId: string
+  /** For the Table field: room codes, then notes used before. */
+  tables: string[]
   /** Asks and moves; answers whether it moved. */
   onMove: (to: { date: string; start: string }) => Promise<boolean>
   /** Someone else changed the booking: load the day again. */
@@ -51,7 +51,7 @@ const STATUS_NOTES: Partial<Record<string, string>> = {
 const ANSWERS: BookingAction[] = ['confirm', 'decline', 'mark_paid']
 
 /** Details of one booking in the side panel (#77). Every field saves on its own when staff leave it. */
-export default function BookingPanel({ booking, changes, areas, restaurantId, onMove, onStale, onClose, isInDialog }: Props) {
+export default function BookingPanel({ booking, changes, areas, tables, onMove, onStale, onClose, isInDialog }: Props) {
   const display = useDisplay()
   const [notice, setNotice] = useState<string | null>(null)
   // Grows when someone else changed the booking: what staff were typing gives way to what is saved.
@@ -65,7 +65,6 @@ export default function BookingPanel({ booking, changes, areas, restaurantId, on
   const queue = useRef(Promise.resolve())
   const seen = useRef(booking.updated_at)
   useEffect(() => { seen.current = booking.updated_at }, [booking.updated_at])
-  const tables = useTables(restaurantId)
 
   /** Every change goes through here: a change by someone else meanwhile is never overwritten. */
   function save(change: Change): Promise<Saved> {
@@ -167,22 +166,6 @@ export default function BookingPanel({ booking, changes, areas, restaurantId, on
       )}
     </section>
   )
-}
-
-/** Tables to suggest: those that exist, and notes of the last 90 days. Loaded once per panel. */
-function useTables(restaurantId: string): string[] {
-  const [tables, setTables] = useState<string[]>([])
-  useEffect(() => {
-    let isCurrent = true
-    Promise.all([
-      supabase.from('tables').select('name').eq('restaurant_id', restaurantId).eq('is_active', true),
-      supabase.from('bookings').select('table_note').eq('restaurant_id', restaurantId).not('table_note', 'is', null).gte('booking_date', addDays(today(), -90)).limit(1000),
-    ]).then(([saved, used]) => {
-      if (isCurrent) setTables(tableSuggestions((saved.data ?? []).map(({ name }) => name), (used.data ?? []).map(({ table_note }) => table_note)))
-    })
-    return () => { isCurrent = false }
-  }, [restaurantId])
-  return tables
 }
 
 type SavedFieldProps = {

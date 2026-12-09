@@ -49,12 +49,15 @@ export function moveStart(time: string): string | null {
 /** Where the booking is now: its date and 'HH:MM'. */
 export const placeOf = ({ start_time }: { start_time: string }) => ({ date: dateOf(start_time), start: clock(minutesOfDay(start_time)) })
 
-/** Table suggestions: tables that exist, then notes used before; each once, in a natural order (T2 before T10). */
-export function tableSuggestions(tables: string[], notes: (string | null)[]): string[] {
-  const seen = new Map<string, string>()
-  for (const name of [...tables, ...notes]) {
+/** Table suggestions: the room codes in their order, then other notes used before in a natural order (T2 before T10); each once. */
+export function tableSuggestions(codes: string[], notes: (string | null)[]): string[] {
+  const seen = new Set<string>()
+  const once = (names: (string | null)[]) => names.flatMap((name) => {
     const clean = name?.trim()
-    if (clean && !seen.has(clean.toLowerCase())) seen.set(clean.toLowerCase(), clean)
-  }
-  return [...seen.values()].sort((a, b) => a.localeCompare(b, 'sl', { numeric: true, sensitivity: 'base' }))
+    if (!clean || seen.has(clean.toLowerCase())) return []
+    seen.add(clean.toLowerCase())
+    return [clean]
+  })
+  const fromCodes = once(codes)
+  return [...fromCodes, ...once(notes).sort((a, b) => a.localeCompare(b, 'sl', { numeric: true, sensitivity: 'base' }))]
 }

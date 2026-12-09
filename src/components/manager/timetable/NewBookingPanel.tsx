@@ -39,6 +39,8 @@ type Props = {
   focusRequest: number
   /** In a panel of its own, which has its own Close button. */
   isInDialog?: boolean
+  /** For the Table field: room codes, then notes used before. */
+  tables?: string[]
 }
 
 /** What staff may do anyway, and what the second request sends along. */
@@ -48,7 +50,7 @@ const WARNINGS: Record<string, { label: string; allow: object }> = {
 }
 
 /** The form for a new booking in the side panel (#76). The draft lives in the Timetable, so it survives other days and zoom. */
-export default function NewBookingPanel({ draft, onChange, onClose, onAdded, areas, isExpanded, onExpand, notice, focusRequest, isInDialog }: Props) {
+export default function NewBookingPanel({ draft, onChange, onClose, onAdded, areas, isExpanded, onExpand, notice, focusRequest, isInDialog, tables = [] }: Props) {
   const display = useDisplay()
   const [suggestions, setSuggestions] = useState<KnownGuest[]>([])
   const [highlighted, setHighlighted] = useState(-1)
@@ -256,8 +258,9 @@ export default function NewBookingPanel({ draft, onChange, onClose, onAdded, are
               )}
             </Field>
             <Field label="Table" hint="Optional, only a note.">
-              {(control) => <Input {...control} maxLength={TABLE_NOTE_MAX} value={draft.table} onChange={(event) => change({ ...draft, table: event.target.value })} />}
+              {(control) => <Input {...control} list="new-booking-tables" autoComplete="off" maxLength={TABLE_NOTE_MAX} value={draft.table} onChange={(event) => change({ ...draft, table: event.target.value })} />}
             </Field>
+            <datalist id="new-booking-tables">{tables.map((table) => <option key={table} value={table} />)}</datalist>
           </fieldset>
 
           <fieldset className="flex flex-col gap-3">
