@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import type { Language } from '@/lib/i18n/languages'
 import { supabaseWidget } from '@/lib/supabase-widget'
+import { botCheck, isBotCheckError } from '@/lib/turnstile'
 
 export type GuestLogin = {
   email: string
@@ -11,7 +13,7 @@ export type GuestLogin = {
   allergens: string[]
 }
 
-type LoginError = 'error_google' | 'error_popup' | 'error_too_many' | 'error_code' | 'error_failed'
+type LoginError = 'error_google' | 'error_popup' | 'error_too_many' | 'error_code' | 'error_failed' | 'error_check'
 
 /** Who is signed in, with the details of earlier bookings; null when nobody is. */
 async function loadLogin(): Promise<GuestLogin | null> {
@@ -34,9 +36,9 @@ async function loadLogin(): Promise<GuestLogin | null> {
 /**
  * Sign-in of guests with Google (in a pop-up) or a code by email, apart from the staff login. It is for one booking: a
  * login left on the device is ended when the page opens, so nobody books as the person before them. The server checks the
- * same. `onLogin` gets the details when someone signs in with Google.
+ * same. `onLogin` gets the details when someone signs in with Google. A code email needs the bot check first (#95).
  */
-export function useGuestLogin(onLogin: (login: GuestLogin) => void) {
+export function useGuestLogin(onLogin: (login: GuestLogin) => void, language: Language) {
   const [login, setLogin] = useState<GuestLogin | null>(null)
   const [isGoogleOpen, setIsGoogleOpen] = useState(false)
   const latest = useRef(onLogin)
@@ -88,8 +90,10 @@ export function useGuestLogin(onLogin: (login: GuestLogin) => void) {
   }
 
   async function sendCode(email: string): Promise<LoginError | null> {
-    const { error } = await supabaseWidget.auth.signInWithOtp({ email })
-    return !error ? null : error.status === 429 ? 'error_too_many' : 'error_failed'
+    const captchaToken = await botCheck(language).catch(() => undefined)
+    if (captchaToken === undefined) return 'error_check'
+    const { error } = await supabaseWidget.auth.signInWithOtp({ email, options: captchaToken ? { captchaToken } : undefined })
+    return !error ? null : error.status === 429 ? 'error_too_many' : isBotCheckError(error) ? 'error_check' : 'error_failed'
   }
 
   async function checkCode(email: string, token: string): Promise<LoginError | null> {

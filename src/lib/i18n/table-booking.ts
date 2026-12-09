@@ -99,6 +99,8 @@ type Texts = {
   not_chosen: string
 
   error_failed: string
+  /** The bot check (#95) didn't work or wasn't passed. */
+  error_check: string
   error_network: string
   error_google: string
   error_popup: string
@@ -206,6 +208,7 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     summary: 'Vaša miza',
     not_chosen: 'Še ni izbrano',
     error_failed: 'Nekaj je šlo narobe. Poskusite znova.',
+    error_check: 'Varnostno preverjanje ni uspelo. Osvežite stran in poskusite znova.',
     error_network: 'Ni povezave. Preverite internet in poskusite znova.',
     error_google: 'Prijava z Googlom ni uspela. Poskusite znova ali vpišite e-naslov.',
     error_popup: 'Brskalnik je blokiral pojavno okno. Dovolite ga za to stran.',
@@ -316,6 +319,7 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     summary: 'Your table',
     not_chosen: 'Not chosen yet',
     error_failed: 'Something went wrong. Please try again.',
+    error_check: 'The security check didn’t work. Reload the page and try again.',
     error_network: 'No connection. Check your internet and try again.',
     error_google: 'Google sign-in did not work. Try again or enter your email.',
     error_popup: 'Your browser blocked the pop-up. Please allow it for this page.',
@@ -426,6 +430,7 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     summary: 'Il vostro tavolo',
     not_chosen: 'Non ancora scelto',
     error_failed: 'Qualcosa è andato storto. Riprovate.',
+    error_check: 'Il controllo di sicurezza non è riuscito. Ricaricate la pagina e riprovate.',
     error_network: 'Nessuna connessione. Controllate internet e riprovate.',
     error_google: 'L’accesso con Google non è riuscito. Riprovate o inserite la vostra e-mail.',
     error_popup: 'Il browser ha bloccato la finestra. Consentitela per questa pagina.',
@@ -536,6 +541,7 @@ export const TABLE_TEXTS: Record<Language, Texts> = {
     summary: 'Ihr Tisch',
     not_chosen: 'Noch nicht gewählt',
     error_failed: 'Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.',
+    error_check: 'Die Sicherheitsprüfung hat nicht funktioniert. Laden Sie die Seite neu und versuchen Sie es erneut.',
     error_network: 'Keine Verbindung. Prüfen Sie Ihr Internet und versuchen Sie es erneut.',
     error_google: 'Die Anmeldung mit Google hat nicht funktioniert. Versuchen Sie es erneut oder geben Sie Ihre E-Mail ein.',
     error_popup: 'Ihr Browser hat das Fenster blockiert. Bitte erlauben Sie es für diese Seite.',

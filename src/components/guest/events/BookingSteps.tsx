@@ -1,5 +1,6 @@
 'use client'
 
+import type { z } from 'zod'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -50,7 +51,7 @@ export default function BookingSteps({ event, restaurantName, language, onChange
   const [message, setMessage] = useState<{ step: StepKey; text: string } | null>(null)
   /** What the code was sent for. */
   const [details, setDetails] = useState<Details | null>(null)
-  const guestLogin = useGuestLogin(() => setIsCodeOpen(false))
+  const guestLogin = useGuestLogin(() => setIsCodeOpen(false), language)
   const { login, isGoogleOpen } = guestLogin
   const id = useId()
   const consentId = `${id}-consent`
@@ -58,8 +59,8 @@ export default function BookingSteps({ event, restaurantName, language, onChange
   const places = Math.min(Math.max(wanted, event.minPlaces), event.maxPlaces)
   const total = places * (event.price_cents ?? 0)
 
-  const { register, handleSubmit, reset, getValues, formState: { errors } } = useForm<Details>({
-    resolver: zodResolver(signupDetailsSchema as never),
+  const { register, handleSubmit, reset, getValues, formState: { errors } } = useForm<z.input<typeof signupDetailsSchema>, unknown, Details>({
+    resolver: zodResolver(signupDetailsSchema),
     defaultValues: { first_name: '', last_name: '', email: '', phone: '', note: '' },
     mode: 'onTouched',
   })
