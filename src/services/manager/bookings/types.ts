@@ -17,6 +17,9 @@ export type StaffBooking = {
   is_delayed: boolean
   spend_amount: number | null
   allergens: string[] | null
+  /** Allergies and occasion as staff typed them (#76). */
+  allergy_note: string | null
+  occasion: string | null
   /** Free text, not tied to a table; see isAtTable(). */
   table_note: string | null
   /** null = no preference */
@@ -41,13 +44,13 @@ export type StaffBooking = {
 }
 
 export const STAFF_BOOKING_COLUMNS =
-  'id, booking_number, status, previous_status, party_size, start_time, end_time, notes, internal_notes, is_delayed, spend_amount, allergens, table_note, area_wish, over_limit, erased_at, package_count, package_cents, paid_at, payment_due_at, package:events(name), guests(first_name, last_name, email, phone)'
+  'id, booking_number, status, previous_status, party_size, start_time, end_time, notes, internal_notes, is_delayed, spend_amount, allergens, allergy_note, occasion, table_note, area_wish, over_limit, erased_at, package_count, package_cents, paid_at, payment_due_at, package:events(name), guests(first_name, last_name, email, phone)'
 
 /** What the routes that change a booking answer with. */
-export const BOOKING_CHANGE_COLUMNS = 'id, status, previous_status, start_time, end_time, notes, internal_notes, is_delayed, spend_amount, table_note, area_wish, over_limit, package_cents, paid_at, payment_due_at'
+export const BOOKING_CHANGE_COLUMNS = 'id, status, previous_status, start_time, end_time, notes, internal_notes, is_delayed, spend_amount, allergy_note, occasion, table_note, area_wish, over_limit, package_cents, paid_at, payment_due_at'
 export type BookingChange = Pick<
   StaffBooking,
-  'id' | 'status' | 'previous_status' | 'start_time' | 'end_time' | 'notes' | 'internal_notes' | 'is_delayed' | 'spend_amount' | 'table_note' | 'area_wish' | 'over_limit' | 'package_cents' | 'paid_at' | 'payment_due_at'
+  'id' | 'status' | 'previous_status' | 'start_time' | 'end_time' | 'notes' | 'internal_notes' | 'is_delayed' | 'spend_amount' | 'allergy_note' | 'occasion' | 'table_note' | 'area_wish' | 'over_limit' | 'package_cents' | 'paid_at' | 'payment_due_at'
 >
 
 /** An online request nobody has answered yet. */

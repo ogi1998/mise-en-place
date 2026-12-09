@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { Mail, Phone } from 'lucide-react'
+import { Mail, Phone, Plus } from 'lucide-react'
 import { useDisplay } from '@/components/manager/layout/Preferences'
 import { sendChange } from '@/components/manager/send'
+import { useNewReservation } from '@/components/manager/ui/NewReservation'
+import Button from '@/components/ui/Button'
 import { Chip, FilterChip } from '@/components/ui/Chip'
 import SidePanel from '@/components/ui/SidePanel'
 import { useToast } from '@/components/ui/Toast'
@@ -38,6 +40,7 @@ function Profile({ guest, showLoyalty, onClose }: Omit<Props, 'guest'> & { guest
   const router = useRouter()
   const toast = useToast()
   const display = useDisplay()
+  const startReservation = useNewReservation()
   // What was saved since the panel opened, until the refreshed list brings it.
   const [saved, setSaved] = useState<Partial<GuestFields>>({})
   const [open, setOpen] = useState(0)
@@ -117,6 +120,9 @@ function Profile({ guest, showLoyalty, onClose }: Omit<Props, 'guest'> & { guest
         </p>
         {guest.tags.length > 0 && <div className="flex flex-wrap gap-1.5"><TagChips tags={guest.tags} /></div>}
         {!guest.inBook && <p className="text-label text-quiet">Known from {sources}, not in the guest book yet. The first change adds them.</p>}
+        <Button className="self-start" onClick={() => startReservation({ name: fields.name, email: fields.email, phone: fields.phone, language: fields.language })}>
+          <Plus size={16} aria-hidden /> New reservation
+        </Button>
       </div>
 
       <Section title="Contact">

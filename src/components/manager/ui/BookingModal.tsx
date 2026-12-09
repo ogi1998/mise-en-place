@@ -385,6 +385,14 @@ export default function BookingModal({
                     </div>
                   </div>
                 )}
+
+              {/* Typed by staff since #76; the details panel of #77 replaces this window. */}
+              {booking && (booking.allergy_note || booking.occasion) && (
+                <dl className="space-y-1.5 text-[13px]">
+                  {booking.allergy_note && <div><dt className="text-[11px] font-medium uppercase tracking-wider text-black/35">Allergies</dt><dd className="text-amber-700">{booking.allergy_note}</dd></div>}
+                  {booking.occasion && <div><dt className="text-[11px] font-medium uppercase tracking-wider text-black/35">Occasion</dt><dd>{booking.occasion}</dd></div>}
+                </dl>
+              )}
             </div>
           )}
 

@@ -11,8 +11,8 @@ let database: Awaited<ReturnType<typeof migratedDatabase>>
 const rows = async (sql: string) => (await database.db.query<Record<string, unknown>>(sql)).rows
 const exec = (sql: string) => database.db.exec(sql)
 const booking = (bookingId: string, restaurant: string, guest: string, days: number, status = 'seated') => `
-  INSERT INTO public.bookings (id, restaurant_id, service_area_id, guest_id, status, party_size, booking_date, start_time, end_time, notes, internal_notes, allergens, spend_amount, table_note, area_wish)
-  VALUES ('${bookingId}', '${restaurant}', '${restaurant}', '${guest}', '${status}', 2, ${TODAY} + (${days}), (${TODAY} + (${days}) + time '12:00') AT TIME ZONE 'Europe/Ljubljana', (${TODAY} + (${days}) + time '14:00') AT TIME ZONE 'Europe/Ljubljana', 'by the window', 'difficult', '{gluten}', 80, 'ana''s corner', 'terrace');`
+  INSERT INTO public.bookings (id, restaurant_id, service_area_id, guest_id, status, party_size, booking_date, start_time, end_time, notes, internal_notes, allergens, spend_amount, table_note, area_wish, allergy_note, occasion)
+  VALUES ('${bookingId}', '${restaurant}', '${restaurant}', '${guest}', '${status}', 2, ${TODAY} + (${days}), (${TODAY} + (${days}) + time '12:00') AT TIME ZONE 'Europe/Ljubljana', (${TODAY} + (${days}) + time '14:00') AT TIME ZONE 'Europe/Ljubljana', 'by the window', 'difficult', '{gluten}', 80, 'ana''s corner', 'terrace', 'nuts', 'birthday');`
 const erase = (restaurant = A) =>
   rows(`SELECT public.erase_guest('${restaurant}', '${ENTRY}', '{${ANA}}', '{${VOUCHER}}', '{${SIGNUP}}')`)
 
@@ -50,7 +50,7 @@ describe('erasing a guest', () => {
     await erase()
 
     expect(await rows(`SELECT * FROM public.bookings WHERE id = '${PAST}'`)).toMatchObject([
-      { guest_id: null, notes: null, internal_notes: null, allergens: null, table_note: null, party_size: 2, status: 'seated', spend_amount: '80', erased_at: expect.any(Date) },
+      { guest_id: null, notes: null, internal_notes: null, allergens: null, allergy_note: null, occasion: null, table_note: null, party_size: 2, status: 'seated', spend_amount: '80', erased_at: expect.any(Date) },
     ])
     expect(await rows('SELECT * FROM public.vouchers')).toMatchObject([
       { buyer_name: 'Erased guest', buyer_email: '', recipient_name: null, dedication: null, paid_note: null, delivery_address: null, code: expect.stringMatching(/^DM-/), status: 'paid', amount: '100' },
@@ -70,7 +70,7 @@ describe('erasing a guest', () => {
 
   it('touches nobody else', async () => {
     await erase()
-    expect(await rows(`SELECT guest_id, notes, erased_at FROM public.bookings WHERE id = '${OTHERS}'`)).toEqual([{ guest_id: OTHER, notes: 'by the window', erased_at: null }])
+    expect(await rows(`SELECT guest_id, notes, allergy_note, erased_at FROM public.bookings WHERE id = '${OTHERS}'`)).toEqual([{ guest_id: OTHER, notes: 'by the window', allergy_note: 'nuts', erased_at: null }])
     expect(await rows('SELECT recipient FROM public.messages ORDER BY recipient')).toEqual([{ recipient: 'a@x.si' }, { recipient: 'bor@x.si' }])
   })
 
@@ -209,8 +209,9 @@ describe('download', () => {
 it('clears notes and allergies 30 days after the visit, not sooner, and keeps the guest book', async () => {
   const note = async () => (await rows('SELECT note FROM public.event_signups'))[0].note
   await exec(`${booking(id(44), A, ANA, -30)} ${booking(id(45), A, ANA, -29)} UPDATE public.events SET date = ${TODAY} - 29; SELECT public.clear_old_guest_notes()`)
-  expect(await rows(`SELECT notes, internal_notes, allergens, guest_id FROM public.bookings WHERE id IN ('${id(44)}', '${id(45)}') ORDER BY id`)).toEqual([
-    { notes: null, internal_notes: null, allergens: null, guest_id: ANA }, { notes: 'by the window', internal_notes: 'difficult', allergens: ['gluten'], guest_id: ANA },
+  expect(await rows(`SELECT notes, internal_notes, allergens, allergy_note, occasion, guest_id FROM public.bookings WHERE id IN ('${id(44)}', '${id(45)}') ORDER BY id`)).toEqual([
+    { notes: null, internal_notes: null, allergens: null, allergy_note: null, occasion: null, guest_id: ANA },
+    { notes: 'by the window', internal_notes: 'difficult', allergens: ['gluten'], allergy_note: 'nuts', occasion: 'birthday', guest_id: ANA },
   ])
   expect(await note()).toBe('vegan')
   await exec(`UPDATE public.events SET date = ${TODAY} - 30; SELECT public.clear_old_guest_notes()`)

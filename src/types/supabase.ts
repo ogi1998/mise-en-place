@@ -202,6 +202,7 @@ export type Database = {
         Row: {
           access_token: string
           allergens: string[] | null
+          allergy_note: string | null
           area_wish: string | null
           booking_date: string
           booking_number: string
@@ -225,6 +226,7 @@ export type Database = {
           marks: Json | null
           newsletter: boolean
           notes: string | null
+          occasion: string | null
           over_limit: boolean
           package_cents: number | null
           package_count: number | null
@@ -248,6 +250,7 @@ export type Database = {
         Insert: {
           access_token?: string
           allergens?: string[] | null
+          allergy_note?: string | null
           area_wish?: string | null
           booking_date: string
           booking_number?: string
@@ -271,6 +274,7 @@ export type Database = {
           marks?: Json | null
           newsletter?: boolean
           notes?: string | null
+          occasion?: string | null
           over_limit?: boolean
           package_cents?: number | null
           package_count?: number | null
@@ -293,6 +297,7 @@ export type Database = {
         Update: {
           access_token?: string
           allergens?: string[] | null
+          allergy_note?: string | null
           area_wish?: string | null
           booking_date?: string
           booking_number?: string
@@ -316,6 +321,7 @@ export type Database = {
           marks?: Json | null
           newsletter?: boolean
           notes?: string | null
+          occasion?: string | null
           over_limit?: boolean
           package_cents?: number | null
           package_count?: number | null
@@ -1991,6 +1997,15 @@ export type Database = {
           starts_at: string
           status: string
           title: string
+        }[]
+      }
+      suggest_guests: {
+        Args: { p_query: string }
+        Returns: {
+          email: string
+          language: string
+          name: string
+          phone: string
         }[]
       }
       take_gift_number: {
