@@ -6,7 +6,7 @@ import { packageTexts } from '@/lib/packages'
 import { BUSINESS_COLUMNS, getPayee } from '@/lib/payments/bank-transfer'
 import { createAdminSupabaseClient } from '@/lib/supabase-admin'
 import { getVoucherSettings } from '@/services/vouchers/settings'
-import { bookingConfirmed, bookingOff, bookingPayment, bookingReceived, bookingUnpaid, ownerBookingOff, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, ownerVoucherUnpaid, voucherOrdered, voucherReady, voucherUnpaid, type BookingMessageData, type VoucherMessageData } from './content'
+import { bookingConfirmed, bookingMoved, bookingOff, bookingPayment, bookingReceived, bookingUnpaid, ownerBookingOff, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, ownerVoucherUnpaid, voucherOrdered, voucherReady, voucherUnpaid, type BookingMessageData, type VoucherMessageData } from './content'
 import type { EmailContent } from './layout'
 import { sendMessage } from './send'
 
@@ -23,7 +23,7 @@ const RESTAURANT = `id, name, email, notify_voucher_order, notify_voucher_paid, 
 async function loadBooking(bookingId: string) {
   const { data, error } = await createAdminSupabaseClient()
     .from('bookings')
-    .select(`booking_number, booking_date, start_time, party_size, notes, allergens, language, area_wish, access_token, package_count, package_cents, paid_at, payment_due_at, package:events(name, texts), guests(first_name, last_name, email, phone), restaurants(id, slug, name, email, table_booking_enabled, notify_new_booking, notify_booking_cancelled, ${BUSINESS_COLUMNS})` as const)
+    .select(`status, booking_number, booking_date, start_time, party_size, notes, allergens, language, area_wish, access_token, package_count, package_cents, paid_at, payment_due_at, package:events(name, texts), guests(first_name, last_name, email, phone), restaurants(id, slug, name, email, table_booking_enabled, notify_new_booking, notify_booking_cancelled, ${BUSINESS_COLUMNS})` as const)
     .eq('id', bookingId)
     .single()
   if (error || !data?.restaurants) {
@@ -56,7 +56,7 @@ async function loadBooking(bookingId: string) {
     token: data.access_token,
     bookAgainPath: restaurant.table_booking_enabled ? `/r/${restaurant.slug}/table` : null,
   }
-  return { booking, restaurant }
+  return { booking, restaurant, status: data.status }
 }
 
 export async function notifyNewBooking(bookingId: string) {
@@ -91,6 +91,20 @@ export async function notifyBookingAnswer(bookingId: string, type: 'booking_conf
     : type === 'booking_payment' ? bookingPayment(booking, getPayee(restaurant), restaurant.name)
     : bookingOff(type, booking, restaurant.name, message)
   const result = await sendMessage({ restaurant, bookingId, audience: 'guest', type, to: booking.email, language: booking.language, content })
+  return result === 'sent' ? 'sent' : 'failed'
+}
+
+/** Staff moved the booking and want the guest to know. `before`: the old start. Staff wait for the answer. */
+export async function notifyBookingMoved(bookingId: string, before: string, message: string | null): Promise<GuestInformed> {
+  const loaded = await loadBooking(bookingId)
+  if (!loaded) return 'failed'
+  const { booking, restaurant, status } = loaded
+  if (Date.parse(booking.startTime) <= Date.now()) return 'over'
+  if (!booking.email) return 'no_email'
+  const result = await sendMessage({
+    restaurant, bookingId, audience: 'guest', type: 'booking_moved', to: booking.email, language: booking.language,
+    content: bookingMoved(booking, restaurant.name, { before, isRequest: status === 'requested', message }),
+  })
   return result === 'sent' ? 'sent' : 'failed'
 }
 

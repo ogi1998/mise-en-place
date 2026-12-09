@@ -5,15 +5,15 @@ import { useDisplay } from '@/components/manager/layout/Preferences'
 import { plural } from '@/lib/plural'
 import { eventGuests, type EventOfDay } from '@/services/bookings/guest-limit'
 
-/** Guests of the day's restaurant events by arrival time. They have no table, so they are above the tables until #75. */
+/** Guests of the day's restaurant events by arrival time. They have no table, so they are above the timeline. */
 export default function EventGuests({ events }: { events: EventOfDay[] | null }) {
   const display = useDisplay()
-  if (!events) return <p role="alert" className="px-6 py-3 text-ui text-risk">The guests of this day’s events could not be loaded. Please reload the page.</p>
+  if (!events) return <p role="alert" className="mb-3 text-ui text-risk">The guests of this day’s events could not be loaded. Please reload the page.</p>
 
   return events.filter(({ signups }) => signups.length > 0).map((event) => {
     const arrivals = [...new Set(event.signups.map(({ arrival }) => arrival))]
     return (
-      <section key={event.id} aria-label={event.name} className="border-b border-line bg-info-bg px-6 py-3 text-ui text-ink">
+      <section key={event.id} aria-label={event.name} className="mb-3 rounded-card bg-info-bg px-4 py-3 text-ui text-ink">
         <p className="flex flex-wrap items-baseline gap-x-3">
           <Link href={`/events?open=${event.id}`} className="font-semibold underline underline-offset-2">{event.name}</Link>
           <span className="text-muted">{plural(eventGuests([event]), 'guest')}</span>

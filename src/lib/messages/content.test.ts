@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from '@/lib/i18n/languages'
-import { bookingConfirmed, bookingOff, bookingPayment, bookingReceived, bookingUnpaid, greetingName, ownerBookingOff, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, ownerVoucherUnpaid, voucherOrdered, voucherReady, voucherUnpaid, type BookingMessageData, type VoucherMessageData } from './content'
+import { bookingConfirmed, bookingMoved, bookingOff, bookingPayment, bookingReceived, bookingUnpaid, greetingName, ownerBookingOff, ownerNewBooking, ownerVoucherOrdered, ownerVoucherPaid, ownerVoucherUnpaid, voucherOrdered, voucherReady, voucherUnpaid, type BookingMessageData, type VoucherMessageData } from './content'
 import { renderEmail, type EmailContent } from './layout'
 
 const BOOKING: BookingMessageData = {
@@ -48,6 +48,7 @@ describe('guest messages', () => {
       bookingConfirmed({ ...BOOKING, language }, 'Test'),
       bookingOff('booking_declined', { ...BOOKING, language }, 'Test'),
       bookingOff('booking_cancelled', { ...BOOKING, language }, 'Test'),
+      bookingMoved({ ...BOOKING, language }, 'Test', { before: '2026-12-06T17:00:00Z', isRequest: true, message: null }),
       ...[PAYEE, null].map((payee) => bookingPayment({ ...BOOKING, package: PACKAGE, language }, payee, 'Test')),
       bookingUnpaid({ ...BOOKING, package: PACKAGE, language }, 'Test'),
       voucherOrdered(voucher, PAYEE, 'Test'),
@@ -93,6 +94,13 @@ describe('guest messages', () => {
       for (const fact of ['19:30', 'R-2026-0031', '2026']) expect(render(message).text).toContain(fact)
     }
     expect(bookingConfirmed({ ...BOOKING, language }, 'Test').note).toContain('15')
+  })
+  it('a moved booking has the new and the old time, and confirms nothing', () => {
+    const moved = (isRequest: boolean) => render(bookingMoved({ ...BOOKING, language: 'en' }, 'Test', { before: '2026-12-06T17:00:00Z', isRequest, message: 'See you <b>then</b>' }))
+    expect(moved(false).text).toMatch(/7 December 2026[\s\S]*19:30[\s\S]*Before[\s\S]*6 December 2026, 18:00/)
+    expect(moved(false).html).toContain('&lt;b&gt;then')
+    expect(moved(false).text).not.toContain('not confirmed yet')
+    expect(moved(true).text).toContain('not confirmed yet')
   })
   it('a message from staff is in the cancellation, escaped', () => {
     const { html, text } = render(bookingOff('booking_cancelled', { ...BOOKING, language: 'en' }, 'Test', 'Sorry, <b>water</b> damage'))

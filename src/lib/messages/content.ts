@@ -148,6 +148,20 @@ export function bookingUnpaid(booking: BookingMessageData, restaurantName: strin
   }
 }
 
+/** Staff moved it to another time or day. `before`: the old start. A request stays one: moving it confirms nothing. */
+export function bookingMoved(booking: BookingMessageData, restaurantName: string, { before, isRequest, message }: { before: string; isRequest: boolean; message: string | null }): EmailContent {
+  const t = EMAIL_TEXTS[booking.language]
+  return {
+    subject: t.booking_moved.subject(restaurantName),
+    title: t.booking_moved.title,
+    greeting: t.hello(greetingName(booking.firstName)),
+    intro: t.booking_moved.intro,
+    rows: [...bookingRows(booking), ...rows([t.booking_before, `${formatDate(before, LOCALES[booking.language], LONG_DATE)}, ${formatTime(before)}`], [t.booking_message, message])],
+    note: [isRequest && t.booking_not_confirmed, t.booking_moved_note].filter(Boolean).join(' '),
+    link: appLink(`${bookingPath(booking.token)}?lang=${booking.language}`, t.booking_open),
+  }
+}
+
 /** Staff declined a request or cancelled a booking. `message` was written by staff, so it may be in the email. */
 export function bookingOff(kind: 'booking_declined' | 'booking_cancelled', booking: BookingMessageData, restaurantName: string, message: string | null = null): EmailContent {
   const t = EMAIL_TEXTS[booking.language]

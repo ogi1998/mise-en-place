@@ -68,6 +68,14 @@ describe('statuses', () => {
     await expect(set(yesterday, `status = 'confirmed'`)).rejects.toThrow('booking_status_not_allowed')
   })
 
+  it('seated goes back to the status before, on its day, and only there', async () => {
+    const seated = await set(await bookingWith('confirmed', 0), `status = 'seated'`)
+    expect(seated.previous_status).toBe('confirmed')
+    await expect(set(seated, `status = 'requested'`)).rejects.toThrow('booking_status_not_allowed')
+    await expect(set(seated, `status = 'no_show'`)).rejects.toThrow('booking_status_not_allowed')
+    expect(await set(seated, `status = 'confirmed'`)).toMatchObject({ status: 'confirmed', previous_status: null })
+  })
+
   it('nobody can choose what Undo goes back to', async () => {
     const booking = await set(await bookingWith('cancelled'), `previous_status = 'seated'`)
     expect(booking.previous_status).toBe('requested')

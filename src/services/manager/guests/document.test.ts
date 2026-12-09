@@ -20,7 +20,7 @@ describe('the document for a guest', () => {
     expect(text({ guest_book: { name: 'Ana', notes: 'Likes Teran', tags: [], aliases: ['ana@old.si'] } })).toEqual([[undefined, 'Name: Ana', 'Staff notes: Likes Teran', 'Earlier details: ana@old.si']])
   })
   it('shows a word it does not know instead of hiding it', () => {
-    expect(text({ messages_sent: [{ type: 'booking_moved', status: 'sent' }] })[0][0]).toBe('booking_moved')
+    expect(text({ messages_sent: [{ type: 'booking_swapped', status: 'sent' }] })[0][0]).toBe('booking_swapped')
   })
   it('notices a column nobody thought of', () => {
     expect(forgottenColumns({ ...EMPTY, bookings: [{ party_size: 2, shoe_size: 42 }] })).toEqual(['bookings.shoe_size'])
