@@ -44,6 +44,10 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/auth/callback')
 
   if (!user && !isPublic) {
+    // A signed-out call to our API gets an answer it can show, not the login page (#97).
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json({ error: 'Not saved: you are signed out. Sign in again in another tab, then try again here.' }, { status: 401 })
+    }
     return NextResponse.redirect(new URL('/login', request.url))
   }
 
