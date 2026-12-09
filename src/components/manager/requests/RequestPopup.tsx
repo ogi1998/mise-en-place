@@ -43,11 +43,11 @@ export default function RequestPopup() {
             <IconButton label="Close" onClick={markSeen} className="-mt-2 -mr-2"><X size={16} /></IconButton>
           </div>
           <Link
-            href={fresh.length === 1 ? openPath('/bookings', request.id, now, request.booking_date) : '/bookings?view=requests'}
+            href={openPath('/timetable', request.id, now, request.booking_date)}
             onClick={markSeen}
             className="mt-3 flex h-10 items-center justify-center rounded-field bg-primary px-3 text-ui font-medium text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            {fresh.length === 1 ? 'Open request' : 'See requests'}
+            {fresh.length === 1 ? 'Open request' : 'Open the first one'}
           </Link>
         </section>
       )}

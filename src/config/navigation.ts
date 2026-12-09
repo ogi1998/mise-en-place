@@ -33,7 +33,7 @@ const SECTIONS: NavSection[] = [
     pages: [
       { href: '/timetable', label: 'Timetable', icon: 'timetable', module: 'timetable' },
       { href: '/calendar', label: 'Calendar', icon: 'calendar', module: 'calendar' },
-      { href: '/bookings', label: 'Bookings', icon: 'bookings', module: 'bookings' },
+      { href: '/bookings', label: 'Bookings', icon: 'bookings', module: 'bookings_list' },
       { href: '/floor-plan', label: 'Floor plan', icon: 'map', module: 'floor_plan' },
     ],
     settings: { href: '/settings/guest-limit', label: 'Settings', icon: 'settings' },

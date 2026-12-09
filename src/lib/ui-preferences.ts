@@ -35,7 +35,8 @@ const START_PATHS: Record<Preferences['startPage'], string> = {
   home: '/dashboard',
   timetable: '/timetable',
   calendar: '/calendar',
-  bookings: '/bookings',
+  // The Bookings tab is hidden (#147); devices that chose it start here.
+  bookings: '/timetable',
 }
 
 /** Unknown or missing values become the first choice. */

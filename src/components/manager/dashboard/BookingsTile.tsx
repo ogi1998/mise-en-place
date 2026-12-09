@@ -15,7 +15,7 @@ import { packageName } from '@/services/manager/bookings/package'
 
 const TILES = {
   today: { title: 'Today’s bookings', icon: CalendarClock, link: { href: '/timetable', label: 'Timetable' }, empty: 'No bookings today.' },
-  next: { title: 'Next 5 days', icon: CalendarDays, link: { href: '/bookings', label: 'All bookings' }, empty: 'No bookings in the next 5 days.' },
+  next: { title: 'Next 5 days', icon: CalendarDays, link: { href: '/calendar', label: 'Calendar' }, empty: 'No bookings in the next 5 days.' },
 }
 
 type Props = { which: keyof typeof TILES; bookings: BookingWithJoins[]; openedAt: number }

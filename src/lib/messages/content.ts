@@ -330,7 +330,7 @@ export function ownerBookingOff(reason: 'cancelled' | 'unpaid', booking: Booking
       ['Referenca', booking.number],
     ),
     note: guestInformed ? undefined : NOT_INFORMED,
-    link: appLink(`/bookings?date=${booking.date}`, 'Odpri v aplikaciji'),
+    link: appLink(`/timetable?date=${booking.date}`, 'Odpri v aplikaciji'),
   }
 }
 
