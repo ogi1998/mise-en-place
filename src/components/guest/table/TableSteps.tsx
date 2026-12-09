@@ -57,7 +57,7 @@ export default function TableSteps({ slug, restaurantId, restaurant, days, event
   const [sending, setSending] = useState(false)
   const [message, setMessage] = useState<{ step: StepKey; text: string } | null>(null)
   const request = useRef(0)
-  const login = useGuestLogin(() => setIsCodeOpen(false))
+  const login = useGuestLogin(() => setIsCodeOpen(false), language)
 
   const found = offer && typeof offer === 'object' ? offer : null
   const asksArea = !!found?.areas.length

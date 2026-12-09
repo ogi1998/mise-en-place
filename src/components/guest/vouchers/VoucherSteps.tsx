@@ -65,7 +65,7 @@ export default function VoucherSteps({ restaurantId, restaurantName, offer, lang
   const [unknown, setUnknown] = useState<string | null>(null)
   /** One for this visit of the page: whatever is sent twice, it is one order. */
   const [requestId] = useState(() => crypto.randomUUID())
-  const guestLogin = useGuestLogin(() => setIsCodeOpen(false))
+  const guestLogin = useGuestLogin(() => setIsCodeOpen(false), language)
   const { login, isGoogleOpen } = guestLogin
 
   const { register, handleSubmit, reset, getValues, formState: { errors } } = useForm<Details>({

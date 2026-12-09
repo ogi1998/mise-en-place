@@ -6,6 +6,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # TypeScript 7: typescript-eslint (in eslint-config-next) supports only < 6.1. Allow it once that changes.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # Node's types follow the Node version we run on (22 in CI), not the newest Node.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
