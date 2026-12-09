@@ -44,7 +44,7 @@ describe('time of a booking', () => {
 })
 
 describe('table suggestions', () => {
-  it('lists each table once, in a natural order', () => {
-    expect(tableSuggestions(['T10', 'T2'], ['t2', ' B1 ', null, 'T10', 'by the window'])).toEqual(['B1', 'by the window', 'T2', 'T10'])
+  it('room codes first in their order, then other notes, each once', () => {
+    expect(tableSuggestions(['R1', 'R2', 'T1'], ['t1', ' B10 ', null, 'B2', 'by the window', 'R2'])).toEqual(['R1', 'R2', 'T1', 'B2', 'B10', 'by the window'])
   })
 })

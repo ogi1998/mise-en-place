@@ -1153,8 +1153,10 @@ export type Database = {
       service_areas: {
         Row: {
           capacity: number | null
+          code_prefix: string
           created_at: string
           description: string | null
+          first_number: number
           id: string
           is_active: boolean
           is_bookable_online: boolean
@@ -1164,13 +1166,16 @@ export type Database = {
           slug: string | null
           sort_order: number
           substitute_area_id: string | null
+          table_count: number
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           capacity?: number | null
+          code_prefix?: string
           created_at?: string
           description?: string | null
+          first_number?: number
           id?: string
           is_active?: boolean
           is_bookable_online?: boolean
@@ -1180,12 +1185,15 @@ export type Database = {
           slug?: string | null
           sort_order?: number
           substitute_area_id?: string | null
+          table_count?: number
           updated_at?: string
         }
         Update: {
           capacity?: number | null
+          code_prefix?: string
           created_at?: string
           description?: string | null
+          first_number?: number
           id?: string
           is_active?: boolean
           is_bookable_online?: boolean
@@ -1195,6 +1203,7 @@ export type Database = {
           slug?: string | null
           sort_order?: number
           substitute_area_id?: string | null
+          table_count?: number
           updated_at?: string
         }
         Relationships: [
@@ -1956,7 +1965,7 @@ export type Database = {
       save_service_areas: {
         Args: {
           guests_choose: boolean
-          open_rooms: string[]
+          rooms: Json
           season_from: string
           season_to: string
         }

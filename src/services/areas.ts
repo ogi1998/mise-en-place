@@ -1,12 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { AreaSettings, Room } from '@/lib/areas'
+import { ROOM_COLUMNS, type AreaSettings, type Room } from '@/lib/areas'
 import type { Database } from '@/types/supabase'
 
 type Client = SupabaseClient<Database>
 
 /** All rooms, open or not; null when they couldn't be loaded. */
 export async function getRooms(supabase: Client, restaurantId: string): Promise<Room[] | null> {
-  const { data, error } = await supabase.from('service_areas').select('id, name, is_indoor, is_active').eq('restaurant_id', restaurantId).order('sort_order')
+  const { data, error } = await supabase.from('service_areas').select(ROOM_COLUMNS).eq('restaurant_id', restaurantId).order('sort_order')
   if (error) console.error('[getRooms]', error)
   return data
 }
@@ -17,11 +17,13 @@ export async function getAreaSettings(supabase: Client, restaurantId: string): P
   return data
 }
 
-/** Saves rooms and settings together, for the signed-in manager's restaurant. Returns a message when nothing was saved. */
-export async function saveAreas(supabase: Client, openRooms: string[], settings: AreaSettings): Promise<string | null> {
+/** Saves rooms, their codes and the settings together, for the signed-in manager's restaurant. Returns a message when nothing was saved. */
+export async function saveAreas(supabase: Client, rooms: Room[], settings: AreaSettings): Promise<string | null> {
   const { error } = await supabase.rpc('save_service_areas', {
-    open_rooms: openRooms, guests_choose: settings.guests_choose_area, season_from: settings.terrace_from, season_to: settings.terrace_to,
+    rooms: rooms.map(({ id, name, is_active, code_prefix, first_number, table_count }) => ({ id, name: name.trim(), is_active, code_prefix, first_number, table_count })),
+    guests_choose: settings.guests_choose_area, season_from: settings.terrace_from, season_to: settings.terrace_to,
   })
   if (error) console.error('[saveAreas]', error)
+  if (error?.message.includes('table_codes_overlap')) return 'Not saved: two rooms have the same table code.'
   return error ? 'Not saved. Please try again.' : null
 }

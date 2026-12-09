@@ -5,7 +5,8 @@ import { sendChange } from '@/components/manager/send'
 import SidePanel from '@/components/ui/SidePanel'
 import { useToast } from '@/components/ui/Toast'
 import { INFORMED, type BookingChanges } from '@/hooks/manager/bookings/useBookingChanges'
-import { openAreas, type Room } from '@/lib/areas'
+import { useTableSuggestions } from '@/hooks/manager/timetable/useTableSuggestions'
+import { openAreas, openTableCodes, type Room } from '@/lib/areas'
 import { guestsOf } from '@/lib/bookings'
 import { eventGuests, limitOf } from '@/services/bookings/guest-limit'
 import { hasContent, newDraft, type Draft } from '@/services/manager/timetable/draft'
@@ -54,6 +55,7 @@ export function useBookingSide({ restaurantId, rooms, day, show, reload, changes
   const [notice, setNotice] = useState<string | null>(null)
   const [focusRequest, setFocusRequest] = useState(0)
   const bookings = day.bookings ?? []
+  const tables = useTableSuggestions(restaurantId, openTableCodes(rooms))
   const opened = bookings.find(({ id }) => id === openedId)
 
   /** Details of a booking; not over a new one that has something in it. Answers whether they opened. */
@@ -134,6 +136,7 @@ export function useBookingSide({ restaurantId, rooms, day, show, reload, changes
       notice={notice}
       focusRequest={focusRequest}
       isInDialog={!isWide}
+      tables={tables}
     />
   )
   const details = !draft && opened && (
@@ -142,7 +145,7 @@ export function useBookingSide({ restaurantId, rooms, day, show, reload, changes
       booking={opened}
       changes={changes}
       areas={openAreas(rooms)}
-      restaurantId={restaurantId}
+      tables={tables}
       onMove={(to) => moveTo(opened, to)}
       onStale={reload}
       onClose={() => setOpenedId(null)}
