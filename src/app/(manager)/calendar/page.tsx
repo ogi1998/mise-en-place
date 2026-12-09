@@ -1,30 +1,21 @@
-import { requireModule } from '@/lib/require-module'
-import { getMonthBookingCounts, getMonthEventDates } from '@/services/manager/calendar/queries'
-import CalendarGrid from '@/components/manager/calendar/CalendarGrid'
+import CalendarShell from '@/components/manager/calendar/CalendarShell'
 import { today } from '@/lib/dates'
+import { requireModule } from '@/lib/require-module'
+import { getRooms } from '@/services/areas'
+import { isView } from '@/services/manager/calendar/period'
+import { getPeriod } from '@/services/manager/calendar/queries'
+import { getDay } from '@/services/manager/timetable/queries'
 
-type Props = { searchParams: Promise<{ year?: string; month?: string }> }
+type Props = { searchParams: Promise<{ view?: string; date?: string }> }
 
+/** The Calendar (#78): `?view=month|2w|week&date=YYYY-MM-DD`, the day picked. */
 export default async function CalendarPage({ searchParams }: Props) {
   const { supabase, restaurantId } = await requireModule('calendar')
-  const { year: yearStr, month: monthStr } = await searchParams
+  const params = await searchParams
+  const view = isView(params.view) ? params.view : 'month'
+  const date = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) && !Number.isNaN(Date.parse(params.date)) ? params.date : today()
 
-  const [currentYear, currentMonth] = today().split('-').map(Number)
-  const year = yearStr ? parseInt(yearStr) : currentYear
-  const month = monthStr ? parseInt(monthStr) : currentMonth
+  const [rooms, period, day] = await Promise.all([getRooms(supabase, restaurantId), getPeriod(supabase, restaurantId, view, date), getDay(supabase, restaurantId, date)])
 
-  const [counts, eventDates] = await Promise.all([
-    getMonthBookingCounts(supabase, restaurantId, year, month),
-    getMonthEventDates(supabase, restaurantId, year, month),
-  ])
-
-  return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="font-serif text-[26px] font-normal text-[#1a1a18]">Calendar</h1>
-        <p className="mt-0.5 text-[13px] text-black/40">Click a day to open the timetable</p>
-      </div>
-      <CalendarGrid year={year} month={month} counts={counts} eventDates={eventDates} />
-    </div>
-  )
+  return <CalendarShell key={`${view}${date}`} restaurantId={restaurantId} rooms={rooms ?? []} initialPeriod={period} initialDay={day} initialNow={new Date().toISOString()} />
 }
