@@ -68,7 +68,7 @@ export const shifted = (view: View, date: string, direction: 1 | -1) =>
 export const isClosedOn = (closed: Period['closed'], date: string) => !!closed?.some(({ date_from, date_to }) => date_from <= date && date <= date_to)
 
 export type DayCell = {
-  /** Guests in the areas shown */
+  /** Guests in the areas shown, and at restaurant events */
   booked: number
   /** Every guest of the day, also at restaurant events: what Full is about. */
   total: number
@@ -84,15 +84,16 @@ export type DayCell = {
 
 /**
  * One day of the grid. Area buttons change the counts and the list, never the max or Full: the limit is for the whole
- * day, as the database counts it.
+ * day, as the database counts it. Guests of restaurant events have no area, so they always count.
  */
 export function dayCell(period: Period, date: string, areas: DayArea[], areaOf: (booking: CalendarBooking) => DayArea): DayCell {
   const all = (period.bookings ?? []).filter(({ booking_date }) => booking_date === date)
   const shown = all.filter((booking) => areas.includes(areaOf(booking))).sort((a, b) => a.start_time.localeCompare(b.start_time))
-  const total = guestsOf(all) + (period.eventGuests?.[date] ?? 0)
+  const atEvents = period.eventGuests?.[date] ?? 0
+  const total = guestsOf(all) + atEvents
   const max = period.limits ? limitOn(period.limits, date) : 0
   const isFull = max > 0 ? total >= max : total > 0
-  const booked = guestsOf(shown)
+  const booked = guestsOf(shown) + atEvents
   return {
     booked,
     total,
