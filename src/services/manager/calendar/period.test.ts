@@ -39,18 +39,23 @@ const period: Period = {
 
 describe('a day of the grid', () => {
   it('counts every guest, events too, against its own max', () => {
-    expect(dayCell(period, '2026-12-10', ['inside', 'terrace', 'any'], areaOf)).toMatchObject({ booked: 6, total: 8, max: 6, hasOwnMax: true, full: 'Full +2', tone: 'risk' })
+    expect(dayCell(period, '2026-12-10', ['inside', 'terrace', 'any'], areaOf)).toMatchObject({ booked: 8, total: 8, max: 6, hasOwnMax: true, full: 'Full +2', tone: 'risk' })
     expect(dayCell(period, '2026-12-11', ['inside', 'terrace', 'any'], areaOf)).toMatchObject({ booked: 3, max: 60, hasOwnMax: false, full: null, tone: 'ok' })
   })
 
   it('area buttons change counts and list, never the max or Full', () => {
     const inside = dayCell(period, '2026-12-10', ['inside'], areaOf)
-    expect(inside).toMatchObject({ booked: 4, max: 6, full: 'Full +2' })
+    // Event guests have no area: they always count.
+    expect(inside).toMatchObject({ booked: 6, max: 6, full: 'Full +2' })
     expect(inside.bookings.map(({ id }) => id)).toEqual(['a'])
   })
 
   it('lists by time', () => {
     expect(dayCell(period, '2026-12-10', ['inside', 'terrace'], areaOf).bookings.map(({ id }) => id)).toEqual(['b', 'a'])
+  })
+
+  it('shows a day with only an event as its guests, not 0', () => {
+    expect(dayCell({ ...period, eventGuests: { '2026-12-24': 34 } }, '2026-12-24', ['inside', 'terrace', 'any'], areaOf)).toMatchObject({ booked: 34, total: 34, full: null })
   })
 
   it('is Full exactly at the max', () => {
